@@ -451,6 +451,8 @@ function savingBalance(s){if(s.life)return Fin.lifeValue(s.life,DB.movements,s.n
   if(s.type==='Compte courant')b-=(DB.expenses||[]).reduce((a,e)=>a+(+e.amt||0),0);return r2(b);}
 function recalcBalances(){(DB.savings||[]).forEach(s=>{s.cap=savingBalance(s);});}
 
+// Bonus (parrainage, cadeau…) : achat à coût nul. Il compte dans la quantité et la valeur, jamais dans la somme investie.
+const isFreeMov=m=>m.t==='Achat'&&+m.q>0&&!(+m.pu)&&!(+m.m)&&!(+m.f);
 function assetCalc(a){
   // Méthode du PRU (prix de revient unitaire moyen pondéré, frais d'achat inclus) :
   // une vente retire PRU × quantité vendue du coût de revient ; le PRU des parts restantes ne change pas.
@@ -1390,6 +1392,8 @@ function modMove(id,d){const st=Mods.normalize(DB.settings.modules),T=Mods.place
   DB.settings.modules=st;save();renderAll();openModules();}
 function opsFor(name){return DB.movements.map((m,gi)=>({m,gi})).filter(({m})=>m.p===name||(m.t==='Transfert'&&m.p2===name)).sort((a,b)=>a.m.d<b.m.d?1:-1);}
 function addOpFor(name,type){dupTemplate={d:ymd(today()),p:name,p2:'',t:type,q:'',pu:'',m:'',f:'',n:''};editMov(-1);dupTemplate=null;}
+function bonusLine(a,ops){const q=ops.reduce((t,{m})=>t+(isFreeMov(m)?+m.q:0),0);
+  return q?`<div class="hint" id="bonus_line" style="margin-top:8px">Dont bonus reçus : ${QTY(r8(q))} ${esc(unitOf(a))}${a.price?' ('+eur(q*a.price)+')':''}, comptés dans la valeur mais pas dans la somme investie.</div>`:'';}
 function productDetail(name){
   const asset=DB.assets.find(a=>a.name===name),sav=DB.savings.find(s=>s.name===name),ops=opsFor(name);
   if(sav&&sav.life){lifeDetail(DB.savings.indexOf(sav));return;}
@@ -1398,7 +1402,7 @@ function productDetail(name){
   if(asset){const c=assetCalc(asset),dc=dayChgHtml(asset);
     top=sheetTop(esc(name),`${esc(asset.ticker||'')} · ${esc(assetGroup(asset))}${liveAssetPair(asset)&&LIVE.status==='on'?' · <span class="pos">● direct</span>':''}`);
     body=heroCard({label:'Valeur',value:eur0(c.value),pill:c.inv?{t:`${c.pv>=0?'+':''}${eur0(c.pv)} · ${c.pvp>=0?'+':''}${PCT1(c.pvp)}`,tone:c.pv>=0?'pos':'neg',arrow:c.pv>=0?'up':'down'}:null,
-        sub:dc?'Aujourd\'hui '+dc:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},{l:'Prix de revient',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur0(c.inv)}]})+
+        sub:dc?'Aujourd\'hui '+dc:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},{l:'Prix de revient',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur0(c.inv)}]})+bonusLine(asset,ops)+
       `<div class="acts"><button class="btn primary" onclick="addOpFor('${qn}','Achat')">${svgI('plus')}Achat</button><button class="btn" onclick="addOpFor('${qn}','Vente')">${svgI('down')}Vente</button><button class="btn sq" aria-label="Modifier la ligne" onclick="editAsset(${ai})">✎</button></div>`+
       (c.qty?secHead('target','Seuils de revente '+hq('seuils'),statusPill(c.st))+`<div class="lgrp rows">${rowItem({n:'Point mort',d:'vous récupérez votre mise',a:eur(c.pm)})}${rowItem({n:'Frais couverts',d:'frais d\'achat et de vente compris',a:eur(c.fc)})}${rowItem({n:`+${(DB.settings.objNet*100).toFixed(0)} % net d'impôt`,d:'votre objectif',a:eur(c.po)})}</div>`:'');}
   else if(sav){const c=savingCalc(sav);
@@ -1412,7 +1416,8 @@ function productDetail(name){
   const rows=ops.map(({m,gi})=>{const isTr=m.t==='Transfert',dir=isTr?(m.p===name?' ↑ sortie':' ↓ entrée'):'';
     const amount=isTr?eur0(m.m):(m.q!=null?QTY(m.q)+(m.pu?' @ '+eur(m.pu):''):(m.m!=null?eur0(m.m):'—'));
     const out=m.t==='Vente'||m.t==='Retrait'||(isTr&&m.p===name)||(m.t==='Ajustement'&&m.m<0);
-    return opRow({m,label:esc(m.t)+dir,amount,cls:out?'neg':'',b:m.f?'frais '+eur(m.f):'',on:`editMov(${gi})`});});
+    const tot=asset&&(m.t==='Achat'||m.t==='Vente')&&!m.pu&&m.q!=null&&+m.m?eur(r2(+m.m+(m.t==='Achat'?1:-1)*(+m.f||0))):'';
+    return opRow({m,label:isFreeMov(m)?'Bonus':esc(m.t)+dir,amount,cls:out?'neg':'',b:isFreeMov(m)?'gratuit':[tot,m.f?(tot?'dont ':'')+'frais '+eur(m.f):''].filter(Boolean).join(' '),on:`editMov(${gi})`});});
   openSheet(top+body+secHead('list',`Opérations (${ops.length})`,`<button class="btn sm primary" onclick="addOpFor('${qn}','${defType}')">+ Opération</button>`)+opList(rows));}
 // Groupe d'une ligne : enveloppe (PEA, compte-titres) ou plateforme crypto
 function assetGroup(a){return a.env==='PEA'?'PEA':a.type==='Crypto'?'Crypto · '+(a.env||'plateforme'):(a.env==='CTO'||!a.env?'Compte-titres':a.env);}
@@ -1520,7 +1525,7 @@ const HELP={
   impSaving:['Relevé d\'un compte d\'épargne',()=>`<p>Les opérations du relevé sont rattachées au compte choisi : versements, retraits, intérêts, et virements avec votre compte courant (comptés une seule fois, même si vous importez aussi le relevé du compte courant).</p><p>Le <b>solde au début du relevé</b> aligne l'historique : un ajustement daté de la veille est ajouté, rien n'est effacé. À la fin, l'appli compare son solde avec le dernier solde du relevé.</p><p>Pour un livret réglementé, les intérêts de l'année sont ensuite recalculés quinzaine par quinzaine sur vos vrais mouvements.</p>`],
   import:['Importer un relevé',()=>`<p>Tout relevé CSV de banque (ligne de titres, colonnes et format reconnus automatiquement), relevé d'un compte d'épargne (onglet Épargne) export de plateforme crypto (Bitstack, Coinbase…) ou historique de bourse d'un PEA ou compte-titres (BoursoBank…).</p><p>Les opérations déjà importées sont ignorées.</p>`],
   impStk:['Titres du relevé',()=>`<p>Chaque titre est relié à votre ligne de même code ISIN, sinon de même nom. S'il n'existe pas encore, il est créé.</p><p>Indiquez son <b>symbole</b> (ex. CW8) pour que son cours s'actualise. Sans symbole, l'appli garde le dernier cours du relevé.</p>`],
-  impTypes:['Types de ligne',()=>`<p><b>Achat</b> : ajouté à votre prix de revient.</p><p><b>Gratuit</b> (parrainage, bonus) : crypto reçue à coût nul.</p><p><b>Ignorer</b> : retrait vers votre portefeuille ou dépôt d'euros, qui ne sont ni des achats ni des ventes.</p>`],
+  impTypes:['Types de ligne',()=>`<p><b>Achat</b> : ajouté à votre prix de revient.</p><p><b>Gratuit</b> (parrainage, bonus) : crypto reçue à coût nul, comptée dans la valeur mais pas dans la somme investie.</p><p><b>Corriger</b> : ce bonus était enregistré comme un achat payant ; son coût passe à zéro.</p><p><b>Ignorer</b> : retrait vers votre portefeuille ou dépôt d'euros, qui ne sont ni des achats ni des ventes.</p>`],
   notif:['Rappels',()=>`<p>Alerte à l'ouverture : budget dépassé, versement Bricks à pointer, plafond d'épargne proche, objectif en retard, seuil de déclaration DAC7.</p>`],
   params:['Paramètres réglementaires',()=>`<p>Taux, plafonds et seuils utilisés par les calculs, avec leur date d'entrée en vigueur.</p><p>Quand une règle change, ajoutez la nouvelle valeur à sa date : l'ancienne reste utilisée pour les périodes passées.</p>`],
   lock:['Verrouillage',()=>`<p>Le code est demandé quand vous ouvrez l'appli, puis plus jusqu'à ce que vous la fermiez : actualiser, installer une mise à jour ou choisir un fichier ne le redemandent pas.</p><p>Vous pouvez aussi le faire redemander après 1, 5 ou 15 minutes passées hors de l'appli. Avec « À l'ouverture de l'appli », il est redemandé si l'appli reste plus de 4 heures en arrière-plan.</p><p>C'est un écran de protection : vos données ne sont pas chiffrées.</p>`],
@@ -2452,27 +2457,29 @@ function impOpsMv(o,p,feeIncl){const t=o.kind==='Vente'?'Vente':'Achat',fee=o.ki
   const mv={d:o.date,p,t,q:o.q,pu:null,m,f:fee,n:o.kind==='Gratuit'?'import · gratuit'+(o.raw?' ('+o.raw+')':''):'import'+(o.raw?' · '+o.raw:'')};
   if(o.id)mv.xid=o.id;return mv;}
 // Repère les opérations déjà enregistrées (import précédent ou saisie à la main) : proposées en « Ignorer », modifiables
-function impOpsMatch(){const L=impOps.filter(o=>{if(!o.touched)o.kind=o.kind0;o.dupe=null;return o.kind0!=='Ignorer'&&o.target;});
+function impOpsMatch(){const L=impOps.filter(o=>{if(!o.touched)o.kind=o.kind0;o.dupe=null;o.fix=false;return o.kind0!=='Ignorer'&&o.target;});
   const R=CsvImp.matchOps(L.map(o=>impOpsMv(Object.assign({},o,{kind:o.kind0}),o.target,true)),DB.movements);
-  L.forEach((o,i)=>{if(R[i]>=0){o.dupe=DB.movements[R[i]];if(!o.touched)o.kind='Ignorer';}});}
-const impDupeTxt=o=>o.dupe?`<div class="t-sub" style="color:var(--warn)">Déjà dans l'appli (${pd(o.dupe.d).toLocaleDateString('fr-FR')}${/^import/.test(o.dupe.n||'')?', importée':', saisie à la main'})</div>`:'';
-function renderOpsReview(){const K=['Achat','Vente','Gratuit','Ignorer'];
+  L.forEach((o,i)=>{if(R[i]>=0){o.dupe=DB.movements[R[i]];o.fix=o.kind0==='Gratuit'&&!isFreeMov(o.dupe);if(!o.touched)o.kind=o.fix?'Corriger':'Ignorer';}});}
+const impDupeTxt=o=>o.fix?`<div class="t-sub" style="color:var(--warn)">Bonus enregistré comme un achat de ${eur((o.dupe.q!=null&&o.dupe.pu!=null?o.dupe.q*o.dupe.pu:+o.dupe.m||0)+(+o.dupe.f||0))} : « Corriger » le retire de la somme investie</div>`:o.dupe?`<div class="t-sub" style="color:var(--warn)">Déjà dans l'appli (${pd(o.dupe.d).toLocaleDateString('fr-FR')}${/^import/.test(o.dupe.n||'')?', importée':', saisie à la main'})</div>`:'';
+function renderOpsReview(){const K0=['Achat','Vente','Gratuit','Ignorer'];
   $('#op_review').innerHTML=impOps.length?`<div style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+impOps.map((o,i)=>`<div class="row" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
       <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px">${o.q!=null?QTY(o.q)+' '+esc(o.asset||'BTC'):'—'}${o.eur!=null?' · '+eur(o.eur):''}</div>
         <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.raw?' · '+esc(o.raw):''}${o.fee?' · frais '+eur(o.fee):''}</div>${impDupeTxt(o)}</div>
-      <select onchange="impOps[${i}].kind=this.value;impOps[${i}].touched=true" style="width:auto;padding:5px;font-size:11px">${K.map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select></div>`).join('')+'</div>'
+      <select onchange="impOps[${i}].kind=this.value;impOps[${i}].touched=true" style="width:auto;padding:5px;font-size:11px">${(o.fix?['Corriger','Ignorer']:K0).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select></div>`).join('')+'</div>'
     :'<div class="emptybox">Aucune opération reconnue. Vérifiez les colonnes Date, Quantité et Montant.</div>';}
 function impDoOps(){
   let target=$('#op_asset').value;
   if(target==='__new'){if(!DB.assets.some(a=>a.name==='Bitcoin'))DB.assets.push({name:'Bitcoin',ticker:'BTC-EUR',type:'Crypto',env:'Bitstack',price:null,sellFee:0.01,cur:'EUR',src:'auto'});target='Bitcoin';impOps.forEach(o=>o.target='Bitcoin');}
   const feeIncl=$('#op_feeincl').checked;let n=0,dup=0,ign=0;
   impOpsMatch();
-  const add=impOps.filter(o=>{if(o.kind==='Ignorer'){if(o.dupe)dup++;else ign++;return false;}return true;});
-  if(add.length)backupLocal('Avant import crypto');
+  const fix=impOps.filter(o=>o.kind==='Corriger'&&o.dupe);
+  const add=impOps.filter(o=>{if(o.kind==='Corriger')return false;if(o.kind==='Ignorer'){if(o.dupe)dup++;else ign++;return false;}return true;});
+  if(add.length||fix.length)backupLocal('Avant import crypto');
+  fix.forEach(o=>{const m=o.dupe;m.n=(m.n?m.n+' · ':'')+'bonus'+(o.raw?' ('+o.raw+')':'');m.pu=null;m.m=0;m.f=0;if(o.id)m.xid=o.id;});
   if(add.length&&add[0].date>add[add.length-1].date)add.reverse(); // ordre chronologique, utile au prix de revient
   add.forEach(o=>{DB.movements.push(impOpsMv(o,o.target||target,feeIncl));n++;});
   save();closeSheet();renderAll();nav('placements');setPlace('bourse');
-  toast(n+' opération'+(n>1?'s':'')+' importée'+(n>1?'s':'')+(dup?' · '+dup+' doublon'+(dup>1?'s':'')+' ignoré'+(dup>1?'s':''):'')+(ign?' · '+ign+' ignorée'+(ign>1?'s':''):''),n===0&&!dup);}
+  toast(n+' opération'+(n>1?'s':'')+' importée'+(n>1?'s':'')+(dup?' · '+dup+' doublon'+(dup>1?'s':'')+' ignoré'+(dup>1?'s':''):'')+(ign?' · '+ign+' ignorée'+(ign>1?'s':''):'')+(fix.length?' · '+fix.length+' bonus corrigé'+(fix.length>1?'s':''):''),n===0&&!dup&&!fix.length);}
 
 // ---- Historique de bourse (BoursoBank…, v30) : achats, ventes, dividendes et versements PEA
 let impStk=null,impStkMap=null,impStkEnv=null,impStkT=[];
@@ -2546,8 +2553,9 @@ function editMov(i){
    <div class="field"><label>Type</label><select id="f_t" onchange="movFields()">${['Achat','Vente','Dividende','Dépôt','Retrait','Transfert','Intérêts','Reprise','Ajustement'].map(t=>`<option ${m.t===t?'selected':''}>${t}</option>`).join('')}</select></div>
    <div class="field"><label id="f_pl">Produit / actif</label><input list="pl" id="f_p" oninput="movFields()" value="${esc(m.p||'')}" placeholder="Bitcoin, Livret A…"><datalist id="pl">${opts.map(o=>`<option value="${o}">`).join('')}</datalist><div class="hint" id="f_ph">Doit correspondre à un actif ou un produit existant.</div></div>
    <div class="field" id="w_dest" style="display:none"><label>Vers (compte destinataire)</label><input list="dl" id="f_p2" value="${esc(m.p2||'')}" placeholder="Compte courant"><datalist id="dl">${savo.map(o=>`<option value="${o}">`).join('')}</datalist></div>
-   <div class="two" id="w_qp"><div class="field"><label>Quantité</label><input type="text" inputmode="decimal" autocomplete="off" id="f_q" value="${fin(m.q??'')}"></div><div class="field"><label>Prix unitaire (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="f_pu" value="${fin(m.pu??'')}"></div></div>
-   <div class="two"><div class="field"><label>Montant (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="f_m" value="${fin(m.m??'')}"></div><div class="field" id="w_f"><label>Frais (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="f_f" value="${fin(m.f??'')}"></div></div>
+   <label id="w_free" style="display:none;align-items:center;gap:8px;font-size:13px;margin:2px 0 10px"><input type="checkbox" id="f_free" style="width:auto" ${isFreeMov(m)?'checked':''} onchange="movFields()"> Reçu gratuitement (bonus, parrainage, cadeau)</label>
+   <div class="two" id="w_qp"><div class="field"><label>Quantité</label><input type="text" inputmode="decimal" autocomplete="off" id="f_q" value="${fin(m.q??'')}"></div><div class="field" id="w_pu"><label>Prix unitaire (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="f_pu" value="${fin(m.pu??'')}"></div></div>
+   <div class="two" id="w_mf"><div class="field"><label>Montant (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="f_m" value="${fin(m.m??'')}"></div><div class="field" id="w_f"><label>Frais (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="f_f" value="${fin(m.f??'')}"></div></div>
    <div class="field" id="w_vg" style="display:none"><label>Valeur totale de vos cryptos juste avant la vente (€) ${hq('cryptoVg')}</label><input type="text" inputmode="decimal" autocomplete="off" id="f_vg" value="${fin(m.vg??'')}" placeholder="calculée automatiquement"></div>
    <div class="hint" id="f_h2"></div>
    <div class="field"><label>Note</label><input id="f_n" value="${esc(m.n||'')}"></div>
@@ -2557,9 +2565,11 @@ function dupMov(i){dupTemplate=Object.assign({},DB.movements[i],{d:ymd(today())}
 function movFields(){const t=$('#f_t').value,tr=(t==='Transfert');
   {const a=DB.assets.find(x=>x.name===val('f_p'));$('#w_vg').style.display=(t==='Vente'&&a&&a.type==='Crypto')?'block':'none';}
   $('#w_dest').style.display=tr?'block':'none';$('#w_qp').style.display=(t==='Achat'||t==='Vente')?'grid':'none';
+  const canFree=t==='Achat'&&DB.assets.some(x=>x.name===val('f_p')),free=canFree&&$('#f_free').checked; // bonus : seule la quantité compte
+  $('#w_free').style.display=canFree?'flex':'none';$('#w_pu').style.display=free?'none':'block';$('#w_mf').style.display=free?'none':'grid';
   $('#w_f').style.display=(t==='Achat'||t==='Vente')?'block':'none';$('#f_pl').textContent=tr?'Depuis (compte source)':'Produit / actif';
   $('#f_ph').style.display=tr?'none':'block';
-  $('#f_h2').textContent=tr?'Transfert interne : soldes et intérêts se mettent à jour automatiquement.'
+  $('#f_h2').textContent=free?'Bonus : ajouté à votre quantité et à la valeur, sans augmenter la somme investie.':tr?'Transfert interne : soldes et intérêts se mettent à jour automatiquement.'
     :t==='Intérêts'?'Intérêts crédités sur le compte (ex. Livret A au 1er janvier) : augmentent le solde sans compter comme un versement.'
     :t==='Ajustement'?'Corrige le solde : montant positif ou négatif (ex. -12,50).'
     :t==='Reprise'?'Argent que vous possédiez déjà avant de l\'enregistrer ici : compté dans votre patrimoine, mais ni comme une épargne nouvelle ni comme un gain.'
@@ -2571,6 +2581,7 @@ function saveMov(i){const t=$('#f_t').value,p=val('f_p');if(!p){toast('Indiquez 
     o={d:val('f_d')||ymd(today()),p,p2,t:'Transfert',q:null,pu:null,m:amt,f:0,n:val('f_n')||''};}
   else{if(t==='Dividende'&&(!DB.assets.some(a=>a.name===p)||!(num('f_m')>0))){toast('Dividende : choisissez une ligne de bourse et un montant',true);return;}
     o={d:val('f_d')||ymd(today()),p,t,q:t==='Dividende'?null:num('f_q'),pu:t==='Dividende'?null:num('f_pu'),m:num('f_m'),f:t==='Dividende'?0:(num('f_f')||0),n:val('f_n')||''};
+    if(t==='Achat'&&$('#f_free').checked&&DB.assets.some(a=>a.name===p)){if(!(o.q>0)){toast('Quantité reçue ?',true);return;}o.pu=null;o.m=0;o.f=0;}
     if(t==='Vente'&&$('#w_vg').style.display!=='none'){const vg=num('f_vg');if(vg!=null)o.vg=vg;}}
   if(old&&old.xid)o.xid=old.xid; // identifiant de la plateforme : évite les doublons à l'import suivant
   if(old&&old.link)o.link=old.link; // opération créée par un projet : le lien est conservé

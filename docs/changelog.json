@@ -2,6 +2,20 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "30.2",
+      "date": "2026-12-17",
+      "title": "Vos bonus à leur juste place",
+      "highlights": [
+        { "type": "new", "text": "Bonus, parrainage, cadeau : cochez « Reçu gratuitement » à la saisie d'un achat. La quantité et la valeur augmentent, la somme investie ne bouge pas." },
+        { "type": "improved", "text": "Import d'une plateforme crypto : un bonus que vous aviez enregistré comme un achat payant est repéré. L'option « Corriger » ramène son coût à zéro, après votre vérification." },
+        { "type": "improved", "text": "Fiche d'une ligne : le total des bonus reçus est indiqué, et chaque achat importé affiche son montant, frais compris." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "06 · Importer vos relevés : bonus exclus de la somme investie"
+      ]
+    },
+    {
       "version": "30.1",
       "date": "2026-12-17",
       "title": "Des chiffres qui respirent",
