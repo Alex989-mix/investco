@@ -24,7 +24,7 @@ const J = (x) => JSON.stringify(x);
   await page.reload(); await sleep(900);
   await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); });
   const m = await page.evaluate(() => ({ schema: DB.meta.schema, mods: DB.settings.modules, ids: Mods.ids(), bak: listBackups().map((b) => b.reason) }));
-  log('Migration 8 → 9 : réglages des modules créés, tous les modules actifs', m.schema >= 9 && m.ids.every((id) => m.mods[id] && m.mods[id].on === true), m);
+  log('Migration 8 → 9 : réglages des modules créés, tous les modules actifs', m.schema >= 9 && m.ids.filter((id) => id !== 'per').every((id) => m.mods[id] && m.mods[id].on === true) && m.mods.per && m.mods.per.on === false, m); // v29 : PER masqué tant qu'aucun plan n'existe
   log('… copie de sécurité faite avant la migration', m.bak.some((r) => /schéma 8 → \d+/.test(r)), m.bak);
   const ui = await page.evaluate(() => ({ nav: [...document.querySelectorAll('#nav a')].map((a) => a.textContent.trim()), on: document.querySelector('#nav a.on')?.dataset.v,
     tabs: (nav('placements'), [...document.querySelectorAll('#v-placements .subtab')].map((t) => t.textContent.trim())),
@@ -48,7 +48,7 @@ const J = (x) => JSON.stringify(x);
     const after = JSON.stringify(Object.assign({}, Fin.serialize(DB), { settings: null, meta: null }));
     return { ref, res, same: after === ref.data }; });
   const bad = R.res.filter((x) => Math.abs(x.net - R.ref.net) > 0.005 || Math.abs(x.tax - R.ref.tax) > 0.005);
-  log(`Patrimoine net identique quel que soit le module masqué (${R.res.length} cas, ${Math.round(R.ref.net)} €)`, bad.length === 0 && R.res.length === 10, bad);
+  log(`Patrimoine net identique quel que soit le module masqué (${R.res.length} cas, ${Math.round(R.ref.net)} €)`, bad.length === 0 && R.res.length === require('../app/js/modules.js').MODULES.length, bad);
   log('Récap fiscal identique quel que soit le module masqué', bad.length === 0);
   log('Masquer puis réactiver chaque module : données enregistrées identiques à l\'octet près', R.same);
 
@@ -67,7 +67,7 @@ const J = (x) => JSON.stringify(x);
     DB.settings.modules = Mods.defaults(); renderAll(); nav('dash'); return r; });
   log('Sans Budget ni Revente : barre Accueil, Placements, Ajouter', J(S.navNoBud) === J(['Accueil', 'Placements', 'Ajouter']), S.navNoBud);
   log('Onglet d\'un module masqué : on bascule sur le premier onglet actif, sans écran vide', !S.tabsNoCrowd.includes('Crowdfunding') && S.placeTab === 'bourse' && S.body, S);
-  log('« Ajouter » ne propose que les modules actifs (sans Crowdfunding, Budget ni Revente : 5 entrées)', !S.addNoCrowd.includes('Projet Bricks / crowdfunding') && S.addNoCrowd.length === 5, S.addNoCrowd);
+  log('« Ajouter » ne propose que les modules actifs (sans Crowdfunding, Budget ni Revente : 5 entrées)', !S.addNoCrowd.includes('Projet Bricks / crowdfunding') && S.addNoCrowd.length === 6 && S.addNoCrowd.includes('Plan d\'épargne retraite (PER)'), S.addNoCrowd);
   log('Aucun module : barre Accueil et Ajouter, message clair dans Placements', J(S.navNone) === J(['Accueil', 'Ajouter']) && /Aucun module de placement actif/.test(S.emptyPlace), S);
   log('Aucun module : le patrimoine net reste complet sur l\'accueil, sans lien vers l\'Analyse', S.noAnalyse && Math.abs(S.net - R.ref.net) < 0.005, { net: S.net, ref: R.ref.net });
   const tap = await page.evaluate(() => [...document.querySelectorAll('#nav a')].map((a) => Math.round(a.getBoundingClientRect().height)));

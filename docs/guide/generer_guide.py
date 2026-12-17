@@ -134,9 +134,9 @@ pages.append(('cover', f'''<div class="top"></div>
     <div class="v">Version {{{{VERSION}}}}<br>Édition {{{{EDITION}}}}</div></div>'''))
 # 2 · sommaire
 TOC = [('01', "Installer l'appli", 'Android, iPhone, ordinateur', 3), ('02', 'Votre appli à la carte', 'Modules et profils', 4), ('03', 'Premiers réglages', 'Données, fiscalité', 6),
-       ('04', 'Épargne et assurance-vie', 'Quinzaines, plafonds, contrats', 7), ('05', 'Bourse et crypto', 'PEA, dividendes, direct', 11), ('06', 'Importer vos relevés', 'Banques, plateformes, assureurs', 12),
-       ('07', 'Budget', 'Prévu et réel, récurrentes', 15), ('08', 'Immobilier et crowdfunding', 'Biens, crédits, projets', 16), ('09', 'Accueil, analyse et sécurité', 'Chiffres clés, verrouillage', 19),
-       ('10', 'Questions fréquentes', 'Confidentialité, appareils', 22), ('11', 'Informations importantes', 'Limites et avertissements', 23)]
+       ('04', 'Épargne, assurance-vie et PER', 'Quinzaines, contrats, retraite', 7), ('05', 'Bourse et crypto', 'PEA, dividendes, direct', 12), ('06', 'Importer vos relevés', 'Banques, plateformes, assureurs', 13),
+       ('07', 'Budget', 'Prévu et réel, récurrentes', 16), ('08', 'Immobilier et crowdfunding', 'Biens, crédits, projets', 17), ('09', 'Accueil, analyse et sécurité', 'Chiffres clés, verrouillage', 20),
+       ('10', 'Questions fréquentes', 'Confidentialité, appareils', 23), ('11', 'Informations importantes', 'Limites et avertissements', 24)]
 pages.append(('tocp', '<div class="toc"><h2>Sommaire</h2><p class="intro">Onze chapitres courts. Commencez par les deux premiers, puis lisez ceux de vos modules.</p><div class="list">'
   + ''.join(f'<div class="it"><span class="num">{n}</span><div><b>{t}</b><span>{d}</span></div><span class="pg">{p}</span></div>' for n, t, d, p in TOC) + '''</div></div>
   <div class="prof"><h3>Votre parcours</h3><div class="p"><b>Épargnant</b><span>02 · 04 · 07</span></div><div class="p"><b>Bourse</b><span>02 · 05 · 06</span></div><div class="p"><b>Immobilier</b><span>02 · 08</span></div><div class="p"><b>Tout</b><span>Tout le guide</span></div></div>'''))
@@ -148,17 +148,17 @@ opener('01', 'Socle commun', "Installer<br>l'appli", "Une application web qui s'
   '<div class="os" style="clear:both;margin-top:30mm">' + ''.join(f'<div class="o"><span class="ico">{I("card" if i == 2 else "lock")}</span><h4>{a}</h4><p class="small" style="margin-bottom:3mm">{b}</p><ol>' + ''.join(f'<li>{x}</li>' for x in L) + '</ol></div>' for i, (a, b, L) in enumerate(OS)) + '</div>'
   + figs([('Hors ligne', "L'appli s'ouvre sans réseau ; seuls les cours ont besoin d'une connexion."), ('Mises à jour', 'Un bandeau orange « Nouvelle version », un appui suffit.'), ('Sauvegarde', 'Une copie de vos données est faite avant chaque mise à jour.')]), h=0, short=True)
 # 4 · 02 à la carte
-MODS = [('bank', 'Épargne', '04'), ('shield', 'Assurance-vie', '04'), ('chart', 'Bourse', '05'), ('bolt', 'Crypto', '05'), ('home', 'Immobilier', '08'), ('build', 'Crowdfunding', '08'), ('wallet', 'Budget', '07'), ('bag', 'Achat-revente', '09'), ('pie', 'Analyse', '09'), ('upload', 'Import', '06')]
+MODS = [('bank', 'Épargne', '04'), ('shield', 'Assurance-vie', '04'), ('sun', 'PER', '04'), ('chart', 'Bourse', '05'), ('bolt', 'Crypto', '05'), ('home', 'Immobilier', '08'), ('build', 'Crowdfunding', '08'), ('wallet', 'Budget', '07'), ('bag', 'Achat-revente', '09'), ('pie', 'Analyse', '09'), ('upload', 'Import', '06')]
 opener('02', 'Démarrer · modules', 'Votre appli<br>à la carte', "N'affichez que ce que vous suivez. Le reste se rajoute en un geste, sans rien perdre.", 'composer.png',
   st([('Partir de vos données', 'Au premier lancement, touchez « Partir de mes données ».'), ('Choisir un point de départ', 'Épargnant, Bourse, Immobilier ou Tout.'), ('Ajuster', 'Touchez les tuiles pour ajouter ou retirer un module.'), ('Continuer', "L'appli s'ouvre avec vos seuls onglets.")])
-  + '<h3 style="clear:both;margin-top:9mm">Dix modules au choix</h3><div class="mods">' + ''.join(f'<div class="m"><span class="ico">{I(k)}</span><div>{n}<span>Chapitre {c}</span></div></div>' for k, n, c in MODS) + '</div>'
-  + '<p class="small" style="margin-top:4mm">En préparation : PER, SCPI, or, comptes à l\'étranger, autres actifs.</p>', top=120, h=30)
+  + '<h3 style="clear:both;margin-top:9mm">Onze modules au choix</h3><div class="mods">' + ''.join(f'<div class="m"><span class="ico">{I(k)}</span><div>{n}<span>Chapitre {c}</span></div></div>' for k, n, c in MODS) + '</div>'
+  + '<p class="small" style="margin-top:4mm">En préparation : SCPI, or, comptes à l\'étranger, autres actifs.</p>', top=120, h=30)
 # 5 · 02 suite
 cont('02', 'Votre appli à la carte', 'modules.png',
   '<h3>Changer de modules à tout moment</h3><p>Ouvrez <span class="path">Réglages › Modules</span>.</p><ul><li><b>Dans votre appli</b> : touchez Masquer pour retirer un module ; les flèches règlent l\'ordre des onglets.</li><li><b>Catalogue</b> : touchez une tuile pour la rajouter.</li><li><b>Prévus</b> : les modules à venir.</li></ul>'
   + '<h3>Modules liés</h3><p><b>Crowdfunding et Épargne</b> : masquer l\'Épargne masque aussi le Crowdfunding, dont le portefeuille est un compte d\'épargne.</p><p><b>Bourse et Crypto</b> partagent un onglet, « Crypto » si vous ne gardez que la Crypto.</p>'
   + figs([('Rien supprimé', 'Un module masqué garde toutes ses données.'), ('Total juste', 'Sa valeur reste dans votre patrimoine, ligne « Modules masqués ».'), ('Fiscalité', 'Le récap fiscal compte toujours tout.')])
-  + '<h3>Vous ne trouvez pas un écran ?</h3>' + rows([("L'onglet Budget", 'Activez le module Budget'), ("L'onglet Revente", 'Activez Achat-revente'), ('Le lien Analyse', 'Activez Analyse et fiscalité'), ('Un onglet de Placements', 'Activez Épargne, Assurance-vie, Bourse, Crypto, Immobilier ou Crowdfunding'), ('Importer un relevé', 'Activez Import de relevés')]), h=124)
+  + '<h3>Vous ne trouvez pas un écran ?</h3>' + rows([("L'onglet Budget", 'Activez le module Budget'), ("L'onglet Revente", 'Activez Achat-revente'), ('Le lien Analyse', 'Activez Analyse et fiscalité'), ('Un onglet de Placements', 'Activez Épargne, Assurance-vie, PER, Bourse, Crypto, Immobilier ou Crowdfunding'), ('Importer un relevé', 'Activez Import de relevés')]), h=124)
 # 6 · 03 premiers réglages
 opener('03', 'Socle commun', 'Premiers<br>réglages', "Deux minutes pour des chiffres justes : votre point de départ et votre situation fiscale.", 'reglages.png',
   "<h3>Partir de vos données</h3><p>Avec <b>Partir de mes données</b>, l'appli démarre avec un simple compte courant ; les exemples sont effacés.</p>"
@@ -190,10 +190,16 @@ cont('04', 'Assurance-vie', None,
   + '<h3>Simuler un rachat</h3><p style="max-width:160mm">Sur la fiche du contrat, touchez <b>Simuler un rachat</b> et saisissez un montant : capital, gains, abattement, impôt, prélèvements sociaux et net perçu s\'affichent, avec le montant que vous pouvez retirer cette année sans impôt. Une fois le rachat fait, saisissez la <b>part de gains indiquée par l\'assureur</b> : le récap fiscal l\'utilise.</p>'
   + tip('Une unité de compte « estimée » ?', 'Sans cours ni valeur relevée, l\'appli retient le montant investi. Ouvrez le support et indiquez son symbole Yahoo Finance ou la valeur de votre dernier relevé.')
   + tip('Masquer le module', 'Vos contrats restent comptés dans votre patrimoine net et votre récap fiscal, sur la ligne « Modules masqués ».'))
+# 8 ter · 04 PER (v29)
+cont('04', 'PER', 'per.png',
+  '<h3>Votre épargne retraite</h3><p>Le module <b>PER</b> suit chaque plan comme une assurance-vie, support par support. Activez-le dans <span class="path">Réglages › Modules</span>, puis <b>+ PER</b>.</p>'
+  + st([('Votre plafond', 'Touchez la carte « Plafond de déduction » : indiquez le plafond de votre avis d\'impôt et votre tranche d\'imposition.'), ('Vos versements', '« + Versement » sur la fiche du plan, déduit de vos revenus par défaut.'), ('La sortie', '« Simuler une sortie en capital » : impôt, prélèvements sociaux et net perçu.')])
+  + rows([('Économie d\'impôt', 'Versements déduits, dans la limite du plafond, × votre tranche.'), ('Au-delà du plafond', 'Signalé : cette part n\'est pas déductible cette année.'), ('Non déduit', 'Pas d\'économie aujourd\'hui, mais ce capital sortira sans impôt.'), ('Récap fiscal', 'Le montant à reporter case 6NS ou 6NT.')])
+  + tip('Où trouver le plafond ?', 'Avis d\'impôt, cadre « Plafond épargne retraite », reports compris. Sans lui, l\'appli l\'estime (10 % de vos revenus d\'activité, sans les reports).'), h=128)
 # 9 · 05 bourse
 opener('05', 'Modules Bourse et Crypto', 'Bourse<br>et crypto', "Vos titres regroupés par enveloppe, avec la variation du jour et le gain depuis l'achat.", 'pea.png',
   '<div style="height:26mm"></div>' + figs([('150 000 €', 'Plafond de versements du PEA, suivi automatiquement.'), ('5 ans', 'Avant 5 ans, un retrait clôture le PEA.'), ('En direct', 'Les cours crypto se mettent à jour en continu.')])
-  + '<div class="cols"><div><h3 class="first">Ajouter un titre</h3><p><span class="path">Placements › Bourse › + Actif</span> : nom, symbole et enveloppe. Un ETF parisien se saisit avec son code Euronext, par exemple <b>CW8</b>.</p><h3>Suivre vos titres</h3><p>Touchez une ligne pour le prix de revient, les <b>seuils de revente</b> et les opérations. Actions et ETF s\'actualisent avec <b>Actualiser</b>.</p></div>'
+  + '<div class="cols"><div><h3 class="first">Ajouter un titre</h3><p><span class="path">Placements › Bourse › + Actif</span> : nom, symbole et enveloppe. Un ETF parisien se saisit avec son code Euronext, par exemple <b>CW8</b>.</p><h3>Suivre vos titres</h3><p>Touchez une ligne pour le prix de revient, les <b>seuils de revente</b> et les opérations. Actions et ETF s\'actualisent avec <b>Actualiser</b>, ou en <b>glissant l\'écran vers le bas</b>.</p></div>'
   + '<div><h3 class="first">La fiche PEA</h3><p>Renseignez l\'ouverture et vos versements : plafond restant, liquidités et ancienneté s\'affichent seuls.</p><h3>Dividendes</h3><p><span class="path">Ajouter › Opération › Dividende</span>, montant net reçu. Le total apparaît dans votre récap fiscal.</p></div></div>'
   + tip('Astuce', 'Seulement des cryptos ? Masquez la Bourse dans Réglages › Modules : l\'onglet devient « Crypto ».'), h=0)
 # 10 · 06 import
@@ -224,7 +230,7 @@ opener('08', 'Modules Immobilier et Crowdfunding', 'Immobilier et<br>crowdfundin
   '<h3>Ajouter un bien</h3><p><span class="path">Placements › Immobilier › + Bien</span>, puis le régime : résidence principale, location nue ou LMNP.</p>'
   + figs([('Rendement net', 'Loyers encaissés moins toutes les charges, sur le coût de revient.'), ('Cash-flow', 'Le même, mensualité du crédit déduite.'), ('Plus-value', 'Valeur estimée moins le coût de revient.')])
   + '<div class="cols"><div><h3 class="first">Coût d\'acquisition</h3><p>Prix d\'achat, frais de notaire et travaux, saisis séparément : leur somme forme le coût de revient.</p></div><div><h3 class="first">Loyers et charges</h3><p>Loyer hors charges, vacance en mois par an, gestion, taxe foncière, assurance PNO, entretien, copropriété.</p></div></div>'
-  + tip('Avant impôt', 'Rendement et cash-flow sont calculés avant impôt sur les revenus fonciers ou BIC.'), h=28)
+  + tip('Avant impôt', 'Rendement et cash-flow sont calculés avant impôt sur les revenus fonciers ou BIC. Touchez un bien ou un crédit pour sa fiche détaillée.'), h=28)
 # 14 · 08 suite crédits
 cont('08', 'Immobilier et crowdfunding', 'bricks.png',
   '<h3>Crédits</h3><p><b>+ Crédit</b> : capital, taux nominal, durée, date de déblocage et assurance, puis rattachez-le à son bien. Vous obtenez la mensualité, le tableau d\'amortissement et le capital restant dû, déduit de votre patrimoine net.</p>'
@@ -258,7 +264,7 @@ cont('09', 'Accueil, analyse et sécurité', 'verrou.png',
 # 19 · 10 FAQ
 QA = [('Où sont mes données ?', 'Uniquement sur votre appareil. Si vous activez la synchronisation, une copie va dans un dossier privé de votre Google Drive.'),
       ('Que quitte mon appareil ?', 'Seulement les symboles de vos actifs (« CW8 », « BTC/EUR ») envoyés aux services de cours. Aucun montant, aucune donnée personnelle.'),
-      ('Les cours sont-ils en temps réel ?', 'Oui pour les cryptos, tant que l\'appli est ouverte. Actions et ETF : environ 15 minutes de différé.'),
+      ('Les cours sont-ils en temps réel ?', 'Oui pour les cryptos, tant que l\'appli est ouverte. Actions et ETF : environ 15 minutes de différé. Glissez l\'écran vers le bas pour les actualiser.'),
       ('J\'ai oublié mon code', 'Touchez « Code oublié ? ». La seule issue est d\'effacer les données de l\'appli, puis de les restaurer depuis un export ou Google Drive.'),
       ('Plusieurs appareils ?', 'Oui. Chacun a ses données ; utilisez l\'export ou Google Drive pour les retrouver partout.'),
       ('Le geste retour ferme l\'appli ?', 'Non. Il ferme la fenêtre ouverte, sinon revient à l\'Accueil. Pour quitter, passez par l\'écran des applis récentes.'),

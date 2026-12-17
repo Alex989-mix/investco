@@ -26,6 +26,11 @@
       place: { tab: 'life', label: 'Assurance-vie', order: 25 },
       add: [{ id: 'life', label: 'Contrat d\'assurance-vie', sub: 'fonds en euros, unités de compte', icon: 'shield', fn: 'editLife', order: 25 }], data: [],
       has: (db) => (db.savings || []).some((s) => s && s.type === 'Assurance-vie') },
+    // v29 : plans d'épargne retraite (mêmes supports que l'assurance-vie ; versements déductibles, plafond, sortie en capital)
+    { id: 'per', label: 'PER', desc: 'Épargne retraite : économie d\'impôt, plafond, sortie en capital', icon: 'sun', tier: 'plus', requires: [],
+      place: { tab: 'per', label: 'PER', order: 27 },
+      add: [{ id: 'per', label: 'Plan d\'épargne retraite (PER)', sub: 'versements déductibles, plafond', icon: 'sun', fn: 'editPer', order: 27 }], data: [],
+      has: (db) => (db.savings || []).some((s) => s && s.type === 'PER') },
     { id: 'realty', label: 'Immobilier et crédits', desc: 'Résidence, locatif nu ou LMNP, emprunts', icon: 'home', tier: 'plus', requires: [],
       place: { tab: 'immo', label: 'Immobilier', order: 30 },
       add: [{ id: 'property', label: 'Bien immobilier', icon: 'home', fn: 'editProperty', order: 30 }, { id: 'loan', label: 'Crédit', icon: 'bank', fn: 'editLoan', order: 40 }],

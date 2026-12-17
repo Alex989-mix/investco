@@ -198,6 +198,25 @@ console.log(out.every(Boolean) ? '\n✓ finance.js : tout est bon' : '\n✗ fina
   const TY = F.lifeTaxYear([{ d: '2026-09-01', rachat: 23000, value: 50000, versed: 40000, over8: true }, { d: '2026-03-01', rachat: 10000, value: 50000, versed: 40000, over8: true }], Object.assign({ abattement: 4600 }, TC));
   log('Récap de l\'année : l\'abattement se consomme dans l\'ordre des dates (2 000 € puis 2 600 €), 2 000 € imposables au total', TY.lines[0].d === '2026-03-01' && TY.lines[0].abat === 2000 && TY.lines[1].abat === 2600 && TY.taxable === 2000 && TY.abatLeft === 0, TY);
   log('Part de gains indiquée par l\'assureur stockée en centimes', F.serialize({ movements: [{ m: 10, gp: 1.25 }], meta: {} }).movements[0].gp === 125);
+  // ===== v29 : PER =====
+  log('PER : plafond estimé 2026 sans revenus = minimum 4 710 € ; 60 000 € de revenus → 6 000 € ; 900 000 € → maximum 37 680 €',
+    F.perPlafondEstimate(2026, null) === 4710 && F.perPlafondEstimate(2026, 60000) === 6000 && F.perPlafondEstimate(2026, 900000) === 37680);
+  log('PER : plafonds datés (2025 : 4 637 € / 37 094 € ; 2027 : 4 806 € / 38 448 €), jamais codés en dur dans le calcul',
+    F.perPlafondEstimate(2025, 10000) === 4637 && F.perPlafondEstimate(2025, 1e7) === 37094 && F.perPlafondEstimate(2027, 30000) === 4806 && F.perPlafondEstimate(2027, 1e7) === 38448);
+  log('PER : un plafond saisi par l\'utilisateur (paramètre daté) l\'emporte', F.perPlafondEstimate(2026, null, [{ key: 'per.plafond.min', from: '2026-01-01', value: 5000 }]) === 5000);
+  const PRD = F.perDeduction({ versed: 6000, plafond: 4710, tmi: 0.3 });
+  log('PER : 6 000 € versés, plafond 4 710 €, tranche 30 % → 4 710 € déduits, 1 290 € au-delà, économie 1 413 €', PRD.deducted === 4710 && PRD.over === 1290 && PRD.left === 0 && PRD.saving === 1413, PRD);
+  log('PER : sous le plafond → reste disponible', F.perDeduction({ versed: 1000, plafond: 4710, tmi: 0.11 }).left === 3710 && F.perDeduction({ versed: 1000, plafond: 4710, tmi: 0.11 }).saving === 110);
+  const PB = F.perBasis([{ d: '2024-01-01', t: 'in', m: 10000 }, { d: '2025-01-01', t: 'in', m: 2000, ded: false }, { d: '2026-01-01', t: 'out', m: 3000, value: 15000 }]);
+  log('PER : un retrait de 3 000 € sur 15 000 € (12 000 € versés) emporte 2 400 € de versements, au prorata déduits / non déduits', PB.ded === 8000 && PB.non === 1600 && PB.total === 9600, PB);
+  log('PER : plan en perte (valeur < versements) → le retrait n\'est que du capital', F.perBasis([{ d: '2024-01-01', t: 'in', m: 10000 }, { d: '2025-01-01', t: 'out', m: 4000, value: 8000 }]).ded === 6000);
+  const PX = F.perExitTax({ value: 15000, amount: 15000, ded: 10000, non: 2000, tmi: 0.3, ir: 0.128, ps: 0.186 });
+  log('Sortie en capital de 15 000 € : 10 000 € déduits au barème 30 % (3 000 €), 2 000 € non déduits exonérés, 3 000 € de gains à 12,8 % + 18,6 % → 11 058 € nets',
+    PX.capDed === 10000 && PX.capNon === 2000 && PX.gain === 3000 && PX.irCap === 3000 && PX.irGain === 384 && PX.ps === 558 && PX.net === 11058, PX);
+  const PX2 = F.perExitTax({ value: 15000, amount: 3000, ded: 10000, non: 2000, tmi: 0.11, ir: 0.128, ps: 0.186 });
+  log('Sortie partielle de 3 000 € : mêmes proportions (2 000 € déduits, 400 € non déduits, 600 € de gains)', PX2.capDed === 2000 && PX2.capNon === 400 && PX2.gain === 600 && PX2.irCap === 220, PX2);
+  log('Sortie plafonnée à la valeur du plan', F.perExitTax({ value: 1000, amount: 5000, ded: 800, non: 0, tmi: 0, ir: 0.128, ps: 0.186 }).amount === 1000);
+  log('PER : plafond de l\'avis stocké en centimes', F.serialize({ settings: { perPlafond: { 2026: 4710.5 } }, meta: {} }).settings.perPlafond['2026'] === 471050);
   console.log(out.every(Boolean) ? '✓ hachage OK' : '✗ erreurs');
   process.exitCode = out.every(Boolean) ? 0 : 1;
 })();

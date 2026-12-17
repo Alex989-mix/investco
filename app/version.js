@@ -2,13 +2,13 @@
    C'est le SEUL endroit à modifier à chaque nouvelle version : le service worker (sw.js)
    et l'appli (index.html) lisent tous les deux ce fichier. Changer APP_VERSION suffit
    pour que chaque appareil détecte la mise à jour et propose de l'installer. */
-self.APP_VERSION = '28.2';
+self.APP_VERSION = '29.0';
 self.APP_RELEASE = {
-  date: '2026-11-04',
+  date: '2026-12-17',
   notes: [
-    'Importez le relevé de votre assureur sur un contrat d\'assurance-vie : historique des opérations ou situation du contrat, en CSV ou en PDF (Placements ▸ Assurance-vie ▸ Relevé).',
-    'Chaque ligne est rattachée au bon support ; les deux lignes d\'un arbitrage deviennent un seul arbitrage, les prélèvements sociaux des frais, et un relevé déjà importé est reconnu.',
-    'Relevé de situation : la valeur de chaque unité de compte est enregistrée à sa date, un écart du fonds en euros devient un ajustement daté, un support inconnu est créé comme argent déjà détenu.',
-    'Le guide utilisateur explique l\'import des relevés d\'assurance-vie. Le bouton des cours de l\'onglet Assurance-vie s\'appelle désormais « Cours ».'
+    'Nouveau module PER : suivez votre plan d\'épargne retraite support par support, avec votre plafond de déduction, l\'économie d\'impôt de l\'année et une simulation de la sortie en capital (à activer dans Réglages ▸ Modules).',
+    'Glissez l\'écran vers le bas pour actualiser les cours, sans recharger l\'appli ni changer d\'écran.',
+    'Les onglets de Placements défilent : plus aucun nom coupé sur un petit écran.',
+    'Les fiches d\'une ligne de bourse, d\'un contrat, d\'un projet, d\'un bien et d\'un crédit adoptent le nouveau design. Touchez un bien ou un crédit pour sa fiche détaillée.'
   ]
 };

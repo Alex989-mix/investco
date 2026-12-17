@@ -14,7 +14,7 @@ const near = (a, b) => Math.abs(a - b) < 0.005;
 
   // ===== 1. Migration et réglages =====
   const m0 = await page.evaluate(() => ({ schema: DB.meta.schema, life: DB.settings.modules.life, foyer: DB.settings.foyer, soon: MOD_SOON.map((x) => x[1]) }));
-  log('Schéma 10 : module Assurance-vie actif (un produit Assurance-vie existe), foyer « seul », plus annoncé « bientôt »', m0.schema === 10 && m0.life && m0.life.on === true && m0.foyer === 'seul' && !m0.soon.some((x) => /Assurance-vie/.test(x)), m0);
+  log('Schéma 10 : module Assurance-vie actif (un produit Assurance-vie existe), foyer « seul », plus annoncé « bientôt »', m0.schema >= 10 && m0.life && m0.life.on === true && m0.foyer === 'seul' && !m0.soon.some((x) => /Assurance-vie/.test(x)), m0);
   const mig = await page.evaluate(() => { const keep = JSON.stringify(DB); DB.savings = DB.savings.filter((s) => s.type !== 'Assurance-vie'); DB.settings.modules.life.on = true; delete DB.settings.foyer; MIGRATIONS[10]();
     const r = { on: DB.settings.modules.life.on, foyer: DB.settings.foyer }; DB = JSON.parse(keep); return r; });
   log('Migration 10 sans assurance-vie : module masqué (rien ne change à l\'écran)', mig.on === false && mig.foyer === 'seul', mig);
@@ -24,7 +24,7 @@ const near = (a, b) => Math.abs(a - b) < 0.005;
     versed: savingCalc(findSaving('Assurance-vie')).versed, ops: DB.movements.filter((m) => m.p === 'Assurance-vie').length }));
   await page.evaluate(() => { nav('placements'); setPlace('life'); });
   const pl0 = await page.evaluate(() => ({ tabs: [...document.querySelectorAll('#v-placements .subtab')].map((t) => t.textContent.trim()), conv: !!document.querySelector('#place-body button[onclick^="event.stopPropagation();convertLife"]') }));
-  log('Onglet « Assurance-vie » entre Épargne et Immobilier, le produit simple propose « Convertir en contrat complet »', pl0.tabs.join() === 'Bourse,Épargne,Assurance-vie,Immobilier,Crowdfunding' && pl0.conv, pl0);
+  log('Onglet « Assurance-vie » entre Épargne et Immobilier, le produit simple propose « Convertir en contrat complet »', pl0.tabs.join() === 'Bourse,Épargne,Assurance-vie,PER,Immobilier,Crowdfunding' && pl0.conv, pl0);
   page.once('dialog', (d) => d.accept());
   await page.evaluate(() => { productDetail('Assurance-vie'); });
   await page.locator('#sheet button', { hasText: 'Convertir en contrat complet' }).click(); await sleep(150);
@@ -82,7 +82,7 @@ const near = (a, b) => Math.abs(a - b) < 0.005;
     nav('dash'); const home = [...document.querySelectorAll('#v-dash .lgrp .fiche .t-name')].map((x) => x.textContent.trim()); return { hero, cap, ep, home }; });
   log('Onglet Assurance-vie : total du contrat ; l\'onglet Épargne ne le montre plus ; accueil : ligne « Assurance-vie »', ui.hero.replace(/\D/g, '') === String(Math.round(ui.cap)) && !ui.ep.includes('Assurance-vie') && ui.home.includes('Assurance-vie'), ui);
   await page.evaluate(() => lifeDetail(DB.savings.findIndex((s) => s.name === 'Assurance-vie')));
-  const det = await page.evaluate(() => ({ funds: [...document.querySelectorAll('#sheet .lgrp .fiche .t-name')].map((x) => x.textContent), ops: [...document.querySelectorAll('#sheet table .t-name')].map((x) => x.textContent) }));
+  const det = await page.evaluate(() => ({ funds: [...document.querySelectorAll('#sheet .lgrp .fiche .t-name')].map((x) => x.textContent), ops: [...document.querySelectorAll('#sheet .rows .rw .n')].map((x) => x.textContent) })); // v29 : opérations en lignes
   log('Fiche du contrat : 3 supports, opérations nommées Versement / Arbitrage / Frais', det.funds.join() === 'Fonds en euros,ETF Monde,SCPI' && ['Versement', 'Arbitrage', 'Frais'].every((t) => det.ops.includes(t)), det);
   const ed = await page.evaluate(() => { const gi = DB.movements.findIndex((m) => m.t === 'Arbitrage'); editMov(gi); return { t: document.querySelector('#o_t') && document.querySelector('#o_t').value, h: document.querySelector('#sheet h2').textContent }; });
   log('Modifier une opération du contrat depuis la liste générale ouvre l\'éditeur du contrat', ed.t === 'Arbitrage', ed);

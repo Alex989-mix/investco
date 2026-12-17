@@ -92,6 +92,15 @@ async function shots(browser) {
   await page.evaluate(() => { closeSheet(); openImport(); $('#imp_txt').value = 'Contrat Assurance-vie - Relevé des opérations\nDate;Opération;Support;Montant;Nombre de parts\n15/01/2026;Versement libre;Fonds euros;1 000,00;\n15/01/2026;Versement libre;Amundi MSCI World;500,00;4,1234\n01/03/2026;Arbitrage - désinvestissement;Fonds euros;-2 000,00;\n01/03/2026;Arbitrage - réinvestissement;Amundi MSCI World;2 000,00;16,5\n30/06/2026;Frais de gestion;Amundi MSCI World;-12,30;-0,1\n';
     impAnalyze(); document.querySelector('#imp_result').scrollIntoView({ block: 'start' }); });
   await shot('import_av', '#sheet');
+  // v29 : onglet PER (plan avec fonds en euros et une unité de compte, versements déduit et non déduit, plafond de l'avis)
+  await page.evaluate(() => { closeSheet(); const y = today().getFullYear();
+    DB.savings.push({ name: 'PER Linxea Spirit', type: 'PER', bank: 'Linxea', cap: 0, open: (y - 2) + '-02-01', rate: null, rates: [], tax: 'PER', ceil: null,
+      life: { since: ymd(today()), funds: [{ id: 'f1', kind: 'euro', name: 'Fonds en euros', rates: [{ from: (y - 2) + '-02-01', rate: 0.025 }] }, { id: 'f2', kind: 'uc', name: 'ETF MSCI World', sym: '', px: 110, pxD: ymd(today()), vals: [], rates: [] }] } });
+    DB.movements.push({ d: (y - 2) + '-02-01', p: 'PER Linxea Spirit', t: 'Reprise', q: null, pu: null, m: 8000, f: 0, n: 'Solde à l\'ouverture', fund: 'f1' },
+      { d: y + '-03-10', p: 'PER Linxea Spirit', t: 'Dépôt', q: 30, pu: null, m: 3000, f: 0, n: '', fund: 'f2' }, { d: y + '-09-15', p: 'PER Linxea Spirit', t: 'Dépôt', q: null, pu: null, m: 1000, f: 0, n: '', fund: 'f1', ded: false });
+    DB.settings.modules = Mods.setOn(DB.settings.modules, 'per', true); DB.settings.perTmi = 0.3; DB.settings.perPlafond = { [y]: 4710 };
+    recalcBalances(); save(); renderAll(); nav('placements'); setPlace('per'); window.scrollTo(0, 0); });
+  await shot('per', null, top);
   await page.evaluate(() => { closeSheet(); document.querySelector('#toast').style.visibility = ''; });
   await page.evaluate(() => { nav('budget'); window.scrollTo(0, 0); }); await shot('budget', null, top);
   // v21 : onglet Crowdfunding (fiches compactes) puis détail d'un projet (échéancier en liste)

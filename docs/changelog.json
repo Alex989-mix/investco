@@ -2,6 +2,29 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "29.0",
+      "date": "2026-12-17",
+      "title": "Votre épargne retraite, et des cours à portée de pouce",
+      "highlights": [
+        { "type": "new", "text": "Module PER : chaque plan d'épargne retraite se suit support par support (fonds en euros, unités de compte), comme une assurance-vie : versements, retraits, arbitrages, frais et cours automatiques." },
+        { "type": "new", "text": "Plafond de déduction : indiquez celui de votre avis d'impôt (ou laissez l'appli l'estimer) et votre tranche d'imposition. L'onglet PER affiche les versements déduits de l'année, le plafond restant et l'économie d'impôt, et signale tout dépassement." },
+        { "type": "new", "text": "Versement déduit ou non déduit, au choix pour chaque versement. Simulation d'une sortie en capital : impôt sur la part de versements déduits, exonération des versements non déduits, prélèvement forfaitaire et prélèvements sociaux sur les gains." },
+        { "type": "new", "text": "Récap fiscal : une section « Votre épargne retraite (PER) » avec le montant à reporter case 6NS ou 6NT." },
+        { "type": "new", "text": "Glissez l'écran vers le bas pour actualiser les cours des actions, ETF, cryptos et unités de compte, sans recharger l'appli ni changer d'écran. L'heure de la dernière actualisation s'affiche dans Bourse." },
+        { "type": "improved", "text": "Fiches de détail au nouveau design : ligne de bourse, livret, contrat d'assurance-vie, projet de crowdfunding. Nouvelles fiches d'un bien immobilier et d'un crédit, ouvertes depuis l'onglet Immobilier." },
+        { "type": "fixed", "text": "Onglets de Placements : sur un petit écran, la barre défile désormais et plus aucun nom n'est coupé ; l'onglet ouvert reste visible." }
+      ],
+      "migration": "Vos données passent au schéma 11 : le module PER est ajouté, masqué tant que vous ne suivez pas de plan. Une copie de sécurité est faite avant.",
+      "guide": true,
+      "guideChanges": [
+        "02 · Votre appli à la carte : onze modules, dont le PER",
+        "04 · Nouvelle page PER : plafond, versements déduits, simulation de sortie",
+        "05 · Bourse : glisser pour actualiser",
+        "08 · Immobilier : fiches d'un bien et d'un crédit",
+        "10 · FAQ : actualiser les cours"
+      ]
+    },
+    {
       "version": "28.2",
       "date": "2026-11-04",
       "title": "Importer les relevés de votre assureur",

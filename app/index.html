@@ -33,7 +33,7 @@
   --pos:#0f7a4d; --posbg:#e4f4ec; --neg:#c0362c; --negbg:#fbe9e7; --warn:#9a6a00; --warnbg:#fdf3d8;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{overscroll-behavior-x:none;background:var(--bg);color:var(--ink); /* v28.1 : pas de navigation par balayage latéral du navigateur */
+html,body{overscroll-behavior-x:none;overscroll-behavior-y:contain;background:var(--bg);color:var(--ink); /* v28.1 : pas de navigation par balayage latéral du navigateur */
 
   font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,0)}
@@ -116,8 +116,9 @@ input:focus,select:focus{outline:none;border-color:var(--orange);box-shadow:0 0 
 .addbtn{width:100%;border:1.5px dashed var(--line2);background:transparent;color:var(--ink2);
   border-radius:12px;padding:12px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;transition:.15s}
 .addbtn:hover{border-color:var(--orange);color:var(--orange)}
-.subtabs{display:flex;gap:6px;margin:16px 0 4px}
-.subtab{flex:1;text-align:center;padding:9px;border-radius:10px;font-size:13px;font-weight:600;color:var(--ink2);background:var(--card);border:1px solid var(--line);cursor:pointer;transition:.15s}
+.subtabs{display:flex;gap:6px;margin:16px -16px 4px;padding:0 16px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-padding:0 16px}
+.subtabs::-webkit-scrollbar{display:none}
+.subtab{flex:1 0 auto;white-space:nowrap;text-align:center;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:600;color:var(--ink2);background:var(--card);border:1px solid var(--line);cursor:pointer;transition:.15s}
 .subtab.on{color:var(--orange);border-color:var(--orange);background:var(--orange-soft)}
 .live-b{white-space:nowrap;font-size:11px;font-weight:600;color:var(--ink3);margin-left:6px;vertical-align:middle;font-family:inherit}.live-b.on{color:var(--pos)}
 .hq{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ink3);background:transparent;color:var(--ink2);font:700 11px/1 'Inter',sans-serif;cursor:pointer;margin-left:5px;vertical-align:middle;padding:0;flex:none;text-transform:none;letter-spacing:0}
@@ -255,6 +256,15 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 .seg2 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .btn.wide svg{margin-right:6px}
+/* v29 : glisser vers le bas pour actualiser les cours (le rechargement du navigateur est désactivé par overscroll-behavior-y) */
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:150;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+  background:var(--card);border:1px solid var(--line2);color:var(--ink);font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);
+  transform:translate(-50%,-70px);opacity:0;pointer-events:none;transition:transform .2s ease,opacity .2s ease}
+#ptr svg{width:16px;height:16px;stroke:var(--orange);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ptr.drag{transition:none}#ptr.busy svg{animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ptr-time{font-size:11.5px;color:var(--ink3);text-align:center;margin-top:6px}
+.sh-sec{margin:18px 0 8px;gap:8px}.sh-sec .btn{min-height:34px}
 .sh-h{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14.5px}.sh-h svg{width:17px;height:17px;stroke:var(--ink2);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #sheet .btn{min-height:44px}#sheet .btn.sm{min-height:40px}#sheet .btn[style*="width:100%"]{justify-content:center}
 .mrow{cursor:default}.mrow .macts{display:flex;gap:6px;flex:none;align-items:center}.mrow .btn.sq{width:40px;padding:0;justify-content:center}.mrow .btn[disabled]{opacity:.35}
@@ -524,7 +534,7 @@ function savingCalc(s){if(s.life)return lifeCalc(s);
   const gains=(s.cap||0)-versed;
   // Intérêts réellement perçus = opérations « Intérêts » enregistrées sur le produit (hors ajustements de solde)
   const received=r2(DB.movements.reduce((a,m)=>a+(m.p===s.name&&m.t==='Intérêts'?(+m.m||0):0),0));
-  const cat=s.type==='Assurance-vie'?'Assurance-vie':(s.type==='Compte courant'||s.type===WALLET?'Liquidités':'Épargne réglementée');
+  const cat=s.type==='Assurance-vie'?'Assurance-vie':s.type==='PER'?'PER':(s.type==='Compte courant'||s.type===WALLET?'Liquidités':'Épargne réglementée');
   return {versed,rate,brut,net,gains,received,cat,av8,auto};
 }
 // v28 : contrat d'assurance-vie multisupport. Intérêts estimés sur le seul fonds en euros, au jour le jour,
@@ -534,16 +544,17 @@ function lifeCalc(s){const L=Fin.lifeValue(s.life,DB.movements,s.name),y=today()
     const ev=Fin.lifeLines(s.life,DB.movements,s.name).filter(x=>x.fund===f.id).map(x=>({d:x.d,e:x.e}));
     const opening=ev.filter(x=>x.d<from).reduce((a,x)=>a+x.e,0);brut+=Fin.dailyInterest(opening,ev.filter(x=>x.d>=from&&x.d<=t),R,from,to);
     if(!rate)rate=Fin.rateOn(R,t);});
-  const net=r2(brut*(1-taxPSr())),av8=!!(s.open&&Fin.life8(s.open)<=t);
+  const per=s.type==='PER'; // v29 : PER, prélèvements sociaux dus seulement à la sortie (rien n'est retenu chaque année)
+  const net=r2(per?brut:brut*(1-taxPSr())),av8=!per&&!!(s.open&&Fin.life8(s.open)<=t);
   const received=r2(DB.movements.reduce((a,m)=>a+(m.p===s.name&&m.t==='Intérêts'?(+m.m||0):0),0));
-  return {versed:L.versed,rate,brut:r2(brut),net,gains:L.gains,received,cat:'Assurance-vie',av8,auto:false,life:L};}
+  return {versed:L.versed,rate,brut:r2(brut),net,gains:L.gains,received,cat:per?'PER':'Assurance-vie',av8,auto:false,life:L};}
 // ---- Bricks / crowdfunding
 // Taux d'imposition des intérêts (réglage ; PFU par défaut)
 // ---- Version, migrations de données et sauvegardes locales
 const APP_V=self.APP_VERSION||'?';
 // Schéma des données : à incrémenter quand une version change la structure stockée,
 // en ajoutant la migration correspondante dans MIGRATIONS (ne jamais modifier une migration existante).
-const SCHEMA=10;
+const SCHEMA=11;
 const MIGRATIONS={
   // v16 → v16.1 : en v16, la case du versement n°k portait le libellé du mois k-1
   // (mois de souscription compté à tort). On décale chaque case pointée vers le bon mois.
@@ -596,6 +607,10 @@ const MIGRATIONS={
   // d'épargne simples tant que vous ne les convertissez pas en contrat complet. Foyer fiscal : personne seule par défaut.
   10(){const st=DB.settings=DB.settings||{};st.modules=Mods.normalize(st.modules);
     st.modules.life.on=(DB.savings||[]).some(s=>s.type==='Assurance-vie');if(!st.foyer)st.foyer='seul';},
+  // v28 → v29 : module PER. Pour un utilisateur existant, actif seulement s'il suit déjà un PER (sinon : Réglages ▸ Modules) ;
+  // une installation neuve (données d'exemple) garde tous les modules, comme le raccourci « Tout ».
+  11(){const st=DB.settings=DB.settings||{};st.modules=Mods.normalize(st.modules);
+    st.modules.per.on=isFresh||(DB.savings||[]).some(s=>s.type==='PER');if(!st.perPlafond)st.perPlafond={};if(!st.perIncome)st.perIncome={};},
 };
 function migrate(){DB.meta=DB.meta||{updatedAt:0};let v=DB.meta.schema||1;if(v>=SCHEMA)return;
   if(!isFresh)backupLocal('Avant migration des données (schéma '+v+' → '+SCHEMA+')');
@@ -688,7 +703,7 @@ function yearRef(y){const R=y+'-01-01',eve=ymd(new Date(y-1,11,31)),man=(DB.sett
 function consolidate(){
   let bI=0,bV=0;DB.assets.forEach(a=>{const c=assetCalc(a);bI+=c.inv;bV+=c.value;});
   let iI=0,iV=0;DB.crowd.filter(crowdActive).forEach(c=>{const k=crowdCalc(c).capital;iI+=k;iV+=k;});
-  let sI=0,sV=0,sN=0,dispo=0;DB.savings.forEach(s=>{const c=savingCalc(s);sI+=c.versed;sV+=(s.cap||0);sN+=c.net;if(c.cat!=='Assurance-vie')dispo+=(s.cap||0);});
+  let sI=0,sV=0,sN=0,dispo=0;DB.savings.forEach(s=>{const c=savingCalc(s);sI+=c.versed;sV+=(s.cap||0);sN+=c.net;if(c.cat!=='Assurance-vie'&&c.cat!=='PER')dispo+=(s.cap||0);});
   const RE=realEstate();const PEA=peaCalc(),peaCash=PEA.real&&PEA.cash>0?PEA.cash:0;
   bI+=peaCash;bV+=peaCash;
   const invested=bI+iI+sI+RE.cost,value=bV+iV+sV+RE.value,net=r2(value-RE.debt); // patrimoine net = actifs − capital restant dû
@@ -717,6 +732,7 @@ function repartition(){const g=k=>DB.assets.filter(a=>a.type===k);const sum=(a,f
     ['Immobilier',sum(DB.properties||[],p=>Fin.propertyCost(p)),sum(DB.properties||[],p=>Fin.propertyValue(p,ymd(today())))],
     ['Épargne réglementée',sum(sav('Épargne réglementée'),s=>savingCalc(s).versed),sum(sav('Épargne réglementée'),s=>s.cap||0)],
     ['Assurance-vie',sum(sav('Assurance-vie'),s=>savingCalc(s).versed),sum(sav('Assurance-vie'),s=>s.cap||0)],
+    ['PER (épargne retraite)',sum(sav('PER'),s=>savingCalc(s).versed),sum(sav('PER'),s=>s.cap||0)],
     ['Liquidités',sum(sav('Liquidités'),s=>savingCalc(s).versed)+(peaCalc().real?Math.max(0,peaCalc().cash):0),sum(sav('Liquidités'),s=>s.cap||0)+(peaCalc().real?Math.max(0,peaCalc().cash):0)]];
   const tot=rows.reduce((a,r)=>a+r[2],0)||1;
   return rows.map(r=>({name:r[0],inv:r[1],val:r[2],pv:r[2]-r[1],part:r[2]/tot}));
@@ -825,7 +841,8 @@ function fiscalData(){
   const totalTaxable=interestsTotal+Math.max(0,pvStock)+Math.max(0,pvCrypto)+revBase+avTaxable;
   // assurance-vie : impôt et prélèvements calculés à part (taux propres), le reste au barème
   const estTax=r2((totalTaxable-avTaxable)*rate+AVY.ir+AVY.ps);
-  return {av:AVY,avAbatTotal:AV.abattement,cx:CX,y,pelInt,pelName,celInt,livretBancaireInt,bricks,interestsTotal,hasExo,pvStock,pvCrypto,revRevenue,revCount,revBase,avRachat,avTaxable,avAbat,avOver8,avNext,rate,totalTaxable,estTax};
+  const per=perContracts().length?perYear(y):null; // v29 : versements PER de l'année (déduction, à part de l'impôt estimé)
+  return {per,av:AVY,avAbatTotal:AV.abattement,cx:CX,y,pelInt,pelName,celInt,livretBancaireInt,bricks,interestsTotal,hasExo,pvStock,pvCrypto,revRevenue,revCount,revBase,avRachat,avTaxable,avAbat,avOver8,avNext,rate,totalTaxable,estTax};
 }
 function fiscSections(f){
   const S=[];
@@ -860,6 +877,12 @@ function fiscSections(f){
   else{f.av.lines.forEach(l=>aL.push(`Rachat de ${eur0(l.rachat)} sur « ${esc(l.name)} » le ${pd(l.d).toLocaleDateString('fr-FR')} : ${eur0(l.gain)} de gains${l.known?' (indiqués par l\'assureur)':' (estimation)'}${l.over8?(l.abat>0?`, ${eur0(l.abat)} d'abattement`:''):', contrat de moins de 8 ans'}, impôt ≈ ${eur0(l.ir)}${l.ps>0?`, prélèvements sociaux ≈ ${eur0(l.ps)}`:''}.`));
     aL.push(`Total : ${eur0(f.avTaxable)} de gains imposables${f.avAbat>0?` après ${eur0(f.avAbat)} d'abattement`:''}${f.av.over8?` · il vous reste ${eur0(f.av.abatLeft)} d'abattement cette année`:''}.`);
     aL.push("L'assureur prélève déjà un acompte d'impôt et les prélèvements sociaux lors du rachat : ces montants figurent sur son relevé fiscal (IFU) et sur votre déclaration préremplie.");}
+  if(f.per){const P=f.per,pL=[];
+    if(P.versed>0){pL.push(`Vous avez versé ${eur0(P.versed)} sur vos PER en ${f.y}${P.nonDed>0?` (et ${eur0(P.nonDed)} sans déduction)`:''} : ${eur0(P.deducted)} sont déductibles de vos revenus, dans la limite de votre plafond de ${eur0(P.plafond)}${P.src==='avis'?'':' (estimation)'}.`);
+      if(P.over>0)pL.push(`${eur0(P.over)} dépassent ce plafond et ne sont pas déductibles.`);
+      pL.push(P.tmi!=null?`Économie d'impôt estimée : ${eur0(P.saving)} (tranche de ${fin(r2(P.tmi*100))} %).`:'Indiquez votre tranche d\'imposition (onglet PER) pour estimer l\'économie d\'impôt.');}
+    else pL.push(`Aucun versement déductible sur vos PER en ${f.y}. Plafond disponible : ${eur0(P.plafond)}${P.src==='avis'?'':' (estimation)'}.`);
+    S.push({t:"Votre épargne retraite (PER)",a:P.deducted,pos:true,lines:pL,c:P.deducted>0?`À reporter case 6NS (déclarant 1) ou 6NT (déclarant 2) de la déclaration des revenus ${f.y}, déposée en ${f.y+1}.`:""});}
   S.push({t:"Votre assurance-vie",a:f.avTaxable,pos:f.avRachat<=0,lines:aL,c:f.avRachat>0?"Simulez un prochain rachat depuis la fiche du contrat (Placements ▸ Assurance-vie).":""});
   return S;
 }
@@ -1002,6 +1025,14 @@ const ICO={up:'<path d="M12 19V5M5 12l7-7 7 7"/>',down:'<path d="M12 5v14M5 12l7
   box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',hand:'<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>'};
 // Élision : « d'octobre », « de mars »
 const deMonth=(m)=>(/^[aeiouâéèêîôû]/i.test(m)?'d\'':'de ')+m;
+// v29 : fiches de détail au design v22 (en-tête, carte, boutons, sections, lignes d'opérations)
+function sheetTop(title,sub,back){return `<div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><h2>${title}</h2>${sub?`<div class="t-sub" style="margin-top:2px">${sub}</div>`:''}</div><button class="btn sm" onclick="${back||'closeSheet()'}">${back?'Retour':'Fermer'}</button></div>`;}
+function secHead(icon,title,right){return `<div class="spread sh-sec"><span class="sh-h">${svgI(icon)}${title}</span>${right||''}</div>`;}
+const OP_ICO={Achat:['plus','pos'],Dépôt:['plus','pos'],Reprise:['wallet',''],Vente:['down','neg'],Retrait:['down','neg'],Dividende:['gem','pos'],Intérêts:['bolt','pos'],
+  Frais:['receipt','neg'],Arbitrage:['repeat',''],Transfert:['repeat',''],Ajustement:['sliders','']};
+function opRow(o){const k=OP_ICO[o.m.t]||['list',''];
+  return rowItem({icon:k[0],tone:k[1],n:o.label||esc(o.m.t),d:pd(o.m.d).toLocaleDateString('fr-FR')+(o.where?' · '+o.where:'')+(o.m.n?' · '+esc(o.m.n):''),a:o.amount,cls:o.cls,b:o.b,on:o.on});}
+const opList=(rows,empty)=>rows.length?`<div class="lgrp rows">${rows.join('')}</div>`:`<div class="card"><div class="emptybox">${empty||'Aucune opération enregistrée.'}</div></div>`;
 // Ligne d'une liste (icône, titre, détail, montant à droite)
 function rowItem(o){return `<div class="rw"${o.on?` onclick="${o.on}"`:''}>${o.icon?`<span class="ricon${o.tone?' '+o.tone:''}">${svgI(o.icon)}</span>`:''}<div class="m"><div class="n">${o.n}</div>${o.d?` <div class="d">${o.d}</div>`:''}</div> ${o.a!=null||o.b?`<div class="r">${o.a!=null?`<div class="a ${o.cls||''}">${o.a}</div>`:''}${o.b?` <div class="b">${o.b}</div>`:''}</div>`:''}</div>`;}
 const svgI=(k)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
@@ -1016,11 +1047,13 @@ function renderDash(){
   const H=homeStats(),c=H.c,R=c.ref,delta=R&&R.value!=null?r2(c.net-R.value):null,mo=today().toLocaleDateString('fr-FR',{month:'long'});
   const gainTxt=c.yearGain==null?'':(c.yearGain>=0?`+${eur0(c.yearGain)} de gains`:`${eur0(c.yearGain)} de pertes`);
   const A=alertsList(),Y=today().getFullYear();
-  const lifeC=DB.savings.filter(x=>x.life),lifeV=lifeC.reduce((a,x)=>a+(+x.cap||0),0),nSav=DB.savings.length-lifeC.length,lifeN=lifeC.reduce((a,x)=>a+savingCalc(x).net,0); // v28 : contrats complets à part
+  const lifeC=DB.savings.filter(x=>x.life&&x.type!=='PER'),lifeV=lifeC.reduce((a,x)=>a+(+x.cap||0),0),lifeN=lifeC.reduce((a,x)=>a+savingCalc(x).net,0); // v28 : contrats complets à part
+  const perC=DB.savings.filter(x=>x.type==='PER'),perV=perC.reduce((a,x)=>a+(+x.cap||0),0),perN=perC.reduce((a,x)=>a+savingCalc(x).net,0),nSav=DB.savings.length-lifeC.length-perC.length; // v29
   const nCrowd=DB.crowd.filter(x=>x.st==='En cours').length,nProps=(DB.properties||[]).length,bpv=c.bV-c.bI;
   const CL0=[['Immobilier',c.reValue,'immo','var(--orange)',c.debt>0?'net de crédit '+eur0(c.reValue-c.debt):nProps+' bien'+(nProps>1?'s':''),''],
-    ['Épargne',c.sV-lifeV,'epargne','var(--pos)',nSav+' compte'+(nSav>1?'s':''),c.sN-lifeN>0.5?eur0(c.sN-lifeN)+' d\'intérêts en '+Y:''],
+    ['Épargne',c.sV-lifeV-perV,'epargne','var(--pos)',nSav+' compte'+(nSav>1?'s':''),c.sN-lifeN-perN>0.5?eur0(c.sN-lifeN-perN)+' d\'intérêts en '+Y:''],
     ['Assurance-vie',lifeV,'life','#2E8C83',lifeC.length+' contrat'+(lifeC.length>1?'s':''),lifeN>0.5?eur0(lifeN)+' d\'intérêts en '+Y:'',null,'life'],
+    ['PER',perV,'per','#8E7CC3',perC.length+' plan'+(perC.length>1?'s':'')+' d\'épargne retraite','bloqué jusqu\'à la retraite',null,'per'],
     ['Bourse et crypto',c.bV,'bourse','#6BA3C6',DB.assets.length+' ligne'+(DB.assets.length>1?'s':''),c.bI?`<span class="${bpv>=0?'pos':'neg'}">${bpv>=0?'+':''}${eur0(bpv)}</span> depuis l'achat`:''],
     ['Crowdfunding',c.iV,'crowd','var(--warn)',nCrowd+' projet'+(nCrowd>1?'s':'')+' en cours',c.immoMonthly?eur(c.immoMonthly)+'/mois':'']].filter(x=>x[1]>0.5);
   // v25 : la valeur des modules masqués reste dans le total, regroupée sur une ligne « Masqué »
@@ -1308,7 +1341,9 @@ function renderPlacements(){const T=Mods.placeTabs(DB.settings.modules);
   $('#v-placements').innerHTML=`<div class="subtabs">
     ${T.map(t=>`<div class="subtab ${placeTab===t.tab?'on':''}" onclick="setPlace('${t.tab}')">${t.label}</div>`).join('\n    ')}</div>
     <div id="place-body"></div>`;
-  if(placeTab==='bourse')placeBourse();else if(placeTab==='epargne')placeEpargne();else if(placeTab==='crowd')placeCrowd();else if(placeTab==='life')placeLife();else placeImmo();
+  // v29 : onglets trop nombreux pour l'écran → la barre défile ; l'onglet ouvert reste visible
+  {const bar=$('#v-placements .subtabs'),on=bar&&bar.querySelector('.subtab.on');if(on&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=Math.max(0,on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2);}
+  if(placeTab==='bourse')placeBourse();else if(placeTab==='epargne')placeEpargne();else if(placeTab==='crowd')placeCrowd();else if(placeTab==='life')placeLife();else if(placeTab==='per')placePer();else placeImmo();
 }
 // ---- v24 : modules (registre dans js/modules.js). Les réglages manquants valent « actif ».
 const modOn=(id)=>Mods.isOn(DB.settings.modules,id);
@@ -1320,7 +1355,7 @@ function renderNav(){const cur=(document.querySelector('.view.on')||{}).id||'v-d
 function setPlace(t){placeTab=t;renderPlacements();viewSave();}
 // ---- v25 : Réglages ▸ Modules (piste 2 « Catalogue ») : modules actifs à réordonner, catalogue en tuiles.
 // Masquer un module ne supprime rien : ses données restent comptées dans le patrimoine et le récap fiscal.
-const MOD_SOON=[['sun','PER','Plafond de déduction, économie d\'impôt'],['build','SCPI','Parts, dividendes trimestriels'],
+const MOD_SOON=[['build','SCPI','Parts, dividendes trimestriels'],
   ['gem','Or et métaux','Pièces, lingots, taxe ou plus-value'],['globe','Comptes à l\'étranger','Devise, rappel déclaration 3916'],['box','Autres actifs et dettes','Véhicule, prêt à un proche…']];
 function openModules(){const st=Mods.normalize(DB.settings.modules),MA=Mods.MODULES.filter(m=>m.toggle!==false);
   const on=MA.filter(m=>modOn(m.id)).sort((a,b)=>st[a.id].order-st[b.id].order),off=MA.filter(m=>!modOn(m.id)),tabs=Mods.placeTabs(DB.settings.modules).map(t=>t.module);
@@ -1350,33 +1385,27 @@ function addOpFor(name,type){dupTemplate={d:ymd(today()),p:name,p2:'',t:type,q:'
 function productDetail(name){
   const asset=DB.assets.find(a=>a.name===name),sav=DB.savings.find(s=>s.name===name),ops=opsFor(name);
   if(sav&&sav.life){lifeDetail(DB.savings.indexOf(sav));return;}
-  let sum='';
-  const ai=asset?DB.assets.indexOf(asset):-1,si=sav?DB.savings.indexOf(sav):-1;
-  if(asset){const c=assetCalc(asset),dc=dayChgHtml(asset);sum=`<div class="t-sub" style="margin-top:-4px">${esc(asset.ticker||'')} · ${esc(assetGroup(asset))}${liveAssetPair(asset)&&LIVE.status==='on'?' · <span class="pos">● direct</span>':''}</div>
-    <div style="margin-top:12px"><div class="tot" style="font-size:28px">${eur0(c.value)}</div><div style="font-size:13px">${c.inv?`<span class="${c.pv>=0?'pos':'neg'}">${c.pv>=0?'+':''}${eur0(c.pv)} · ${c.pvp>=0?'+':''}${PCT1(c.pvp)}</span>`:''}${dc?' · '+dc:''}</div></div>
-    <div class="g2k"><div><div class="k-l">Quantité</div><b>${QTY(c.qty)} ${esc(unitOf(asset))}</b></div><div><div class="k-l">Cours</div><b>${asset.price?eur(asset.price):'—'}</b></div>
-      <div><div class="k-l">Investi</div><b>${eur0(c.inv)}</b></div><div><div class="k-l">Prix de revient</div><b>${c.pru?eur(c.pru):'—'}</b></div></div>
-    ${c.qty?`<div style="margin-top:14px;font-weight:650;font-size:13.5px">Seuils de revente ${hq('seuils')} ${statusPill(c.st)}</div>
-    <div class="lst"><div class="li"><span>Point mort</span><b>${eur(c.pm)}</b></div><div class="li"><span>Frais couverts</span><b>${eur(c.fc)}</b></div><div class="li"><span>+${(DB.settings.objNet*100).toFixed(0)} % net d'impôt</span><b>${eur(c.po)}</b></div></div>`:''}
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm" style="flex:1" onclick="addOpFor(DB.assets[${ai}].name,'Achat')">+ Achat</button><button class="btn sm" style="flex:1" onclick="addOpFor(DB.assets[${ai}].name,'Vente')">+ Vente</button><button class="btn sm" onclick="editAsset(${ai})">✎</button></div>`;}
-  else if(sav){const c=savingCalc(sav);sum=`<div class="t-sub" style="margin-top:-4px">${esc(sav.bank||'')} · ${esc(sav.type)}</div>
-    <div style="margin-top:12px"><div class="tot" style="font-size:28px">${eur0(sav.cap||0)}</div><div class="t-sub">${c.rate?fin(r2(c.rate*10000)/100)+' % · ':''}intérêts ${today().getFullYear()} estimés : ${eur(c.net)} nets</div></div>
-    <div class="g2k"><div><div class="k-l">Versé net</div><b>${eur0(c.versed)}</b></div><div><div class="k-l">Intérêts perçus</div><b>${eur0(c.received)}</b></div></div>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm" style="flex:1" onclick="editSaving(${si})">✎ Modifier le produit</button>${sav.type==='Assurance-vie'?`<button class="btn sm primary" style="flex:1" onclick="convertLife(${si})">Convertir en contrat complet</button>`:''}</div>
-    ${sav.type==='Assurance-vie'?`<div class="hint" style="margin-top:6px">Contrat complet : fonds en euros et unités de compte, arbitrages, frais, cours automatiques. Votre solde reste identique.</div>`:''}`;}
-  const defType=asset?'Achat':(sav&&sav.type==='Compte courant'?'Dépôt':(sav?'Dépôt':'Achat'));
-  openSheet(`<div class="spread"><h2>${name}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
-    ${sum}
-    <div class="spread" style="margin:16px 0 8px"><span style="font-weight:600">Opérations (${ops.length})</span><button class="btn sm primary" onclick="addOpFor('${name.replace(/'/g,"\\'")}','${defType}')">+ Opération</button></div>
-    <div class="card"><div class="twrap"><table><tbody>
-    ${ops.map(({m,gi})=>{const isTr=m.t==='Transfert';const dir=isTr?(m.p===name?'↑ sortie':'↓ entrée'):'';
-       const detail=isTr?eur0(m.m):(m.q!=null?QTY(m.q)+(m.pu?' @ '+eur(m.pu):''):(m.m!=null?eur0(m.m):'—'));
-       const sign=(m.t==='Vente'||m.t==='Retrait'||(isTr&&m.p===name)||(m.t==='Ajustement'&&m.m<0))?'neg':'';
-       return `<tr><td><div class="t-name">${esc(m.t)}${dir?' '+dir:''}</div><div class="t-sub">${pd(m.d).toLocaleDateString('fr-FR')}${m.n?' · '+esc(m.n):''}</div></td>
-         <td class="${sign}">${detail}</td><td class="t-sub">${m.f?'frais '+eur(m.f):''}</td><td><span class="del" onclick="editMov(${gi})">✎</span></td></tr>`;}).join('')
-       ||`<tr><td class="emptybox" colspan="4">Aucune opération enregistrée.</td></tr>`}
-    </tbody></table></div></div>
-    `);}
+  const ai=asset?DB.assets.indexOf(asset):-1,si=sav?DB.savings.indexOf(sav):-1,qn=name.replace(/'/g,"\\'");
+  let top='',body='';
+  if(asset){const c=assetCalc(asset),dc=dayChgHtml(asset);
+    top=sheetTop(esc(name),`${esc(asset.ticker||'')} · ${esc(assetGroup(asset))}${liveAssetPair(asset)&&LIVE.status==='on'?' · <span class="pos">● direct</span>':''}`);
+    body=heroCard({label:'Valeur',value:eur0(c.value),pill:c.inv?{t:`${c.pv>=0?'+':''}${eur0(c.pv)} · ${c.pvp>=0?'+':''}${PCT1(c.pvp)}`,tone:c.pv>=0?'pos':'neg',arrow:c.pv>=0?'up':'down'}:null,
+        sub:dc?'Aujourd\'hui '+dc:'',stats:[{l:'Quantité',v:`${QTY(c.qty)} ${esc(unitOf(asset))}`},{l:'Cours',v:asset.price?eur(asset.price):'—'},{l:'Prix de revient',v:c.pru?eur(c.pru):'—',s:'Investi '+eur0(c.inv)}]})+
+      `<div class="acts"><button class="btn primary" onclick="addOpFor('${qn}','Achat')">${svgI('plus')}Achat</button><button class="btn" onclick="addOpFor('${qn}','Vente')">${svgI('down')}Vente</button><button class="btn sq" aria-label="Modifier la ligne" onclick="editAsset(${ai})">✎</button></div>`+
+      (c.qty?secHead('target','Seuils de revente '+hq('seuils'),statusPill(c.st))+`<div class="lgrp rows">${rowItem({n:'Point mort',d:'vous récupérez votre mise',a:eur(c.pm)})}${rowItem({n:'Frais couverts',d:'frais d\'achat et de vente compris',a:eur(c.fc)})}${rowItem({n:`+${(DB.settings.objNet*100).toFixed(0)} % net d'impôt`,d:'votre objectif',a:eur(c.po)})}</div>`:'');}
+  else if(sav){const c=savingCalc(sav);
+    top=sheetTop(esc(name),`${esc(sav.bank||'')}${sav.bank?' · ':''}${esc(sav.type)}`);
+    body=heroCard({label:'Solde',value:eur0(sav.cap||0),sub:`${c.rate?fin(r2(c.rate*10000)/100)+' % · ':''}intérêts ${today().getFullYear()} estimés : ${eur(c.net)} nets`,
+        stats:[{l:'Versé net',v:eur0(c.versed)},{l:'Intérêts perçus',v:eur0(c.received)}]})+
+      `<div class="acts"><button class="btn" onclick="editSaving(${si})">✎ Modifier le produit</button>${sav.type==='Assurance-vie'?`<button class="btn primary" onclick="convertLife(${si})">Convertir en contrat complet</button>`:''}</div>
+      ${sav.type==='Assurance-vie'?`<div class="hint" style="margin-top:6px">Contrat complet : fonds en euros et unités de compte, arbitrages, frais, cours automatiques. Votre solde reste identique.</div>`:''}`;}
+  else top=sheetTop(esc(name),'');
+  const defType=asset?'Achat':'Dépôt';
+  const rows=ops.map(({m,gi})=>{const isTr=m.t==='Transfert',dir=isTr?(m.p===name?' ↑ sortie':' ↓ entrée'):'';
+    const amount=isTr?eur0(m.m):(m.q!=null?QTY(m.q)+(m.pu?' @ '+eur(m.pu):''):(m.m!=null?eur0(m.m):'—'));
+    const out=m.t==='Vente'||m.t==='Retrait'||(isTr&&m.p===name)||(m.t==='Ajustement'&&m.m<0);
+    return opRow({m,label:esc(m.t)+dir,amount,cls:out?'neg':'',b:m.f?'frais '+eur(m.f):'',on:`editMov(${gi})`});});
+  openSheet(top+body+secHead('list',`Opérations (${ops.length})`,`<button class="btn sm primary" onclick="addOpFor('${qn}','${defType}')">+ Opération</button>`)+opList(rows));}
 // Groupe d'une ligne : enveloppe (PEA, compte-titres) ou plateforme crypto
 function assetGroup(a){return a.env==='PEA'?'PEA':a.type==='Crypto'?'Crypto · '+(a.env||'plateforme'):(a.env==='CTO'||!a.env?'Compte-titres':a.env);}
 const unitOf=(a)=>a.type==='Crypto'?((a.ticker||'').split('-')[0]||''):a.type==='ETF'?'parts':'actions';
@@ -1397,7 +1426,7 @@ function placeBourse(){const onS=modOn('stocks'),onC=modOn('crypto'),SH=DB.asset
       pill:tI?{t:`${pv>=0?'+':''}${eur0(pv)} · ${pv>=0?'+':''}${PCT1(tI?pv/tI:0)}`,tone:pv>=0?'pos':'neg',arrow:pv>=0?'up':'down'}:null,
       sub:(tI?`de ${pv>=0?'plus':'moins'}-value depuis l'achat · ${eur0(tI)} investis`:'')+dayLine(dayStats(SH)),
       stats:GS.slice(0,3).map(g=>({l:esc(g.k==='PEA'&&DB.pea&&DB.pea.bank?'PEA':g.k.split(' · ')[0]),v:eur0(g.v)}))})+`
-   <div class="acts"><button class="btn" onclick="refreshPrices()">${svgI('refresh')}Actualiser</button><button class="btn sq" onclick="priceDetail()" title="Détail de l'actualisation" aria-label="Détail de l'actualisation">${svgI('info')}</button><button class="btn primary" onclick="editAsset(-1)">${svgI('plus')}Actif</button></div>
+   <div class="acts"><button class="btn" onclick="refreshPrices()">${svgI('refresh')}Actualiser</button><button class="btn sq" onclick="priceDetail()" title="Détail de l'actualisation" aria-label="Détail de l'actualisation">${svgI('info')}</button><button class="btn primary" onclick="editAsset(-1)">${svgI('plus')}Actif</button></div>${pullTime()}
    ${keys.map(k=>{const L=G[k],sub=L.reduce((t,r)=>t+r.c.value,0),GD=dayStats(L.map(r=>r.a));
      const peaLine=k==='PEA'?`<div class="gsub">${P.versed?eur0(P.versed)+' versés'+(P.real?'':' (estim.)')+' sur '+eur0(P.ceil):'versements à renseigner'}${P.open?(P.mature?' · plus de 5 ans ✓':' · 5 ans le '+pd(P.fiveYears).toLocaleDateString('fr-FR')):''}${P.real&&P.cash?' · '+eur0(P.cash)+' de liquidités':''} · <span class="lnk" onclick="editPea()">fiche PEA</span></div>`:'';
      return `<div class="grp"><span>${esc(k==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:k)}${k==='PEA'?' '+hq('peaVers'):''}</span><b>${GD.amount!=null?`<span class="gday">${dayAmt(GD)} auj.</span> `:''}${eur0(sub)}</b></div>${peaLine}${L.length?`<div class="lgrp">${L.map(fiche).join('')}</div>`:''}`;}).join('')
@@ -1413,6 +1442,14 @@ function savingWhen(s,c){const t=ymd(today());
 // ---- Aide : chaque explication est derrière un « ? » ; la fenêtre d'aide se superpose sans fermer la saisie en cours
 const hq=(k)=>`<button type="button" class="hq" aria-label="Explication" title="Explication" onclick="event.stopPropagation();event.preventDefault();showHelp('${k}')">?</button>`;
 const HELP={
+  per:['PER (plan d\'épargne retraite)',()=>`<p>Un PER se suit comme une assurance-vie : <b>supports</b> (fonds en euros, unités de compte), versements, arbitrages, frais. L'argent est bloqué jusqu'à la retraite, sauf déblocage anticipé (achat de la résidence principale, accidents de la vie).</p>
+    <p><b>Avant la retraite</b> : chaque versement déduit réduit votre revenu imposable, dans la limite de votre <b>plafond</b> de l'année. Économie ≈ versement × votre tranche marginale d'imposition.</p>
+    <p><b>À la sortie en capital</b> : la part de versements déduits est imposée au barème (sans prélèvements sociaux), la part de versements non déduits est exonérée, la part de gains supporte ${fin(r2((param('tax.ir.pfu')||0)*100))} % d'impôt et ${fin(r2(taxPS()*100))} % de prélèvements sociaux. Simulez-la depuis la fiche du plan.</p>`],
+  perPlafond:['Plafond de déduction',()=>`<p>Vos versements sur un PER sont déductibles jusqu'à un plafond annuel : 10 % de vos revenus d'activité de l'année précédente, entre ${eur0(param('per.plafond.min'))} et ${eur0(param('per.plafond.max'))} pour les versements de ${today().getFullYear()}.</p>
+    <p>Le plafond non utilisé se reporte sur les années suivantes (3 ans, 5 ans pour les plafonds acquis depuis 2026). Le <b>montant exact, reports compris</b>, figure sur votre avis d'impôt (« Plafond épargne retraite ») : indiquez-le, sinon Invest.co l'estime sans les reports.</p>
+    <p>Depuis 2026, les versements faits à partir de 70 ans ne sont plus déductibles. Les versements de l'année se déclarent case 6NS (déclarant 1) ou 6NT (déclarant 2) l'année suivante.</p>`],
+  perDed:['Versement déduit ou non',()=>`<p>Par défaut, un versement sur un PER est <b>déduit</b> de vos revenus : il réduit votre impôt aujourd'hui, et sera imposé au barème à la sortie.</p>
+    <p>Vous pouvez renoncer à la déduction (versement <b>non déduit</b>) : pas d'économie aujourd'hui, mais ce capital sortira sans impôt. Seuls les gains seront alors imposés.</p>`],
   life:['Assurance-vie',()=>`<p>Un contrat regroupe des <b>supports</b> : le fonds en euros (capital garanti, intérêts crédités chaque année, prélèvements sociaux de ${fin(r2(taxPSr()*100))} % déjà retenus) et des <b>unités de compte</b> (ETF, fonds, SCPI) dont la valeur varie.</p>
     <p><b>Valeur d'une UC</b> : parts détenues × dernier cours (automatique avec un symbole Yahoo Finance), sinon la dernière valeur relevée sur votre relevé, sinon le montant investi.</p>
     <p><b>Versement</b> = argent nouveau. <b>Arbitrage</b> = déplacement entre supports, sans effet sur la valeur ni sur votre épargne. <b>Frais</b> = prélevés par l'assureur, ils réduisent la valeur sans être un retrait.</p>
@@ -1505,7 +1542,7 @@ function placeEpargne(){
 // ---- v28 : Assurance-vie complète (module « life »). Un contrat = produit d'épargne de type « Assurance-vie » avec
 // life.funds (fonds en euros, unités de compte). Ses opérations restent dans DB.movements : fund = support concerné,
 // fund2 = support d'arrivée d'un arbitrage. Calculs purs : Fin.lifeValue, Fin.lifeLines, Fin.life8, Fin.lifeGainPart.
-const LIFE_T={'Dépôt':'Versement','Retrait':'Rachat','Arbitrage':'Arbitrage','Frais':'Frais','Intérêts':'Intérêts','Ajustement':'Ajustement','Reprise':'Reprise d\'existant','Transfert':'Transfert'};
+const LIFE_T0={'Dépôt':'Versement','Retrait':'Rachat','Arbitrage':'Arbitrage','Frais':'Frais','Intérêts':'Intérêts','Ajustement':'Ajustement','Reprise':'Reprise d\'existant','Transfert':'Transfert'};
 const lifeContracts=()=>DB.savings.map((s,i)=>({s,i})).filter(x=>x.s.life);
 const lifeFund=(s,id)=>((s.life&&s.life.funds)||[]).find(f=>f.id===id)||null;
 const lifeFundName=(s,id)=>{const f=lifeFund(s,id)||lifeFund(s,Fin.lifeDefaultFund(s.life));return f?f.name:'—';};
@@ -1515,7 +1552,7 @@ function lifeFundLine(s,F){const f=lifeFund(s,F.id)||{};
   if(F.src==='val')return 'Valeur relevée le '+pd(F.at).toLocaleDateString('fr-FR');
   return F.cost?'Estimée au montant investi':'Unité de compte';}
 function placeLife(){
-  const C=lifeContracts(),plain=DB.savings.map((s,i)=>({s,i})).filter(x=>x.s.type==='Assurance-vie'&&!x.s.life);
+  const C=lifeContracts().filter(x=>x.s.type!=='PER'),plain=DB.savings.map((s,i)=>({s,i})).filter(x=>x.s.type==='Assurance-vie'&&!x.s.life);
   const L=C.map(x=>({...x,c:savingCalc(x.s)})),tot=L.reduce((a,x)=>a+x.c.life.total,0),eu=L.reduce((a,x)=>a+x.c.life.euro,0),uc=L.reduce((a,x)=>a+x.c.life.uc,0),
     vers=L.reduce((a,x)=>a+x.c.versed,0),g=r2(tot-vers),t=ymd(today());
   $('#place-body').innerHTML=heroCard({label:'Assurance-vie',labelExtra:' '+hq('life'),value:eur0(tot),
@@ -1531,7 +1568,8 @@ function placeLife(){
    ${!L.length&&!plain.length?`<div class="card" style="margin-top:12px"><div class="emptybox">Aucun contrat d'assurance-vie. Ajoutez-en un avec « Contrat ».</div></div>`:''}`;
 }
 // Contrat : nouveau ou modification (nom, assureur, ouverture ; à la création : fonds en euros, son taux et le montant déjà détenu)
-function editLife(i){const s=i>=0?DB.savings[i]:{name:'',bank:'',open:ymd(today())};const isNew=!(i>=0);
+function editLife(i){if(i>=0&&DB.savings[i]&&DB.savings[i].type==='PER'){editPer(i);return;}
+  const s=i>=0?DB.savings[i]:{name:'',bank:'',open:ymd(today())};const isNew=!(i>=0);
   openSheet(`<div class="spread"><h2>${isNew?'Nouveau contrat':'Modifier le contrat'}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
    <div class="two"><div class="field"><label>Nom du contrat</label><input id="l_name" value="${esc(s.name)}" placeholder="Linxea Spirit 2…"></div><div class="field"><label>Assureur</label><input id="l_bank" value="${esc(s.bank||'')}"></div></div>
    <div class="field"><label>Date d'ouverture (fiscalité des 8 ans)</label><input type="date" id="l_open" value="${s.open||''}"></div>
@@ -1567,29 +1605,30 @@ function convertLife(i){const s=DB.savings[i];if(!s||s.life||s.type!=='Assurance
   if(!modOn('life'))DB.settings.modules=Mods.setOn(DB.settings.modules,'life',true);
   save();closeSheet();renderAll();lifeDetail(i);toast('Contrat converti, solde inchangé ('+eur0(before)+')');}
 // Fiche du contrat : valeur, supports, opérations
-function lifeDetail(i){const s=DB.savings[i];if(!s||!s.life){if(s)productDetail(s.name);return;}
-  const c=savingCalc(s),L=c.life,t=ymd(today()),d8=Fin.life8(s.open),pg=r2(L.total-c.versed);
-  const ops=opsFor(s.name);
-  openSheet(`<div class="spread"><h2>${esc(s.name)}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
-   <div class="t-sub" style="margin-top:-4px">${esc(s.bank||'Assurance-vie')}${s.open?' · ouvert le '+pd(s.open).toLocaleDateString('fr-FR'):''}${d8?(d8<=t?' · plus de 8 ans':' · 8 ans le '+pd(d8).toLocaleDateString('fr-FR')):''}</div>
-   <div style="margin-top:12px"><div class="tot" style="font-size:28px">${eur0(L.total)}</div><div style="font-size:13px"><span class="${pg>=0?'pos':'neg'}">${pg>=0?'+':''}${eur0(pg)}</span> <span class="muted">depuis l'ouverture${c.net?' · intérêts '+today().getFullYear()+' estimés : '+eur(c.net)+' nets':''}</span></div></div>
-   <div class="g2k"><div><div class="k-l">Versé net</div><b>${eur0(c.versed)}</b></div><div><div class="k-l">Intérêts perçus</div><b>${eur0(c.received)}</b></div>
-     <div><div class="k-l">Fonds en euros</div><b>${eur0(L.euro)}</b></div><div><div class="k-l">Unités de compte</div><b>${eur0(L.uc)}${L.total?' <span class="muted" style="font-weight:500">· '+PCT1(L.uc/L.total)+'</span>':''}</b></div></div>
-   <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm primary" style="flex:1" onclick="editLifeOp(${i},-1,'Dépôt')">+ Versement</button><button class="btn sm" style="flex:1" onclick="editLifeOp(${i},-1,'Retrait')">+ Rachat</button><button class="btn sm" style="flex:1" onclick="editLifeOp(${i},-1,'Arbitrage')">Arbitrage</button></div>
-   <button class="btn sm" style="width:100%;margin-top:8px" onclick="lifeSim(${i})">${svgI('receipt')} Simuler un rachat</button>
-   <div class="spread" style="margin:16px 0 8px"><span style="font-weight:600">Supports (${L.funds.length})</span><button class="btn sm" onclick="editFund(${i},'')">+ Support</button></div>
-   <div class="lgrp">${L.funds.map(F=>`<div class="fiche" onclick="editFund(${i},'${F.id}')"><div class="spread" style="gap:10px"><div style="min-width:0"><div class="t-name">${esc(F.name||'Support')}</div><div class="t-sub">${lifeFundLine(s,F)}</div></div><div class="fv">${eur0(F.value)}</div></div>
+function lifeDetail(i){const s=DB.savings[i];if(s&&s.type==='PER'){perDetail(i);return;} // v29 : même moteur, fiche propre au PER
+  if(!s||!s.life){if(s)productDetail(s.name);return;}
+  const c=savingCalc(s),L=c.life,t=ymd(today()),d8=Fin.life8(s.open),pg=r2(L.total-c.versed),ops=opsFor(s.name);
+  openSheet(sheetTop(esc(s.name),`${esc(s.bank||'Assurance-vie')}${s.open?' · ouvert le '+pd(s.open).toLocaleDateString('fr-FR'):''}${d8?(d8<=t?' · plus de 8 ans':' · 8 ans le '+pd(d8).toLocaleDateString('fr-FR')):''}`)+
+   heroCard({label:'Valeur du contrat',value:eur0(L.total),pill:c.versed?{t:`${pg>=0?'+':''}${eur0(pg)}`,tone:pg>=0?'pos':'neg',arrow:pg>=0?'up':'down'}:null,
+     sub:`depuis l'ouverture${c.net?' · intérêts '+today().getFullYear()+' estimés : '+eur(c.net)+' nets':''}`,
+     stats:[{l:'Versé net',v:eur0(c.versed),s:'Intérêts perçus '+eur0(c.received)},{l:'Fonds en euros',v:eur0(L.euro)},{l:'Unités de compte',v:eur0(L.uc),s:L.total?PCT1(L.uc/L.total):''}]})+`
+   <div class="acts"><button class="btn primary" onclick="editLifeOp(${i},-1,'Dépôt')">${svgI('plus')}Versement</button><button class="btn" onclick="editLifeOp(${i},-1,'Retrait')">${svgI('down')}Rachat</button><button class="btn" onclick="editLifeOp(${i},-1,'Arbitrage')">${svgI('repeat')}Arbitrage</button></div>
+   <button class="btn wide" style="margin-top:8px" onclick="lifeSim(${i})">${svgI('receipt')} Simuler un rachat</button>
+   ${lifeFundsHtml(s,i,L)}
+   ${secHead('list',`Opérations (${ops.length})`,`<span class="row" style="gap:6px"><button class="btn sm" onclick="editLifeOp(${i},-1,'Frais')">+ Frais</button><button class="btn sm" onclick="editLifeOp(${i},-1,'Intérêts')">+ Intérêts</button></span>`)}
+   ${opList(lifeOpRows(s,i,ops,LIFE_T0))}
+   <button class="btn wide" style="margin-top:12px" onclick="editLife(${i})">✎ Modifier le contrat</button>`);}
+// Supports d'un contrat (assurance-vie ou PER)
+function lifeFundsHtml(s,i,L){
+  return secHead('pie',`Supports (${L.funds.length})`,`<button class="btn sm" onclick="editFund(${i},'')">+ Support</button>`)+
+   `<div class="lgrp">${L.funds.map(F=>`<div class="fiche" onclick="editFund(${i},'${F.id}')"><div class="spread" style="gap:10px"><div style="min-width:0"><div class="t-name">${esc(F.name||'Support')}</div><div class="t-sub">${lifeFundLine(s,F)}</div></div><div class="fv">${eur0(F.value)}</div></div>
      ${F.kind!=='euro'&&F.cost?`<div class="spread" style="margin-top:4px;font-size:12.5px"><span class="muted">Investi net ${eur0(F.cost)}</span><span class="${F.value-F.cost>=0?'pos':'neg'}">${F.value-F.cost>=0?'+':''}${eur0(F.value-F.cost)}</span></div>`:''}</div>`).join('')}</div>
-   ${L.funds.some(f=>f.approx)?`<div class="hint" style="margin-top:6px">Une unité de compte sans cours ni valeur relevée est estimée à son montant investi. Indiquez son symbole ou sa valeur dans le support.</div>`:''}
-   <div class="spread" style="margin:16px 0 8px"><span style="font-weight:600">Opérations (${ops.length})</span><span class="row" style="gap:6px"><button class="btn sm" onclick="editLifeOp(${i},-1,'Frais')">+ Frais</button><button class="btn sm" onclick="editLifeOp(${i},-1,'Intérêts')">+ Intérêts</button></span></div>
-   <div class="card"><div class="twrap"><table><tbody>
-   ${ops.map(({m,gi})=>{const out=m.t==='Retrait'||m.t==='Frais'||(m.t==='Transfert'&&m.p===s.name)||(m.t==='Ajustement'&&m.m<0);
-      const where=m.t==='Arbitrage'?esc(lifeFundName(s,m.fund))+' → '+esc(lifeFundName(s,m.fund2)):m.t==='Transfert'?(m.p===s.name?'vers '+esc(m.p2||''):'depuis '+esc(m.p||'')):esc(lifeFundName(s,m.fund));
-      return `<tr><td><div class="t-name">${LIFE_T[m.t]||esc(m.t)}</div><div class="t-sub">${pd(m.d).toLocaleDateString('fr-FR')} · ${where}${m.n?' · '+esc(m.n):''}</div></td>
-        <td class="${out?'neg':''}">${eur0(m.m)}${m.q!=null&&m.q!==''?`<div class="t-sub">${QTY(m.q)} parts</div>`:''}</td><td><span class="del" onclick="editLifeOp(${i},${gi})">✎</span></td></tr>`;}).join('')
-      ||`<tr><td class="emptybox" colspan="3">Aucune opération enregistrée.</td></tr>`}
-   </tbody></table></div></div>
-   <div class="row" style="gap:8px;margin-top:12px"><button class="btn sm" style="flex:1" onclick="editLife(${i})">✎ Modifier le contrat</button></div>`);}
+   ${L.funds.some(f=>f.approx)?`<div class="hint" style="margin-top:6px">Une unité de compte sans cours ni valeur relevée est estimée à son montant investi. Indiquez son symbole ou sa valeur dans le support.</div>`:''}`;}
+// Opérations d'un contrat en lignes (libellés propres à l'assurance-vie ou au PER)
+function lifeOpRows(s,i,ops,LT){return ops.map(({m,gi})=>{const out=m.t==='Retrait'||m.t==='Frais'||(m.t==='Transfert'&&m.p===s.name)||(m.t==='Ajustement'&&m.m<0);
+  const where=m.t==='Arbitrage'?esc(lifeFundName(s,m.fund))+' → '+esc(lifeFundName(s,m.fund2)):m.t==='Transfert'?(m.p===s.name?'vers '+esc(m.p2||''):'depuis '+esc(m.p||'')):esc(lifeFundName(s,m.fund));
+  const ded=s.type==='PER'&&(m.t==='Dépôt'||m.t==='Reprise')?(m.ded===false?'non déduit':'déduit'):'';
+  return opRow({m,label:LT[m.t]||esc(m.t),where,amount:eur0(m.m),cls:out?'neg':'',b:[m.q!=null&&m.q!==''?QTY(m.q)+' parts':'',ded].filter(Boolean).join(' · '),on:`editLifeOp(${i},${gi})`});});}
 // Support : fonds en euros (taux datés) ou unité de compte (symbole Yahoo pour le cours automatique, sinon valeurs relevées datées)
 function editFund(i,fid){const s=DB.savings[i],f=fid?lifeFund(s,fid):{id:'',kind:'uc',name:'',sym:'',px:'',pxD:'',vals:[],rates:[]};if(!f)return;
   const used=fid&&DB.movements.some(m=>(m.p===s.name||m.p2===s.name)&&(m.fund===fid||m.fund2===fid));
@@ -1622,7 +1661,7 @@ function delFund(i,fid){const s=DB.savings[i];if(DB.movements.some(m=>(m.p===s.n
 // Opération du contrat : versement, rachat, arbitrage, frais, intérêts, ajustement (montant en €, parts facultatives pour une UC)
 function editLifeOp(i,gi,t){const s=DB.savings[i],m=gi>=0?DB.movements[gi]:{d:ymd(today()),t:t||'Dépôt',m:'',q:'',q2:'',n:'',fund:Fin.lifeDefaultFund(s.life),fund2:''};
   if(gi>=0&&m.t==='Transfert'){editMov(gi);return;} // transfert entre comptes : éditeur général
-  lifeOpI=i;
+  lifeOpI=i;const isPer=s.type==='PER',LIFE_T=isPer?PER_T:LIFE_T0;
   const T=['Dépôt','Retrait','Arbitrage','Frais','Intérêts','Ajustement','Reprise'],opt=(sel)=>s.life.funds.map(f=>`<option value="${f.id}" ${sel===f.id?'selected':''}>${esc(f.name)}</option>`).join('');
   const f2=m.fund2||((s.life.funds.find(f=>f.id!==m.fund)||{}).id||'');
   openSheet(`<div class="spread"><h2>${gi>=0?'Modifier l\'opération':(LIFE_T[m.t]||m.t)}</h2><button class="btn sm" onclick="lifeDetail(${i})">Retour</button></div>
@@ -1630,6 +1669,7 @@ function editLifeOp(i,gi,t){const s=DB.savings[i],m=gi>=0?DB.movements[gi]:{d:ym
    <div class="two"><div class="field"><label id="o_fl">Support</label><select id="o_f" onchange="lifeOpFields()">${opt(m.fund||Fin.lifeDefaultFund(s.life))}</select></div><div class="field" id="o_w2"><label>Vers le support</label><select id="o_f2" onchange="lifeOpFields()">${opt(f2)}</select></div></div>
    <div class="two"><div class="field"><label id="o_ml">Montant (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="o_m" value="${fin(m.m??'')}"></div><div class="field" id="o_wq"><label id="o_ql">Parts (facultatif)</label><input type="text" inputmode="decimal" autocomplete="off" id="o_q" value="${fin(m.q??'')}"></div></div>
    <div class="field" id="o_wgp"><label>Part de gains indiquée par l'assureur (€, facultatif) ${hq('lifeGain')}</label><input type="text" inputmode="decimal" autocomplete="off" id="o_gp" value="${fin(m.gp??'')}" placeholder="sinon estimée"></div>
+   ${isPer?`<label id="o_wded" style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:-4px 0 10px"><input type="checkbox" id="o_ded" ${m.ded===false?'':'checked'} style="width:auto"> Versement déduit de mes revenus ${hq('perDed')}</label>`:''}
    <div class="field" id="o_wq2"><label>Parts reçues sur le support d'arrivée (facultatif)</label><input type="text" inputmode="decimal" autocomplete="off" id="o_q2" value="${fin(m.q2??'')}"></div>
    <div class="field"><label>Note</label><input id="o_n" value="${esc(m.n||'')}"></div>
    <div class="hint" id="o_h"></div>
@@ -1638,9 +1678,10 @@ function editLifeOp(i,gi,t){const s=DB.savings[i],m=gi>=0?DB.movements[gi]:{d:ym
 let lifeOpI=-1;
 function lifeOpFields(){const t=$('#o_t').value,s=DB.savings[lifeOpI];if(!s)return;
   const uc=id=>{const f=lifeFund(s,id);return !!f&&f.kind!=='euro';},arb=t==='Arbitrage';
-  $('#o_w2').style.display=arb?'':'none';$('#o_wgp').style.display=t==='Retrait'?'':'none';$('#o_wq').style.display=uc($('#o_f').value)?'':'none';$('#o_wq2').style.display=arb&&uc($('#o_f2').value)?'':'none';
+  const isPer=s.type==='PER';if($('#o_wded'))$('#o_wded').style.display=t==='Dépôt'||t==='Reprise'?'':'none';
+  $('#o_w2').style.display=arb?'':'none';$('#o_wgp').style.display=t==='Retrait'&&!isPer?'':'none';$('#o_wq').style.display=uc($('#o_f').value)?'':'none';$('#o_wq2').style.display=arb&&uc($('#o_f2').value)?'':'none';
   $('#o_fl').textContent=arb?'Depuis le support':'Support';$('#o_ql').textContent=t==='Dépôt'||t==='Reprise'?'Parts achetées (facultatif)':'Parts vendues (facultatif)';
-  $('#o_h').textContent={Dépôt:'Argent nouveau versé sur le contrat : compte dans votre épargne de l\'année.',Retrait:'Argent sorti du contrat. La part de gains est imposable (récap fiscal).',
+  $('#o_h').textContent=(isPer?{Dépôt:'Argent nouveau versé sur le plan. Déduit de vos revenus : il réduit votre impôt, dans la limite de votre plafond (onglet PER).',Retrait:'Sortie en capital (retraite) ou déblocage anticipé. Simulez l\'impôt depuis la fiche du plan.'}:{})[t]||{Dépôt:'Argent nouveau versé sur le contrat : compte dans votre épargne de l\'année.',Retrait:'Argent sorti du contrat. La part de gains est imposable (récap fiscal).',
     Arbitrage:'Déplacement entre supports : la valeur du contrat ne change pas, ce n\'est ni un versement ni un rachat.',Frais:'Frais de gestion ou d\'arbitrage prélevés par l\'assureur : ils réduisent la valeur, sans être un retrait.',
     Intérêts:'Intérêts du fonds en euros crédités (nets de prélèvements sociaux) : un gain, pas un versement.',Ajustement:'Corrige la valeur d\'un support : montant positif ou négatif.',Reprise:'Argent déjà détenu au début du suivi : ni versement ni gain.'}[t]||'';}
 function saveLifeOp(i,gi){const s=DB.savings[i],t=$('#o_t').value,d=val('o_d'),m=num('o_m'),fund=$('#o_f').value;
@@ -1649,8 +1690,9 @@ function saveLifeOp(i,gi){const s=DB.savings[i],t=$('#o_t').value,d=val('o_d'),m
   const isUc=id=>{const f=lifeFund(s,id);return !!f&&f.kind!=='euro';};
   const q=isUc(fund)?num('o_q'):null,q2=t==='Arbitrage'&&isUc(fund2)?num('o_q2'):null;
   if((q!=null&&q<0)||(q2!=null&&q2<0)){toast('Nombre de parts invalide',true);return;}
-  const gp=t==='Retrait'?num('o_gp'):null;if(gp!=null&&(gp<0||gp>m)){toast('Part de gains entre 0 et le montant du rachat',true);return;}
+  const gp=t==='Retrait'&&s.type!=='PER'?num('o_gp'):null;if(gp!=null&&(gp<0||gp>m)){toast('Part de gains entre 0 et le montant du rachat',true);return;}
   const o={d,p:s.name,t,q,pu:null,m:r2(m),f:0,n:($('#o_n').value||'').trim(),fund};if(fund2)o.fund2=fund2;if(q2!=null)o.q2=q2;if(gp!=null)o.gp=r2(gp);
+  if(s.type==='PER'&&(t==='Dépôt'||t==='Reprise')&&$('#o_ded')&&!$('#o_ded').checked)o.ded=false; // v29 : versement non déduit (exonéré à la sortie)
   if(gi>=0){const old=DB.movements[gi];if(old.p2)o.p2=old.p2;if(old.link)o.link=old.link;DB.movements[gi]=o;}else DB.movements.push(o);
   save();renderAll();lifeDetail(i);toast('Opération enregistrée');}
 // v28.1 : simulateur de rachat (aujourd'hui) : part de gains, abattement restant du foyer, impôt, prélèvements sociaux, net perçu
@@ -1689,6 +1731,114 @@ async function lifeUcPrices(fx,rep){let n=0;
 async function lifeRefresh(){if(!lifeContracts().some(({s})=>s.life.funds.some(f=>f.kind!=='euro'&&f.sym))){toast('Aucune unité de compte avec un symbole',true);return;}
   toast('Actualisation des cours des UC…');const rep=[];let fx=DB.settings.eurusd||0.92;const q=await quoteVia('EURUSD=X');if(q&&q.price)fx=1/q.price;
   const n=await lifeUcPrices(fx,rep);save();renderAll();const bad=rep.filter(x=>x[1]===0).length;toast(n?n+' cours à jour'+(bad?' · '+bad+' en échec':''):'Aucun cours trouvé',!n);}
+// ---- v29 : PER (plan d'épargne retraite). Un plan = produit d'épargne « PER » avec les supports de l'assurance-vie (s.life).
+// Versements déduits (par défaut) ou non (m.ded === false) ; plafond de l'année : avis d'impôt (settings.perPlafond[année]),
+// sinon estimation (Fin.perPlafondEstimate) ; tranche marginale : settings.perTmi. Calculs purs : Fin.perDeduction, perBasis, perExitTax.
+const PER_T=Object.assign({},LIFE_T0,{'Retrait':'Retrait (sortie)'});
+const perContracts=()=>DB.savings.map((s,i)=>({s,i})).filter(x=>x.s.type==='PER');
+const perTmi=()=>{const t=DB.settings.perTmi;return t==null||t===''?null:+t;};
+function perYear(y){y=+y||today().getFullYear();const names=new Set(perContracts().map(x=>x.s.name)),key=String(y);
+  const versed=r2(DB.movements.filter(m=>m.t==='Dépôt'&&names.has(m.p)&&m.ded!==false&&String(m.d).slice(0,4)===key).reduce((a,m)=>a+(+m.m||0),0));
+  const nonDed=r2(DB.movements.filter(m=>m.t==='Dépôt'&&names.has(m.p)&&m.ded===false&&String(m.d).slice(0,4)===key).reduce((a,m)=>a+(+m.m||0),0));
+  const avis=(DB.settings.perPlafond||{})[key],inc=(DB.settings.perIncome||{})[key],src=avis!=null&&avis!==''?'avis':'estimation';
+  const plafond=src==='avis'?+avis:Fin.perPlafondEstimate(y,inc,DB.params),tmi=perTmi();
+  return Object.assign(Fin.perDeduction({versed,plafond,tmi:tmi||0}),{y,src,tmi,nonDed,income:inc!=null?+inc:null});}
+// Versements encore dans le plan (déduits / non déduits) à une date : un retrait en emporte une part proportionnelle
+function perBaseOf(s,d){const ops=DB.movements.filter(m=>m.p===s.name&&String(m.d).slice(0,10)<=d),ev=[];
+  ops.forEach(m=>{if(m.t==='Dépôt'||m.t==='Reprise')ev.push({d:m.d,t:'in',m:+m.m||0,ded:m.ded!==false});
+    else if(m.t==='Retrait'){const md=String(m.d).slice(0,10),before=DB.movements.filter(x=>x.p===s.name&&(String(x.d).slice(0,10)<md||(String(x.d).slice(0,10)===md&&x.t!=='Retrait')));
+      ev.push({d:m.d,t:'out',m:+m.m||0,value:Fin.lifeValue(s.life,before,s.name,md).total});}});
+  const B=Fin.perBasis(ev),L=Fin.lifeValue(s.life,ops,s.name,d);return Object.assign(B,{value:L.total,est:L.funds.some(f=>f.approx)});}
+function placePer(){
+  const L=perContracts().map(x=>({...x,c:savingCalc(x.s)})),tot=L.reduce((a,x)=>a+x.c.life.total,0),vers=L.reduce((a,x)=>a+x.c.versed,0),g=r2(tot-vers),Y=perYear(),t=ymd(today());
+  const pct=Y.plafond>0?Math.min(100,Y.deducted/Y.plafond*100):0;
+  $('#place-body').innerHTML=heroCard({label:'PER',labelExtra:' '+hq('per'),value:eur0(tot),
+      pill:L.length&&vers?{t:`${g>=0?'+':''}${eur0(g)}`,tone:g>=0?'pos':'neg',arrow:g>=0?'up':'down'}:null,sub:L.length?`depuis l'ouverture, pour ${eur0(vers)} versés · disponible à la retraite`:'',
+      stats:[{l:'Déduit en '+Y.y,v:eur0(Y.deducted),s:Y.over>0?eur0(Y.over)+' au-delà du plafond':''},{l:'Plafond restant',v:eur0(Y.left),s:Y.src==='avis'?'avis d\'impôt':'estimation',on:'perTax()'},
+        {l:'Économie d\'impôt',v:Y.tmi!=null?eur0(Y.saving):'—',cls:Y.tmi!=null&&Y.saving>0?'pos':'',s:Y.tmi!=null?'tranche '+fin(r2(Y.tmi*100))+' %':'tranche à indiquer',on:'perTax()'}]})+`
+   <div class="acts">${modOn('import')?`<button class="btn" onclick="openImport()">${svgI('upload')}Relevé</button>`:''}<button class="btn" onclick="lifeRefresh()">${svgI('refresh')}Cours</button><button class="btn primary" onclick="editPer(-1)">${svgI('plus')}PER</button></div>
+   <div class="grp"><span>Plafond de déduction ${Y.y} ${hq('perPlafond')}</span><b>${eur0(Y.plafond)}</b></div>
+   <div class="lgrp"><div class="fiche" onclick="perTax()"><div class="spread" style="gap:10px"><div style="min-width:0"><div class="t-name">${eur0(Y.deducted)} déduits sur ${eur0(Y.plafond)}</div>
+     <div class="t-sub">${Y.src==='avis'?'Plafond de votre avis d\'impôt, reports compris':'Estimation : '+(Y.income?'10 % de vos revenus '+(Y.y-1):'plafond minimal')+' · indiquez celui de votre avis'}${Y.tmi==null?' · tranche d\'imposition à indiquer':''}</div></div><div class="fv ${Y.left>0?'':'neg'}">${Y.left>0?'reste '+eur0(Y.left):'atteint'}</div></div>
+     <div class="progress" style="margin-top:8px"><span style="width:${pct.toFixed(0)}%;background:${Y.over>0?'var(--warn)':'var(--orange)'}"></span></div></div></div>
+   ${Y.over>0?`<div class="memo">${svgI('alert')}<div><div class="t">${eur0(Y.over)} versés au-delà du plafond</div><div class="d">Cette part n'est pas déductible cette année. Si vous ne la déduisez pas sur votre déclaration, marquez ces versements « non déduits » : ils sortiront alors sans impôt.</div></div></div>`:''}
+   ${L.length?`<div class="grp"><span>Mes plans</span><b>${eur0(tot)}</b></div><div class="lgrp">${L.map(({s,i,c})=>{const pg=c.life.total-c.versed;
+     return `<div class="fiche" onclick="perDetail(${i})"><div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(s.name)}</div>
+       <div class="t-sub">${esc(s.bank||'PER')} · ${(s.life.funds||[]).length} support${(s.life.funds||[]).length>1?'s':''}${s.open?' · ouvert en '+s.open.slice(0,4):''}</div></div><div class="fv">${eur0(c.life.total)}</div></div>
+       <div class="spread" style="margin-top:6px;font-size:12.5px"><span class="muted">Euros ${eur0(c.life.euro)} · UC ${eur0(c.life.uc)}</span><span class="${pg>=0?'pos':'neg'}">${pg>=0?'+':''}${eur0(pg)}</span></div></div>`;}).join('')}</div>`
+     :`<div class="card" style="margin-top:12px"><div class="emptybox">Aucun plan d'épargne retraite. Ajoutez-en un avec « PER ».</div></div>`}`;}
+// Plan : nouveau ou modification (à la création : fonds en euros, son taux, le montant déjà détenu et s'il a été déduit)
+function editPer(i){const s=i>=0?DB.savings[i]:{name:'',bank:'',open:ymd(today())};const isNew=!(i>=0);
+  openSheet(sheetTop(isNew?'Nouveau PER':'Modifier le plan','')+`
+   <div class="two" style="margin-top:12px"><div class="field"><label>Nom du plan</label><input id="p_name" value="${esc(s.name)}" placeholder="PER Linxea Spirit…"></div><div class="field"><label>Gestionnaire</label><input id="p_bank" value="${esc(s.bank||'')}"></div></div>
+   <div class="field"><label>Date d'ouverture</label><input type="date" id="p_open" value="${s.open||''}"></div>
+   ${isNew?`<div class="two"><div class="field"><label>Fonds en euros : valeur actuelle (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="p_cap" placeholder="0"></div><div class="field"><label>Taux du fonds en euros (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="p_rate" placeholder="ex. 2,5"></div></div>
+   <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:-4px 0 8px"><input type="checkbox" id="p_held" checked style="width:auto"> Argent déjà détenu (pas un nouveau versement) ${hq('reprise')}</label>
+   <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:0 0 10px"><input type="checkbox" id="p_ded" checked style="width:auto"> Ces versements ont été déduits de mes revenus ${hq('perDed')}</label>
+   <div class="hint">Les unités de compte s'ajoutent ensuite depuis la fiche du plan (« + Support »).</div>`:''}
+   <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="savePer(${isNew?-1:i})">Enregistrer</button>${isNew?'':`<button class="btn" onclick="delSaving(${i})" style="color:var(--neg)">Supprimer</button>`}</div>`);}
+function savePer(i){const name=$('#p_name').value.trim();if(!name){toast('Nom du plan ?',true);return;}
+  if(DB.savings.some((x,k)=>k!==i&&x.name===name)){toast('Un produit porte déjà ce nom',true);return;}
+  const open=val('p_open'),bank=$('#p_bank').value.trim();
+  if(i>=0){const s=DB.savings[i],old=s.name;
+    if(old!==name)DB.movements.forEach(m=>{if(m.p===old)m.p=name;if(m.p2===old)m.p2=name;});
+    Object.assign(s,{name,bank,open});save();closeSheet();renderAll();perDetail(i);toast('Plan enregistré');return;}
+  const r=num('p_rate'),cap=num('p_cap');if(r!=null&&(r<0||r>30)){toast('Taux entre 0 et 30 %',true);return;}if(cap!=null&&cap<0){toast('Montant invalide',true);return;}
+  const rates=r!=null?[{from:open||ymd(today()),rate:Math.round(r*1e4)/1e6}]:[];
+  DB.savings.push({name,type:'PER',bank,cap:0,open,rate:null,rates:[],tax:'PER',ceil:null,life:{since:ymd(today()),funds:[{id:'f1',kind:'euro',name:'Fonds en euros',rates}]}});
+  if(cap){const o={d:open||ymd(today()),p:name,t:($('#p_held')&&!$('#p_held').checked)?'Dépôt':'Reprise',q:null,pu:null,m:r2(cap),f:0,n:'Solde à l\'ouverture',fund:'f1'};
+    if($('#p_ded')&&!$('#p_ded').checked)o.ded=false;DB.movements.push(o);}
+  if(!modOn('per'))DB.settings.modules=Mods.setOn(DB.settings.modules,'per',true);
+  save();closeSheet();renderAll();nav('placements');setPlace('per');perDetail(DB.savings.length-1);toast('Plan créé');}
+// Fiche du plan
+function perDetail(i){const s=DB.savings[i];if(!s||!s.life)return;
+  const c=savingCalc(s),L=c.life,B=perBaseOf(s,ymd(today())),pg=r2(L.total-c.versed),ops=opsFor(s.name);
+  openSheet(sheetTop(esc(s.name),`${esc(s.bank||'PER')}${s.open?' · ouvert le '+pd(s.open).toLocaleDateString('fr-FR'):''} · disponible à la retraite`)+
+   heroCard({label:'Valeur du plan',value:eur0(L.total),pill:c.versed?{t:`${pg>=0?'+':''}${eur0(pg)}`,tone:pg>=0?'pos':'neg',arrow:pg>=0?'up':'down'}:null,
+     sub:`depuis l'ouverture${c.net?' · intérêts '+today().getFullYear()+' estimés : '+eur(c.net):''}`,
+     stats:[{l:'Versements déduits',v:eur0(B.ded)},{l:'Non déduits',v:eur0(B.non)},{l:'Unités de compte',v:eur0(L.uc),s:L.total?PCT1(L.uc/L.total):''}]})+`
+   <div class="acts"><button class="btn primary" onclick="editLifeOp(${i},-1,'Dépôt')">${svgI('plus')}Versement</button><button class="btn" onclick="editLifeOp(${i},-1,'Retrait')">${svgI('down')}Retrait</button><button class="btn" onclick="editLifeOp(${i},-1,'Arbitrage')">${svgI('repeat')}Arbitrage</button></div>
+   <button class="btn wide" style="margin-top:8px" onclick="perSim(${i})">${svgI('receipt')} Simuler une sortie en capital</button>
+   ${lifeFundsHtml(s,i,L)}
+   ${secHead('list',`Opérations (${ops.length})`,`<span class="row" style="gap:6px"><button class="btn sm" onclick="editLifeOp(${i},-1,'Frais')">+ Frais</button><button class="btn sm" onclick="editLifeOp(${i},-1,'Intérêts')">+ Intérêts</button></span>`)}
+   ${opList(lifeOpRows(s,i,ops,PER_T))}
+   <button class="btn wide" style="margin-top:12px" onclick="editPer(${i})">✎ Modifier le plan</button>`);}
+// Plafond de l'année (avis d'impôt) et tranche marginale d'imposition
+function perTax(){const Y=perYear(),y=Y.y,av=(DB.settings.perPlafond||{})[String(y)],inc=(DB.settings.perIncome||{})[String(y)],t=y+'-06-30';
+  openSheet(sheetTop('Plafond et tranche d\'imposition',`Versements ${y}`)+`
+   <div class="field" style="margin-top:12px"><label>Plafond disponible pour les versements de ${y} (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="pt_plaf" value="${av!=null?fin(av):''}" placeholder="sur votre avis d'impôt"></div>
+   <div class="hint" style="margin-top:-4px">Avis d'impôt ${y} (sur les revenus ${y-1}), cadre « Plafond épargne retraite » : prenez le total, reports des années précédentes compris.</div>
+   <div class="field" style="margin-top:10px"><label>Sinon, vos revenus d'activité ${y-1} (€, pour une estimation)</label><input type="text" inputmode="decimal" autocomplete="off" id="pt_inc" value="${inc!=null?fin(inc):''}"></div>
+   <div class="hint" style="margin-top:-4px">Estimation : 10 % de ces revenus, entre ${eur0(param('per.plafond.min',t))} et ${eur0(param('per.plafond.max',t))}, sans les reports.</div>
+   <div class="field" style="margin-top:10px"><label>Votre tranche marginale d'imposition (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="pt_tmi" value="${Y.tmi!=null?fin(r2(Y.tmi*100)):''}" placeholder="ex. 30"></div>
+   <div class="hint" style="margin-top:-4px">Elle figure sur votre avis d'impôt (« taux marginal d'imposition ») ou dans le simulateur d'impots.gouv.fr. L'économie = versements déduits × cette tranche.</div>
+   <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="savePerTax(${y})">Enregistrer</button></div>`);}
+function savePerTax(y){const k=String(y),pl=num('pt_plaf'),inc=num('pt_inc'),tmi=num('pt_tmi');
+  if((pl!=null&&pl<0)||(inc!=null&&inc<0)){toast('Montant invalide',true);return;}if(tmi!=null&&(tmi<0||tmi>60)){toast('Tranche entre 0 et 60 %',true);return;}
+  const st=DB.settings;st.perPlafond=Object.assign({},st.perPlafond);st.perIncome=Object.assign({},st.perIncome);
+  if(pl!=null)st.perPlafond[k]=r2(pl);else delete st.perPlafond[k];if(inc!=null)st.perIncome[k]=r2(inc);else delete st.perIncome[k];
+  st.perTmi=tmi!=null?Math.round(tmi*100)/10000:null;save();closeSheet();renderAll();toast('Plafond et tranche enregistrés');}
+// Simulation d'une sortie en capital (aujourd'hui)
+function perSim(i){const s=DB.savings[i],B=perBaseOf(s,ymd(today()));
+  openSheet(sheetTop('Simuler une sortie en capital','',`perDetail(${i})`)+`
+   <div class="t-sub" style="margin-top:4px">${esc(s.name)} · valeur ${eur0(B.value)} · versements déduits ${eur0(B.ded)} · non déduits ${eur0(B.non)}</div>
+   <div class="two" style="margin-top:12px"><div class="field"><label>Montant à retirer (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="ps_m" value="${fin(r2(B.value))}" oninput="perSimCalc(${i})"></div>
+     <div class="field"><label>Tranche l'année de la sortie (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="ps_tmi" value="${perTmi()!=null?fin(r2(perTmi()*100)):''}" placeholder="ex. 11" oninput="perSimCalc(${i})"></div></div>
+   <div id="ps_r"></div>
+   <div class="note">Estimation à date d'aujourd'hui. La part de versements déduits s'ajoute à vos revenus de l'année de la sortie : si elle vous fait changer de tranche, l'impôt sera plus élevé. Les gains peuvent aussi être imposés au barème sur option (non simulé). La sortie est possible à la retraite, ou avant dans les cas de déblocage anticipé (achat de la résidence principale, accidents de la vie).</div>`);
+  perSimCalc(i);}
+function perSimCalc(i){const s=DB.savings[i],t=ymd(today()),B=perBaseOf(s,t),tv=num('ps_tmi'),tmi=tv!=null?tv/100:0;
+  const T=Fin.perExitTax({value:B.value,amount:num('ps_m')||0,ded:B.ded,non:B.non,tmi,ir:param('tax.ir.pfu',t)||0,ps:taxPS(t)});
+  const row=(a,b,cls)=>`<div class="li"><span>${a}</span><b class="${cls||''}" style="text-align:right">${b}</b></div>`;
+  $('#ps_r').innerHTML=`<div class="lst" style="margin-top:12px">
+    ${row('Versements déduits récupérés',eur(T.capDed)+(tv!=null?' · impôt au barème '+fin(r2(tmi*100))+' %':' · indiquez la tranche'))}
+    ${row('Versements non déduits récupérés',eur(T.capNon)+' · exonérés')}
+    ${row('Part de gains',eur(T.gain)+(T.gain>0?' · '+fin(r2((param('tax.ir.pfu',t)||0)*100))+' % + prélèvements sociaux '+fin(r2(taxPS(t)*100))+' %':''))}
+    ${row('Impôt sur le revenu',eur(r2(T.irCap+T.irGain)),T.irCap+T.irGain>0?'neg':'')}${row('Prélèvements sociaux',eur(T.ps),T.ps>0?'neg':'')}
+    ${row('Vous recevez',`<b style="font-size:16px">${eur(T.net)}</b>`)}</div>
+    ${(num('ps_m')||0)>B.value?`<div class="hint" style="color:var(--warn)">Montant ramené à la valeur du plan (${eur0(B.value)}).</div>`:''}
+    ${B.est?'<div class="hint">Une unité de compte est estimée à son montant investi : résultat approximatif.</div>':''}`;
+  return T;}
 function nextPayDate(c){const n=crowdCalc(c).next;return n?n.d:null;}
 // ---- Portefeuille de plateforme (ex. Bricks) : les projets y sont payés, les intérêts et le capital y reviennent.
 // Chaque opération créée automatiquement porte un lien « crowd:<projet>:<sub|AAAA-MM|cap> » : jamais de doublon,
@@ -1745,14 +1895,12 @@ function crowdDetail(i,all){const c=DB.crowd[i],cc=crowdCalc(c),paid=new Set(c.p
     const tag=fut?'':on?(o?'<span class="chip warn">modifié</span>':'<span class="chip ok">reçu</span>'):'<span class="chip neg">à pointer</span>';
     const sub=fut?'à venir':on?(o?'prévu '+eur(r2(p.gross*(1-taxPFU())))+' · reçu '+eur(net):(auto&&!hold.has(p.mk)?'automatique':'pointé'))+(p.cap<(+c.amt||0)?' · sur '+eur0(p.cap):''):(hold.has(p.mk)?'marqué pas encore reçu':'échu, non reçu');
     return `<div class="li" ${fut?'':`onclick="editDue(${i},'${p.mk}')"`}><div><div class="d">${p.d.toLocaleDateString('fr-FR')} ${tag}</div><div class="s">${sub}</div></div><span class="${fut?'muted':''}">${eur(net)}${fut?'':' ›'}</span></div>`;};
-  openSheet(`<div class="spread"><div><h2>${esc(c.name)}</h2><div class="t-sub">${esc(c.plat||'')} · ${fin(r2((c.rate||0)*100))} %/an · ${c.dur} mois · fin ${cc.ech.toLocaleDateString('fr-FR')}</div></div><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
-   <div class="g2k"><div><div class="k-l">Capital restant</div><b>${eur(cc.capital)}</b><div class="t-sub">sur ${eur0(c.amt)} investis</div></div>
-     <div><div class="k-l">Versement mensuel</div><b>${eur(cc.monthly)} brut</b><div class="t-sub">${eur(r2(cc.monthly*(1-taxPFU())))} net</div></div>
-     <div><div class="k-l">Perçu</div><b>${eur(cc.receivedNet)} nets</b><div class="t-sub">${cc.received}/${cc.total} versements</div></div>
-     <div><div class="k-l">Statut</div><b>${esc(c.st)}</b><div class="t-sub">${auto?'reçus automatiquement':'pointage manuel'}</div></div></div>
-   <div class="row" style="gap:8px;margin-top:12px">${crowdActive(c)?`<button class="btn sm" style="flex:1" onclick="crowdRep(${i})">Remboursement anticipé</button>`:''}<button class="btn sm" style="flex:1" onclick="editCrowd(${i})">✎ Modifier</button></div>
+  openSheet(sheetTop(esc(c.name),`${esc(c.plat||'')} · ${fin(r2((c.rate||0)*100))} %/an · ${c.dur} mois · fin ${cc.ech.toLocaleDateString('fr-FR')}`)+
+   heroCard({label:'Capital restant',value:eur(cc.capital),pill:{t:esc(c.st),tone:c.st==='En cours'||c.st==='Remboursé'?'pos':'neg'},sub:`sur ${eur0(c.amt)} investis · ${auto?'versements reçus automatiquement':'pointage manuel'}`,
+     stats:[{l:'Versement mensuel',v:eur(cc.monthly)+' brut',s:eur(r2(cc.monthly*(1-taxPFU())))+' net'},{l:'Perçu',v:eur(cc.receivedNet)+' nets',s:cc.received+'/'+cc.total+' versements'}]})+`
+   <div class="acts">${crowdActive(c)?`<button class="btn" onclick="crowdRep(${i})">${svgI('down')}Remboursement anticipé</button>`:''}<button class="btn" onclick="editCrowd(${i})">✎ Modifier</button></div>
    ${cc.mature&&crowdActive(c)?`<div class="note" style="color:var(--warn)">Échéance passée : le capital (${eur(cc.capital)}) est à récupérer. <button class="btn sm" onclick="closeSheet();markRepaid(${i})">Capital reçu ✓</button></div>`:''}
-   <div style="margin-top:14px;font-weight:650;font-size:13.5px">Échéancier <span class="muted" style="font-weight:400;font-size:12px">· montants nets ${hq('crowdDue')}</span></div>
+   ${secHead('list',`Échéancier <span class="muted" style="font-weight:400;font-size:12px">· montants nets</span> ${hq('crowdDue')}`)}
    <div class="lst">${list.map(row).join('')}</div>
    ${!all&&shown.length>8?`<div class="t-sub" style="margin-top:8px;cursor:pointer" onclick="crowdDetail(${i},true)">Voir les ${shown.length-8} lignes précédentes ›</div>`:''}`);}
 function editDue(i,mk){const c=DB.crowd[i],p=crowdSchedule(c).find(x=>x.mk===mk);if(!p)return;const on=(c.paid||[]).includes(mk),plan=r2(p.gross*(1-taxPFU()));
@@ -1801,26 +1949,32 @@ function placeImmo(){
       stats:[{l:'Biens',v:String(props.length)},{l:'Crédits restants',v:eur0(RE.debt)},{l:'Part nette',v:eur0(RE.value-RE.debt)}]})}
    <div class="acts"><button class="btn" onclick="editLoan(-1)">${svgI('plus')}Crédit</button><button class="btn primary" onclick="editProperty(-1)">${svgI('plus')}Bien</button></div>
    <div class="grp"><span>Biens immobiliers</span>${props.length?`<b>${eur0(RE.value)}</b>`:''}</div>
-   ${props.map(({p,c,i})=>{const rp=p.regime==='RP';return `<div class="card pad" style="margin-bottom:10px"><div class="spread"><div><div class="t-name" style="font-size:15px">${esc(p.name)}</div><div class="t-sub">${esc(p.type||'Bien')}${p.surface?' · '+fin(p.surface)+' m²':''} · ${esc(REGIMES[p.regime]||REGIMES.nu)}</div></div><span class="del" onclick="editProperty(${i})">✎ modifier</span></div>
-       <div class="kpis" style="margin-top:10px;grid-template-columns:repeat(3,1fr);gap:8px">
-         <div><div class="k-l">Valeur estimée</div><div style="font-weight:650">${eur0(c.value)}</div><div class="t-sub">coût ${eur0(c.cost)}</div></div>
-         <div><div class="k-l">Plus-value latente</div><div style="font-weight:650" class="${c.gain>=0?'pos':'neg'}">${c.gain>=0?'+':''}${eur0(c.gain)}</div><div class="t-sub">${PCT1(c.gainPct)}</div></div>
-         ${rp?`<div><div class="k-l">Crédit / mois</div><div style="font-weight:650">${eur(c.loanMonthly)}</div><div class="t-sub">${p.surface?eur0(c.value/p.surface)+'/m²':''}</div></div>`
-           :`<div><div class="k-l">Cash-flow</div><div style="font-weight:650" class="${c.cashflow>=0?'pos':'neg'}">${c.cashflow>=0?'+':''}${eur(c.cashflow)}</div><div class="t-sub">par mois</div></div>`}</div>
-       ${rp?'':`<div class="t-sub" style="margin-top:8px">Rendement brut ${PCT1(c.grossYield)} · net ${PCT1(c.netYield)} · loyers encaissés ${eur0(c.rentY)}/an${p.vacancy?' (vacance '+fin(p.vacancy)+' mois)':''} · charges ${eur0(c.chargesY)}/an</div>`}
-       <div class="t-sub" style="margin-top:4px">Capital restant dû ${eur0(c.crd)} · part nette ${eur0(c.equity)}</div></div>`;}).join('')
-     ||`<div class="card"><div class="emptybox">Aucun bien. Ajoutez un logement (résidence ou locatif) pour suivre sa valeur, ses loyers et son crédit.</div></div>`}
+   ${props.length?`<div class="lgrp">${props.map(({p,c,i})=>{const rp=p.regime==='RP';return `<div class="fiche" onclick="propDetail(${i})"><div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(p.name)}</div><div class="t-sub">${esc(p.type||'Bien')}${p.surface?' · '+fin(p.surface)+' m²':''} · ${esc(REGIMES[p.regime]||REGIMES.nu)}</div></div><div class="fv">${eur0(c.value)}</div></div>
+       <div class="spread" style="margin-top:6px;font-size:12.5px"><span class="muted">${rp?'Crédit '+eur(c.loanMonthly)+'/mois':'Rendement brut '+PCT1(c.grossYield)+' · net '+PCT1(c.netYield)}</span>${rp?`<span class="${c.gain>=0?'pos':'neg'}">${c.gain>=0?'+':''}${eur0(c.gain)}</span>`:`<span class="${c.cashflow>=0?'pos':'neg'}">${c.cashflow>=0?'+':''}${eur(c.cashflow)}/mois</span>`}</div></div>`;}).join('')}</div>`
+     :`<div class="card"><div class="emptybox">Aucun bien. Ajoutez un logement (résidence ou locatif) pour suivre sa valeur, ses loyers et son crédit.</div></div>`}
    <div class="grp"><span>Crédits</span>${loans.length?`<b>${eur0(RE.debt)}</b>`:''}</div>
-   ${loans.map(({l,c,i})=>`<div class="card pad" style="margin-bottom:10px"><div class="spread"><div><div class="t-name" style="font-size:15px">${esc(l.name)}</div><div class="t-sub">${eur0(l.capital)} à ${fin(r2(l.rate*10000)/100)} % sur ${Math.round(l.months/12*10)/10} ans${l.propertyId&&(DB.properties||[]).find(p=>p.id===l.propertyId)?' · '+esc(DB.properties.find(p=>p.id===l.propertyId).name):''}</div></div><span class="del" onclick="editLoan(${i})">✎ modifier</span></div>
-       <div class="kpis" style="margin-top:10px;grid-template-columns:repeat(3,1fr);gap:8px">
-         <div><div class="k-l">Mensualité</div><div style="font-weight:650">${eur(c.monthlyTotal)}</div><div class="t-sub">dont assurance ${eur(l.insurance||0)}</div></div>
-         <div><div class="k-l">Restant dû</div><div style="font-weight:650">${eur(c.crd)}</div><div class="t-sub">${c.remainingCount} échéances</div></div>
-         <div><div class="k-l">Intérêts ${t.slice(0,4)}</div><div style="font-weight:650">${eur(c.interestYear)}</div><div class="t-sub">fin ${pd(c.end).toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</div></div></div>
-       <div class="progress" style="margin-top:10px"><span style="width:${(100*(1-c.crd/(l.capital||1))).toFixed(0)}%;background:var(--orange)"></span></div>
-       <button class="btn sm" style="width:100%;margin-top:10px" onclick="loanTable(${i})">Tableau d'amortissement</button></div>`).join('')
-     ||`<div class="card"><div class="emptybox">Aucun crédit en cours.</div></div>`}`;
+   ${loans.length?`<div class="lgrp">${loans.map(({l,c,i})=>`<div class="fiche" onclick="loanDetail(${i})"><div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(l.name)}</div><div class="t-sub">${eur(c.monthlyTotal)}/mois · fin ${pd(c.end).toLocaleDateString('fr-FR',{month:'short',year:'numeric'})}</div></div><div class="fv">${eur0(c.crd)}</div></div>
+       <div class="progress" style="margin-top:8px"><span style="width:${(100*(1-c.crd/(l.capital||1))).toFixed(0)}%;background:var(--orange)"></span></div></div>`).join('')}</div>`
+     :`<div class="card"><div class="emptybox">Aucun crédit en cours.</div></div>`}`;
   $('#place-body').innerHTML=reHtml;
 }
+// v29 : fiche d'un bien (valeur, plus-value, loyers et charges, crédit)
+function propDetail(i){const p=DB.properties[i];if(!p)return;const c=propertyCalc(p),rp=p.regime==='RP',ln=(DB.loans||[]).map((l,k)=>({l,k})).filter(x=>x.l.propertyId&&x.l.propertyId===p.id);
+  openSheet(sheetTop(esc(p.name),`${esc(p.type||'Bien')}${p.surface?' · '+fin(p.surface)+' m²':''} · ${esc(REGIMES[p.regime]||REGIMES.nu)}`)+
+   heroCard({label:'Valeur estimée',value:eur0(c.value),pill:{t:`${c.gain>=0?'+':''}${eur0(c.gain)} · ${PCT1(c.gainPct)}`,tone:c.gain>=0?'pos':'neg',arrow:c.gain>=0?'up':'down'},sub:`plus-value latente, pour un coût de ${eur0(c.cost)}`,
+     stats:[{l:'Restant dû',v:eur0(c.crd)},{l:'Part nette',v:eur0(c.equity)},rp?{l:'Crédit / mois',v:eur(c.loanMonthly),s:p.surface?eur0(c.value/p.surface)+'/m²':''}:{l:'Cash-flow',v:`${c.cashflow>=0?'+':''}${eur(c.cashflow)}`,cls:c.cashflow>=0?'pos':'neg',s:'par mois'}]})+
+   `<div class="acts"><button class="btn" onclick="editProperty(${i})">✎ Modifier le bien</button></div>`+
+   (rp?'':secHead('home','Location')+`<div class="lgrp rows">${rowItem({n:'Rendement brut',d:'loyers annuels / coût d\'achat',a:PCT1(c.grossYield)})}${rowItem({n:'Rendement net',d:'après charges',a:PCT1(c.netYield)})}
+     ${rowItem({n:'Loyers encaissés',d:p.vacancy?'vacance '+fin(p.vacancy)+' mois':'par an',a:eur0(c.rentY)+'/an'})}${rowItem({n:'Charges',d:'copropriété, taxe foncière, assurance, entretien',a:eur0(c.chargesY)+'/an'})}
+     ${rowItem({n:'Cash-flow',d:'avant impôt',a:`${c.cashflow>=0?'+':''}${eur(c.cashflow)}/mois`,cls:c.cashflow>=0?'pos':'neg'})}</div>`)+
+   (ln.length?secHead('bank','Crédits')+`<div class="lgrp rows">${ln.map(({l,k})=>{const lc=loanCalc(l);return rowItem({icon:'bank',n:esc(l.name),d:eur(lc.monthlyTotal)+'/mois',a:eur0(lc.crd),b:'restant dû',on:`loanDetail(${k})`});}).join('')}</div>`:''));}
+// v29 : fiche d'un crédit (mensualité, restant dû, intérêts de l'année, tableau d'amortissement)
+function loanDetail(i){const l=DB.loans[i];if(!l)return;const c=loanCalc(l),t=ymd(today()),pr=(DB.properties||[]).find(p=>p.id===l.propertyId);
+  openSheet(sheetTop(esc(l.name),`${eur0(l.capital)} à ${fin(r2(l.rate*10000)/100)} % sur ${Math.round(l.months/12*10)/10} ans${pr?' · '+esc(pr.name):''}`)+
+   heroCard({label:'Restant dû',value:eur(c.crd),sub:`${c.remainingCount} échéances · fin ${pd(c.end).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}`,
+     stats:[{l:'Mensualité',v:eur(c.monthlyTotal),s:'dont assurance '+eur(l.insurance||0)},{l:'Intérêts '+t.slice(0,4),v:eur(c.interestYear)},{l:'Remboursé',v:PCT1(1-c.crd/(l.capital||1))}]})+
+   `<div class="progress" style="margin-top:12px"><span style="width:${(100*(1-c.crd/(l.capital||1))).toFixed(0)}%;background:var(--orange)"></span></div>
+   <div class="acts"><button class="btn primary" onclick="loanTable(${i})">${svgI('list')}Tableau d'amortissement</button><button class="btn sq" aria-label="Modifier le crédit" onclick="editLoan(${i})">✎</button></div>`);}
 // ---- Crowdfunding : synthèse, portefeuille, versements automatiques, projets en fiches compactes
 function placeCrowd(){
   const rows=DB.crowd.map((c,i)=>({c,cc:crowdCalc(c),i})),act=rows.filter(r=>crowdActive(r.c));
@@ -2839,6 +2993,27 @@ function toggleTheme(){DB.settings.theme=(DB.settings.theme==='dark')?'light':'d
 let backArmed=false,backNeedGesture=true;
 function backPush(){try{history.pushState({investco:'garde'},'');backArmed=true;}catch(e){}}
 function backArm(){if(!backArmed||backNeedGesture){backNeedGesture=false;backPush();}}
+// Heure de la dernière actualisation des cours (aujourd'hui seulement) : « Cours actualisés à 19 h 32 · glissez vers le bas pour actualiser »
+function pullTime(){const r=DB.settings.lastPriceReport,t=r&&r.t?new Date(r.t):null,on=t&&ymd(t)===ymd(today());
+  return `<div class="ptr-time">${on?'Cours actualisés à '+String(t.getHours())+' h '+String(t.getMinutes()).padStart(2,'0')+' · ':''}glissez l'écran vers le bas pour actualiser</div>`;}
+// ---- v29 : glisser vers le bas, en haut d'un écran, pour actualiser les cours sans recharger la page
+const PTR={y0:null,x0:0,dy:0,busy:false,TH:72};
+function ptrEl(){let e=document.getElementById('ptr');if(!e){e=document.createElement('div');e.id='ptr';e.setAttribute('role','status');e.innerHTML=svgI('refresh')+'<span>Tirez pour actualiser</span>';document.body.appendChild(e);}return e;}
+function ptrShow(dy,txt){const e=ptrEl();e.classList.add('drag');const k=Math.min(1,dy/PTR.TH);e.style.opacity=String(k);e.style.transform=`translate(-50%,${Math.round(-70+80*k)}px)`;
+  e.querySelector('svg').style.transform=`rotate(${Math.round(dy*3)}deg)`;e.querySelector('span').textContent=txt;}
+function ptrHide(){const e=ptrEl();e.classList.remove('drag','busy');e.style.opacity='0';e.style.transform='translate(-50%,-70px)';}
+function ptrAllowed(){return !PTR.busy&&(window.scrollY||document.documentElement.scrollTop||0)<=0&&!($('#ov')&&$('#ov').classList.contains('on'))
+  &&!($('#lock')&&$('#lock').classList.contains('on'))&&!$('#splash')&&!($('#hlp')&&$('#hlp').classList.contains('on'));}
+async function pullRefresh(){if(PTR.busy)return;PTR.busy=true;const e=ptrEl();e.classList.remove('drag');e.classList.add('busy');e.style.opacity='1';e.style.transform='translate(-50%,10px)';
+  e.querySelector('svg').style.transform='';e.querySelector('span').textContent='Actualisation des cours…';
+  try{await refreshPrices();DB.settings.lastPull=Date.now();save();}catch(err){toast('Actualisation impossible',true);}
+  finally{PTR.busy=false;ptrHide();}}
+document.addEventListener('touchstart',ev=>{if(ev.touches.length!==1||!ptrAllowed()){PTR.y0=null;return;}PTR.y0=ev.touches[0].clientY;PTR.x0=ev.touches[0].clientX;PTR.dy=0;},{passive:true});
+document.addEventListener('touchmove',ev=>{if(PTR.y0==null)return;const t=ev.touches[0],dy=t.clientY-PTR.y0,dx=Math.abs(t.clientX-PTR.x0);
+  if(dy<=0||dx>dy||(window.scrollY||0)>0){if(PTR.dy>0)ptrHide();PTR.dy=0;return;}
+  PTR.dy=dy*0.5;ptrShow(PTR.dy,PTR.dy>=PTR.TH?'Relâchez pour actualiser':'Tirez pour actualiser');},{passive:true});
+document.addEventListener('touchend',()=>{if(PTR.y0==null)return;const go=PTR.dy>=PTR.TH;PTR.y0=null;PTR.dy=0;if(go)pullRefresh();else ptrHide();},{passive:true});
+document.addEventListener('touchcancel',()=>{PTR.y0=null;PTR.dy=0;ptrHide();},{passive:true});
 function backHandle(){if($('#lock')&&$('#lock').classList.contains('on'))return;
   if($('#hlp')&&$('#hlp').classList.contains('on')){hideHelp();return;}
   if($('#ov')&&$('#ov').classList.contains('on')){closeSheet();return;}

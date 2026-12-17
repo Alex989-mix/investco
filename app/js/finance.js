@@ -32,7 +32,7 @@
   // v28 : supports d'un contrat d'assurance-vie : savings[].life.funds[].px (cours de l'UC) et .vals[].v (valeurs relevées)
   const LIFE_MONEY = { fund: ['px'], vals: ['v'] };
   const SETTINGS_MONEY = ['goal'];
-  const SETTINGS_MONEY_MAPS = ['snapshots', 'catBudgets', 'snapFin', 'refManual'];
+  const SETTINGS_MONEY_MAPS = ['snapshots', 'catBudgets', 'snapFin', 'refManual', 'perPlafond']; // v29 : plafond PER de chaque année (avis d'impôt)
 
   function mapMoney(db, fn) {
     const out = JSON.parse(JSON.stringify(db));
@@ -65,6 +65,7 @@
   // unit : '%' (fraction : 0.017 = 1,7 %), '€' ou '' (nombre). src : d'où vient la valeur.
   const P = (key, from, value, unit, label, src) => ({ key, from, value, unit, label, src: src || '' });
   const SRC_LIVRETS = 'Taux réglementés publiés au Journal officiel (Banque de France)';
+  const SRC_PER = 'CGI art. 163 quatervicies ; loi de finances pour 2026 (report des plafonds non utilisés porté à 5 ans)';
   const SRC_PS = 'LFSS 2026 : CSG portée à 10,6 % sur les revenus du capital (PS 18,6 %, PFU 31,4 %)';
   const PARAM_DEFAULTS = [
     // Taux des livrets (en vigueur à partir de la date)
@@ -107,6 +108,15 @@
     P('tax.av.abattement.couple', '2018-01-01', 9200, '€', 'Abattement assurance-vie > 8 ans (couple soumis à imposition commune)', 'CGI art. 125-0 A'),
     P('tax.av.seuil', '2018-01-01', 150000, '€', 'Assurance-vie : versements au-delà desquels le taux de 12,8 % s\'applique après 8 ans (tous contrats)', 'CGI art. 125-0 A'),
     // Achat-revente
+    // v29 : PER (plan d'épargne retraite) : plafond de déduction des versements (art. 163 quatervicies du CGI).
+    // Versements de l'année N : 10 % des revenus d'activité de N−1, entre 10 % du PASS de N−1 et 10 % de 8 PASS de N−1.
+    P('per.plafond.taux', '2019-10-01', 0.10, '%', 'PER : plafond de déduction, part des revenus d\'activité de l\'année précédente', SRC_PER),
+    P('per.plafond.min', '2025-01-01', 4637, '€', 'PER : plafond de déduction minimal (10 % du PASS 2024)', SRC_PER),
+    P('per.plafond.max', '2025-01-01', 37094, '€', 'PER : plafond de déduction maximal (10 % de 8 PASS 2024)', SRC_PER),
+    P('per.plafond.min', '2026-01-01', 4710, '€', 'PER : plafond de déduction minimal (10 % du PASS 2025)', SRC_PER),
+    P('per.plafond.max', '2026-01-01', 37680, '€', 'PER : plafond de déduction maximal (10 % de 8 PASS 2025)', SRC_PER),
+    P('per.plafond.min', '2027-01-01', 4806, '€', 'PER : plafond de déduction minimal (10 % du PASS 2026, 48 060 €)', SRC_PER),
+    P('per.plafond.max', '2027-01-01', 38448, '€', 'PER : plafond de déduction maximal (10 % de 8 PASS 2026)', SRC_PER),
     P('revente.microbic.abattement', '2018-01-01', 0.71, '%', 'Abattement micro-BIC (vente de marchandises)', 'CGI art. 50-0'),
     P('revente.dac7.ventes', '2023-01-01', 30, '', 'Seuil DAC7 : nombre de ventes par plateforme et par an', 'Directive (UE) 2021/514 (DAC7)'),
     P('revente.dac7.montant', '2023-01-01', 2000, '€', 'Seuil DAC7 : montant des ventes par plateforme et par an', 'Directive (UE) 2021/514 (DAC7)'),
@@ -588,10 +598,47 @@
       covered, missing, missingValue: round2(missingValue) };
   }
 
+  // ---------- PER (v29) ----------
+  // Plafond de déduction estimé d'une année quand l'avis d'impôt n'est pas saisi : 10 % des revenus d'activité
+  // de l'année précédente, borné par le minimum et le maximum de l'année (paramètres datés). Revenus inconnus → minimum.
+  function perPlafondEstimate(year, income, userParams) {
+    const d = year + '-06-30', min = +getParam('per.plafond.min', d, userParams, 0) || 0, max = +getParam('per.plafond.max', d, userParams, 0) || 0,
+      t = +getParam('per.plafond.taux', d, userParams, 0.1) || 0, inc = Number(income);
+    if (!Number.isFinite(inc) || inc <= 0) return round2(min);
+    return round2(Math.min(max > 0 ? max : Infinity, Math.max(min, inc * t)));
+  }
+  // Économie d'impôt d'une année : versements déductibles retenus dans la limite du plafond disponible, × tranche marginale
+  function perDeduction(o) {
+    const V = Math.max(0, +o.versed || 0), P = Math.max(0, +o.plafond || 0), tmi = Math.max(0, +o.tmi || 0), ded = Math.min(V, P);
+    return { versed: round2(V), plafond: round2(P), deducted: round2(ded), over: round2(V - ded), left: round2(P - ded), saving: round2(ded * tmi) };
+  }
+  // Versements encore dans le contrat, déduits et non déduits. events = [{d, t:'in', m, ded}] ou [{d, t:'out', m, value}] ;
+  // un retrait emporte une part proportionnelle des versements : capital retiré = retrait × versements / valeur juste avant.
+  function perBasis(events) {
+    let ded = 0, non = 0;
+    (events || []).slice().sort((a, b) => (String(a.d) < String(b.d) ? -1 : String(a.d) > String(b.d) ? 1 : (a.t === 'in' ? -1 : 1))).forEach((e) => {
+      const m = Math.max(0, +e.m || 0);
+      if (e.t === 'in') { if (e.ded === false) non += m; else ded += m; return; }
+      const V = +e.value || 0, tot = ded + non; if (!(tot > 0) || !(m > 0)) return;
+      const cap = V > tot ? m * tot / V : m, k = Math.min(1, cap / tot); ded -= ded * k; non -= non * k;
+    });
+    return { ded: round2(ded), non: round2(non), total: round2(ded + non) };
+  }
+  // Sortie en capital : part des versements déduits → barème (tranche marginale), sans prélèvements sociaux ;
+  // part des versements non déduits → exonérée ; part des gains → impôt forfaitaire (12,8 %) + prélèvements sociaux.
+  function perExitTax(o) {
+    const V = Math.max(0, +o.value || 0), A = Math.min(Math.max(0, +o.amount || 0), V), ded = Math.max(0, +o.ded || 0), non = Math.max(0, +o.non || 0), tot = ded + non;
+    if (!(V > 0) || !(A > 0)) return { amount: 0, capDed: 0, capNon: 0, gain: 0, irCap: 0, irGain: 0, ps: 0, tax: 0, net: 0 };
+    const capTot = tot >= V ? A : A * tot / V, capDed = tot > 0 ? capTot * ded / tot : 0, capNon = capTot - capDed, gain = A - capTot;
+    const irCap = round2(capDed * Math.max(0, +o.tmi || 0)), irGain = round2(gain * Math.max(0, +o.ir || 0)), ps = round2(gain * Math.max(0, +o.ps || 0));
+    return { amount: round2(A), capDed: round2(capDed), capNon: round2(capNon), gain: round2(gain), irCap, irGain, ps, tax: round2(irCap + irGain + ps), net: round2(A - irCap - irGain - ps) };
+  }
+
   const api = { round2, budgetVsActual, detectRecurring, sameExpense, toCents, fromCents, MONEY_FIELDS, serialize, deserialize, PARAM_DEFAULTS, getParam, paramHistory, paramKeys,
     addMonthsYmd, monthsDiff, loanPayment, amortization, loanStatus, propertyValue, propertyStats, resaleItem, resaleYear,
     ceilingStatus, peaVersements, goalProgress, propertyCost, monthCashflow, cashflowSeries, isinValid, peaStatus, hashPin, krakenPair, acceptTick, dayChange, rateOn, dailyInterest, quinzStart, quinzStop, crowdDues, crowdCapitalAt, cryptoTax, portfolioDayChange,
-    lifeLines, lifeValue, lifeEuroEvents, lifeDefaultFund, life8, lifeGainPart, lifeAbattement, lifeRachatTax, lifeTaxFreeRachat, lifeTaxYear };
+    lifeLines, lifeValue, lifeEuroEvents, lifeDefaultFund, life8, lifeGainPart, lifeAbattement, lifeRachatTax, lifeTaxFreeRachat, lifeTaxYear,
+    perPlafondEstimate, perDeduction, perBasis, perExitTax };
   root.Fin = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

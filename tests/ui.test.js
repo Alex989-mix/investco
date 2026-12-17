@@ -26,7 +26,7 @@ const sheetOpen = (page) => page.evaluate(() => document.querySelector('#ov').cl
   for (let k = 0; k < 10; k++) {
     await page.evaluate(() => setPlace('epargne'));
     await page.locator('#place-body .fiche', { hasText: 'Livret A' }).first().click(); await page.waitForTimeout(150);
-    const edit = page.locator('#sheet .del');
+    const edit = page.locator('#sheet .rows .rw[onclick^="editMov"]'); // v29 : opérations en lignes, on touche la ligne
     if (await edit.count() === 0) { await page.evaluate(() => closeSheet()); break; }
     await edit.first().click(); await page.waitForTimeout(150);
     await page.locator('#sheet button', { hasText: 'Supprimer' }).click(); await page.waitForTimeout(150);

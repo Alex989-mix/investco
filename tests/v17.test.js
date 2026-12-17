@@ -65,7 +65,8 @@ const N = (s) => String(s || '').replace(/[  ]/g, ' ');
   log('Cash-flow : 900 − 150 − 1 189,92 = −439,92 €/mois', im.cf === -439.92, im.cf);
   const body = N(im.body);
   log('Écran Immo : rendement brut 5,4 % / net 4,5 %, mensualité 1 189,92 €', /Rendement brut 5,4 % · net 4,5 %/.test(body) && body.includes('1 189,92 €'), body.match(/Rendement[^C]*/)?.[0]);
-  await page.locator('#place-body button', { hasText: 'Tableau d\'amortissement' }).click(); await page.waitForTimeout(150);
+  await page.locator('#place-body .fiche', { hasText: 'Crédit' }).last().click(); await page.waitForTimeout(150); // v29 : fiche du crédit
+  await page.locator('#sheet button', { hasText: 'Tableau d\'amortissement' }).click(); await page.waitForTimeout(150);
   const am = N(await page.locator('#sheet').textContent());
   log('Tableau d\'amortissement : 21 années (2024 → 2044), coût des intérêts affiché', (am.match(/20[2-4]\d/g) || []).filter((v, i, a) => a.indexOf(v) === i).length >= 21 && /intérêts [\d ]+,\d\d €/.test(am));
   await page.evaluate(() => closeSheet());
