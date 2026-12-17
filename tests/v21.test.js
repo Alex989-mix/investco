@@ -119,7 +119,7 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
   log('Plus de tableau à faire défiler ni de « Seuils de revente » sur la page', !(await page.evaluate(() => !!document.querySelector('#place-body table'))) && !N(await page.textContent('#place-body')).includes('Seuils de revente'));
   await page.locator('#place-body .fiche', { hasText: 'Bitcoin' }).click(); await sleep(200);
   const det = N(await page.textContent('#sheet'));
-  log('Détail d\'une ligne : quantité, cours, prix de revient, seuils de revente, + Achat / + Vente, opérations', det.includes('Quantité') && det.includes('Prix de revient') && det.includes('Seuils de revente') && det.includes('Point mort') && det.includes('Achat') && det.includes('Vente') && det.includes('Opérations'), det.slice(0, 300));
+  log('Détail d\'une ligne : quantité, cours, prix de revient, seuils de revente, + Achat / + Vente, opérations', det.includes('Quantité') && det.includes('Prix moyen') && det.includes('Seuils de revente') && det.includes('Point mort') && det.includes('Achat') && det.includes('Vente') && det.includes('Opérations'), det.slice(0, 300));
   await page.evaluate(() => { closeSheet(); setPlace('epargne'); });
   const fLa = N(await page.locator('#place-body .fiche', { hasText: 'Livret A' }).textContent());
   log('Épargne : fiche Livret A (14 520 €, 1,7 %, intérêts 2026, versé ce jour : intérêts dès le 1 nov.)', fLa.includes('14 520 €') && fLa.includes('1,7 %') && fLa.includes('Intérêts 2026') && fLa.includes('intérêts dès le 1 nov.'), fLa);

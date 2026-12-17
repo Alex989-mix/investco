@@ -11,6 +11,9 @@
   const round2 = (v) => Math.round(Number(((+v || 0) * 100).toPrecision(12))) / 100;
   // toPrecision(12) neutralise les erreurs binaires (1,005 × 100 = 100,4999… → 101 centimes)
   const toCents = (eur) => (eur == null || eur === '' || !isFinite(+eur)) ? eur : Math.round(Number((+eur * 100).toPrecision(12)));
+  // Prix unitaires (cours, prix d'une part) : centimes avec 6 décimales — un XRP à 1,1354 € ou un jeton à 0,0712 € ne doit pas être arrondi au centime
+  const toUnitCents = (eur) => (eur == null || eur === '' || !isFinite(+eur)) ? eur : Math.round(Number((+eur * 1e8).toPrecision(15))) / 1e6;
+  const UNIT_FIELDS = { movements: ['pu'], assets: ['price'] };
   const fromCents = (c) => (c == null || c === '' || !isFinite(+c)) ? c : (+c) / 100;
 
   // Champs monétaires de chaque collection : convertis en centimes au stockage (localStorage, export, Drive)
@@ -38,7 +41,7 @@
     const out = JSON.parse(JSON.stringify(db));
     for (const [coll, fields] of Object.entries(MONEY_FIELDS)) {
       (out[coll] || []).forEach((row) => {
-        fields.forEach((f) => { if (f in row) row[f] = fn(row[f]); });
+        fields.forEach((f) => { if (f in row) row[f] = (fn === toCents && (UNIT_FIELDS[coll] || []).includes(f) ? toUnitCents : fn)(row[f]); });
         const nested = NESTED_MONEY[coll];
         if (nested) for (const [sub, sf] of Object.entries(nested)) (row[sub] || []).forEach((x) => sf.forEach((f) => { if (f in x) x[f] = fn(x[f]); }));
         if (coll === 'savings' && row.life && Array.isArray(row.life.funds)) row.life.funds.forEach((f) => {

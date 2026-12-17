@@ -24,7 +24,7 @@ const F = {
   await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); DB.settings.onboarded = true; DB.settings.objNet = 0.123; DB.movements.push({ d: '2026-12-01', p: 'Livret A', t: 'Dépôt', q: null, pu: null, m: 77.77, f: 0, n: 'avant renommage' }); save(); backupLocal('Avant Patrimeo'); localStorage.setItem('investco_seen_version', '30.3'); });
   await page.reload(); await page.waitForTimeout(1600);
   const keep = await page.evaluate(() => ({ m: DB.movements.some((m) => m.n === 'avant renommage' && m.m === 77.77), o: DB.settings.objNet, b: listBackups()[0].reason, news: document.querySelector('#sheet').textContent }));
-  log('Mise à jour depuis la 30.3 : données, réglages et sauvegardes retrouvés, nouveautés affichées', keep.m && keep.o === 0.123 && keep.b === 'Avant Patrimeo' && /Invest\.co devient Patrimeo/.test(keep.news), keep);
+  log('Mise à jour depuis la 30.3 : données, réglages et sauvegardes retrouvés, nouveautés affichées', keep.m && keep.o === 0.123 && keep.b === 'Avant Patrimeo' && /Nouveautés de la version/.test(keep.news), keep);
 
   // ===== Frais d'achat =====
   await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); DB.movements = DB.movements.filter((m) => m.p !== 'Bitcoin');

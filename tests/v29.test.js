@@ -124,7 +124,7 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
   // ===== 9. Fiches de détail au design v22 =====
   const ld = await page.evaluate(() => { productDetail('Amundi MSCI World (CW8)'); const h = document.querySelector('#sheet .hero3'); return { hero: !!h, txt: (h && h.textContent || '').replace(/[\u00a0\u202f]/g, ' '), acts: [...document.querySelectorAll('#sheet .acts .btn')].map((b) => b.textContent.trim()), rows: document.querySelectorAll('#sheet .rows .rw').length, table: !!document.querySelector('#sheet table') }; });
   log('Fiche d\'une ligne : carte (valeur, quantité, cours, prix de revient), boutons Achat / Vente, seuils et opérations en lignes, plus de tableau',
-    ld.hero && /Quantité/.test(ld.txt) && /Prix de revient/.test(ld.txt) && ld.acts.slice(0, 2).join() === 'Achat,Vente' && ld.rows >= 4 && !ld.table, ld);
+    ld.hero && /Quantité/.test(ld.txt) && /Prix moyen/.test(ld.txt) && ld.acts.slice(0, 2).join() === 'Achat,Vente' && ld.rows >= 4 && !ld.table, ld);
   const sv = await page.evaluate(() => { productDetail('LDDS'); return document.querySelector('#sheet').textContent.replace(/[\u00a0\u202f]/g, ' '); });
   log('Fiche d\'un livret : solde, versé net, intérêts perçus', /Solde/.test(sv) && /Versé net/.test(sv) && /Intérêts perçus/.test(sv), N(sv).slice(0, 200));
   const cd = await page.evaluate(() => { crowdDetail(0); return { hero: !!document.querySelector('#sheet .hero3'), txt: document.querySelector('#sheet').textContent.replace(/[\u00a0\u202f]/g, ' '), li: document.querySelectorAll('#sheet .lst .li').length }; });

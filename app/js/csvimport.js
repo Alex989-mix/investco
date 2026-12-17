@@ -270,6 +270,8 @@
     const data = rows.slice(h + 1).filter((r) => r.length > 1);
     const sr = sentRecvMap(header);
     if (sr) return Object.assign(readSentRecv(header, data, sr), { delim, headerRow: h, header, map: sr, columns: header, fmt: 'recu-envoye' });
+    const kr = krakenMap(header);
+    if (kr) return Object.assign(readKraken(data, kr), { delim, headerRow: h, header, map: kr, columns: header, fmt: 'kraken' });
     const cols = Math.max(header ? header.length : 0, ...data.slice(0, 50).map((r) => r.length));
     const P = Array.from({ length: cols }, (_, j) => profile(data.slice(0, 300), j));
     const hs = Array.from({ length: cols }, (_, j) => strip(header ? header[j] : ''));
@@ -284,7 +286,11 @@
     const smallMany = (j) => data.filter((r) => { const v = String(r[j] || ''); const n = parseAmount(v, P[j].dec); return n != null && Math.abs(n) < 5 && /[.,]\d{5,}/.test(v); }).length / Math.max(1, data.length);
     map.qty = pick((j) => P[j].numRatio > 0.6 && (has(hs[j], CH.qty) && !/eur|€/.test(hs[j]) || smallMany(j) > 0.6), (j) => (has(hs[j], CH.qty) ? 2 : 0) + smallMany(j) - j * 0.01);
     map.eur = pick((j) => P[j].numRatio > 0.6 && !has(hs[j], ['solde', 'balance']) && (has(hs[j], CH.eur) || !header), (j) => (/eur|€|fiat/.test(hs[j]) ? 3 : 0) + (has(hs[j], CH.eur) ? 1 : 0) + P[j].decRatio - j * 0.01);
-    map.asset = pick((j) => has(hs[j], CH.asset) && P[j].numRatio < 0.2 && P[j].distinct <= 10, (j) => -j);
+    // Colonne de la crypto : jamais une colonne qui ne contient que des monnaies (EUR…) ; à défaut, la paire (XRP/EUR) ou le titre « Quantité (XRP) »
+    const symRatio = (j, f) => data.filter((r) => f(r[j])).length / Math.max(1, data.length), isSym = (v) => { const t = normSym(v); return t && !FIAT_SYM.test(t); };
+    map.asset = pick((j) => has(hs[j], CH.asset) && P[j].numRatio < 0.2 && symRatio(j, isSym) > 0.2, (j) => symRatio(j, isSym) - j * 0.01);
+    map.pair = pick((j) => /^(pair|paire|market|marche|produit|product|instrument)/.test(hs[j]) && symRatio(j, (v) => splitPair(v)[0]) > 0.5, (j) => -j);
+    const headSym = (() => { const q = header && map.qty >= 0 ? String(header[map.qty]).match(/[(\s]([A-Za-z0-9]{3,6})\)?\s*$/) : null, t = q ? normSym(q[1]) : ''; return t && !FIAT_SYM.test(t) && /^[A-Z0-9]{3,6}$/.test(q[1]) ? t : ''; })();
     map.state = pick((j) => has(hs[j], CH.state), (j) => -j);
     Object.assign(map, o.map || {});
     const sats = map.qty >= 0 && /sat/.test(hs[map.qty]);
@@ -303,7 +309,7 @@
       if (!kind) kind = (q != null && q < 0) || (eur != null && eur > 0 && q != null && q < 0) ? 'Vente' : 'Achat';
       if (q == null && eur == null) { skipped++; return; }
       out.push({ src, date, kind, q: q == null ? null : Math.abs(q), eur: eur == null ? null : Math.round(Math.abs(eur) * 100) / 100, fee: Math.round(fee * 100) / 100,
-        asset: map.asset >= 0 ? String(r[map.asset] || '').trim() : '', raw: map.type >= 0 ? String(r[map.type] || '') : '' });
+        asset: (map.asset >= 0 && isSym(r[map.asset]) ? normSym(r[map.asset]) : '') || (map.pair >= 0 ? splitPair(r[map.pair])[0] : '') || headSym, raw: map.type >= 0 ? String(r[map.type] || '') : '' });
     });
     return { rows: out, skipped, delim, headerRow: h, header, map, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
   }
@@ -312,7 +318,7 @@
   function looksCrypto(text) {
     const delim = detectDelim(text), rows = parseCSV(text, delim), h = findHeader(rows);
     if (h >= 0) {
-      if (sentRecvMap(rows[h])) return true;
+      if (sentRecvMap(rows[h]) || krakenMap(rows[h])) return true;
       const hs = rows[h].map(strip);
       return hs.some((c) => /(\bbtc\b|\(btc\)|\bsats?\b|satoshi|crypto|quantit|quantity|\bcoin\b|\basset\b|\bfiat)/.test(c));
     }
@@ -324,6 +330,63 @@
       if (small / data.length > 0.6) return true;
     }
     return false;
+  }
+
+  // ---------- Symboles de crypto (v31.1) ----------
+  // Chaque opération garde SA crypto : jamais de repli silencieux sur le Bitcoin.
+  const FIAT_SYM = /^(EUR|USD|GBP|CHF|CAD|AUD|JPY)$/;
+  function normSym(v) {
+    let t = String(v == null ? '' : v).trim().toUpperCase().replace(/\.(S|F|M|B|P|HOLD)$/, '');
+    const K = { XBT: 'BTC', XXBT: 'BTC', XXRP: 'XRP', XETH: 'ETH', XLTC: 'LTC', XXLM: 'XLM', XXDG: 'DOGE', XDG: 'DOGE', XETC: 'ETC', XXMR: 'XMR', XZEC: 'ZEC', ETH2: 'ETH', ZEUR: 'EUR', ZUSD: 'USD', ZGBP: 'GBP', BITCOIN: 'BTC', ETHEREUM: 'ETH', RIPPLE: 'XRP' };
+    if (K[t]) t = K[t];
+    return /^[A-Z0-9]{2,10}$/.test(t) ? t : '';
+  }
+  // « XRP/EUR », « XXRPZEUR », « BTC-EUR » → [crypto, monnaie]
+  function splitPair(v) {
+    const t = String(v || '').trim().toUpperCase(), m = t.match(/^([A-Z0-9.]+)[/_\- ]([A-Z0-9.]+)$/) || t.match(/^(X[A-Z]{3})(ZEUR|ZUSD|ZGBP)$/) || t.match(/^([A-Z0-9]{2,}?)(USDT|USDC|EUR|USD|GBP|CHF)$/);
+    return m ? [normSym(m[1]), normSym(m[2])] : ['', ''];
+  }
+  // ---------- Exports Kraken : « trades » et « ledgers » (v31.1) ----------
+  function krakenMap(header) {
+    const hs = (header || []).map((x) => strip(x).trim()), at = (n) => hs.indexOf(n);
+    const base = { time: at('time'), type: at('type'), fee: at('fee'), id: at('txid'), ref: at('refid'), pair: at('pair'), cost: at('cost'), vol: at('vol'), asset: at('asset'), amount: at('amount') };
+    if (base.time < 0 || base.type < 0 || base.fee < 0) return null;
+    if (base.pair >= 0 && base.cost >= 0 && base.vol >= 0) return Object.assign(base, { kind: 'trades' });
+    if (base.ref >= 0 && base.asset >= 0 && base.amount >= 0) return Object.assign(base, { kind: 'ledgers' });
+    return null;
+  }
+  function readKraken(data, m) {
+    const out = []; let skipped = 0;
+    const cell = (r, j) => (j >= 0 ? String(r[j] == null ? '' : r[j]).trim() : ''), num = (r, j) => parseAmount(cell(r, j), '.') || 0;
+    if (m.kind === 'trades') {
+      data.forEach((r, src) => {
+        const date = parisDay(cell(r, m.time), 'UTC'), [asset, cur] = splitPair(cell(r, m.pair)), q = Math.abs(num(r, m.vol)), cost = Math.abs(num(r, m.cost)), fee = cents(Math.abs(num(r, m.fee))), type = cell(r, m.type).toLowerCase();
+        if (!date || !q || !asset) { skipped++; return; }
+        const sell = type === 'sell', ok = cur === 'EUR' && (sell || type === 'buy');
+        out.push({ src, date, kind: ok ? (sell ? 'Vente' : 'Achat') : 'Ignorer', q, eur: cur === 'EUR' ? cents(sell ? cost : cost + fee) : null, fee: ok ? fee : 0, asset, raw: ok ? (sell ? 'Vente Kraken' : 'Achat Kraken') : 'Échange contre ' + (cur || '?') + ' : à saisir à la main', id: cell(r, m.id) || undefined });
+      });
+      return { rows: out, skipped };
+    }
+    const G = new Map();
+    data.forEach((r, src) => {
+      const asset = normSym(cell(r, m.asset)), amt = num(r, m.amount), id = cell(r, m.ref), date = parisDay(cell(r, m.time), 'UTC');
+      if (!date || !asset || (!amt && !num(r, m.fee))) { skipped++; return; }
+      const k = id || 'l' + src; if (!G.has(k)) G.set(k, { src, id, date, type: cell(r, m.type).toLowerCase(), legs: [] });
+      G.get(k).legs.push({ asset, amt, fee: Math.abs(num(r, m.fee)) });
+    });
+    G.forEach((g) => {
+      const sum = (L) => L.reduce((a, x) => ({ asset: x.asset, amt: a.amt + x.amt, fee: a.fee + x.fee }), { amt: 0, fee: 0 });
+      const syms = [...new Set(g.legs.filter((l) => !FIAT_SYM.test(l.asset)).map((l) => l.asset))], cash = g.legs.filter((l) => l.asset === 'EUR'), E = sum(cash);
+      const row = (x) => out.push(Object.assign({ src: g.src, date: g.date, q: null, eur: null, fee: 0, asset: '', raw: g.type, id: g.id || undefined, kind: 'Ignorer' }, x));
+      if (syms.length === 1 && cash.length) {
+        const c = sum(g.legs.filter((l) => l.asset === syms[0]));
+        if (c.amt > 0 && E.amt < 0) { const eur = -E.amt + E.fee; return row({ kind: 'Achat', asset: syms[0], q: c.amt - c.fee, eur: cents(eur), fee: cents(E.fee + c.fee * (-E.amt / c.amt)), raw: 'Achat Kraken' }); }
+        if (c.amt < 0 && E.amt > 0) return row({ kind: 'Vente', asset: syms[0], q: -c.amt + c.fee, eur: cents(E.amt), fee: cents(E.fee), raw: 'Vente Kraken' });
+      }
+      syms.forEach((a) => { const c = sum(g.legs.filter((l) => l.asset === a)), gift = /(staking|earn|reward|dividend)/.test(g.type) && c.amt > 0 && syms.length === 1 && g.legs.length === 1; row({ asset: a, q: Math.abs(c.amt - c.fee), kind: gift ? 'Gratuit' : 'Ignorer', raw: gift ? 'Récompense Kraken' : g.type + (syms.length > 1 ? ' entre cryptos : à saisir à la main' : '') }); });
+      if (!syms.length) row({ eur: cents(Math.abs(E.amt)) });
+    });
+    return { rows: out, skipped };
   }
 
   // ---------- Export « reçu / envoyé » (Bitstack, v30) ----------
@@ -355,7 +418,7 @@
     const num = (r, j) => { const n = parseAmount(cell(r, j), '.'); return n == null ? null : Math.abs(n); };
     data.forEach((r, src) => {
       const date = parisDay(cell(r, m.date), cell(r, m.tz));
-      const inn = num(r, m.inn), outA = num(r, m.out), inC = cell(r, m.innCur), outC = cell(r, m.outCur);
+      const inn = num(r, m.inn), outA = num(r, m.out), inC = normSym(cell(r, m.innCur)), outC = normSym(cell(r, m.outCur));
       if (!date || (!inn && !outA)) { skipped++; return; }
       const inF = FIAT.test(strip(inC)), outF = FIAT.test(strip(outC)), desc = cell(r, m.desc), type = cell(r, m.type);
       let fee = num(r, m.fee) || 0; const pIn = num(r, m.priceIn), pOut = num(r, m.priceOut);
@@ -534,7 +597,7 @@
     return { arbitrages: out, bad };
   }
 
-  const api = { readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
+  const api = { normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
   root.CsvImp = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

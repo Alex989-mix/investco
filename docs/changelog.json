@@ -2,6 +2,22 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "31.1",
+      "date": "2026-12-17",
+      "title": "À chaque crypto sa ligne",
+      "highlights": [
+        { "type": "fixed", "text": "Import crypto : une crypto autre que le Bitcoin (XRP, Ethereum, Solana…) n'est plus ajoutée au Bitcoin. Chaque crypto du fichier a sa propre ligne, créée si besoin avec son cours en direct." },
+        { "type": "fixed", "text": "Réparation : importez de nouveau le même fichier. L'opération rangée au mauvais endroit est repérée, et « Corriger » la déplace vers la bonne crypto, après votre vérification." },
+        { "type": "new", "text": "Exports Kraken (trades et ledgers) reconnus, avec le choix de la plateforme pour une nouvelle crypto." },
+        { "type": "improved", "text": "Fiche d'une crypto : « Prix moyen » affiche votre prix d'achat moyen, hors frais et hors bonus, comme sur Bitstack. La somme investie et les seuils de revente restent frais compris." },
+        { "type": "improved", "text": "Cryptos à faible prix : cours et seuils de revente affichés avec 4 décimales, et enregistrés sans arrondi au centime." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "06 · Importer vos relevés : une ligne par crypto"
+      ]
+    },
+    {
       "version": "31.0",
       "date": "2026-12-17",
       "title": "Invest.co devient Patrimeo",

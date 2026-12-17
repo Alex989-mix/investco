@@ -31,7 +31,7 @@ const H = 'Type,Date,Fuseau horaire,Montant reçu,Monnaie ou jeton reçu,Montant
   const rv = await page.evaluate(() => ({ k: impOps.map((o) => o.kind).join(), t: document.querySelector('#op_review').textContent.replace(/[\u00a0\u202f]/g, ' ') }));
   log('Import : « Corriger » proposé avec l\'explication', rv.k === 'Achat,Corriger' && /Bonus enregistré comme un achat de 10,00 €/.test(rv.t), rv);
   await page.evaluate(() => { impDoOps(); }); const toast = await page.textContent('#toast');
-  log('Après import : investi 151,50 € (achats seuls), 0,0036 BTC, rien en double', await st() === '0.0036,151.5,180,28.5' && /1 bonus corrigé/.test(toast), [await st(), toast]);
+  log('Après import : investi 151,50 € (achats seuls), 0,0036 BTC, rien en double', await st() === '0.0036,151.5,180,28.5' && /1 ligne corrigée/.test(toast), [await st(), toast]);
   await load(); log('Réimport : tout est reconnu', await page.evaluate(() => impOps.every((o) => o.kind === 'Ignorer' && o.dupe)));
   await page.evaluate(() => { closeSheet(); productDetail('Bitcoin'); }); await page.waitForTimeout(400);
   const f = (await page.textContent('#sheet')).replace(/[\u00a0\u202f]/g, ' ');
