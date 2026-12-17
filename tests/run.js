@@ -36,6 +36,7 @@ for (const [name, args] of [
   ['Suppression par la croix (v30.3)', [path.join(__dirname, 'v30_3.test.js'), APP]],
   ['Patrimeo, croix à l\'import, frais d\'achat (v31)', [path.join(__dirname, 'v31.test.js'), APP]],
   ['Une ligne par crypto, exports Kraken (v31.1)', [path.join(__dirname, 'v31_1.test.js'), APP]],
+  ['Valeur au centime, avis d\'opéré PDF (v31.2)', [path.join(__dirname, 'v31_2.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {

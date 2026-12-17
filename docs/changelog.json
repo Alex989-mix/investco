@@ -2,6 +2,19 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "31.2",
+      "date": "2026-12-17",
+      "title": "Au centime près",
+      "highlights": [
+        { "type": "improved", "text": "Fiche d'une action, d'un ETF ou d'une crypto : la valeur et la plus-value s'affichent avec les centimes." },
+        { "type": "new", "text": "Avis d'opéré PDF : chargez le PDF envoyé par BoursoBank après un ordre (achat ou vente comptant). Titre, code ISIN, quantité, cours, frais et enveloppe sont lus ; plusieurs avis peuvent être dans le même fichier. Un ordre déjà présent, par exemple via l'historique CSV, est signalé." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "06 · Importer vos relevés : avis d'opéré PDF"
+      ]
+    },
+    {
       "version": "31.1",
       "date": "2026-12-17",
       "title": "À chaque crypto sa ligne",

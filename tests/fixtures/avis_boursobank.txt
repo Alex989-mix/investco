@@ -1,0 +1,26 @@
+BoursoBank · Compte PEA n° 00000000000
+AVIS D'OPERATION DE BOURSE
+ACHAT COMPTANT
+ACTION
+000000 Date et heure
+locale d'exécution Quantité Informations sur la valeur Informations sur l'exécution
+04/12/2026 63 AMUNDI PEA MONDE UCITS ETF EUR Référence : 010147793161
+Type d'ordre : à cours limite
+16:47:35
+Cours demandé : 6,2900 EUR
+Code ISIN : FR001400U5Q4 Cours exécuté : 6,284 EUR
+Lieu d'exécution : EURONEXT PARIS
+Montant brut Commission Frais ( ♦ ) Montant net au débit de votre compte
+395,89 EUR 0,00 EUR 395,89 EUR
+VENTE COMPTANT
+ACTION
+000000 Date et heure
+locale d'exécution Quantité Informations sur la valeur Informations sur l'exécution
+10/12/2026 10 TOTALENERGIES SE Référence : 010147799999
+Type d'ordre : à cours limite
+10:02:11
+Cours demandé : 6,2900 EUR
+Code ISIN : FR0000120271 Cours exécuté : 55,10 EUR
+Lieu d'exécution : EURONEXT PARIS
+Montant brut Commission Frais ( ♦ ) Montant net au débit de votre compte
+551,00 EUR 1,99 EUR 549,01 EUR

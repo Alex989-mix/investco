@@ -486,6 +486,39 @@
   }
   const stockType = (name) => (/(\betf\b|ucits|\bmsci\b|ishares|lyxor|amundi|\bspdr\b|xtrackers|vanguard|\bs&p\b|stoxx|\btracker\b|easy)/i.test(name || '') ? 'ETF' : 'Action');
 
+  // ---------- Avis d'opéré en PDF (BoursoBank et formats proches, v31.2) ----------
+  // Texte extrait par pdf.js, une ligne par hauteur sur la page : on lit chaque avis par ses libellés, jamais par position de colonne.
+  const AVIS_START = /^(achat|vente|souscription|rachat)( au)?( comptant)?( etr(anger)?)?$/;
+  function looksAvis(text) { const t = strip(text); return /(achat|vente)( au)? comptant/.test(t) && /code isin/.test(t) && /cours execute/.test(t); }
+  function readAvis(text) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean), blocks = [];
+    lines.forEach((l, i) => { if (AVIS_START.test(strip(l))) blocks.push({ start: i, kind: /vente|rachat/.test(strip(l)) ? 'Vente' : 'Achat', raw: l }); else if (blocks.length) (blocks[blocks.length - 1].L = blocks[blocks.length - 1].L || []).push(l); });
+    const num = (s) => parseAmount(s, ','), out = []; let skipped = 0;
+    blocks.forEach((b, src) => {
+      const L = b.L || [], T = L.join('\n'), S = strip(T);
+      const isinM = T.match(/\b([A-Z]{2}[A-Z0-9]{9}\d)\b/), pu = num((S.match(/cours execute\s*:?\s*([\d .,]+)/) || [])[1]);
+      const dl = L.find((l) => /\b\d{2}\/\d{2}\/\d{4}\b/.test(l)) || '', date = parseDate((dl.match(/\b\d{2}\/\d{2}\/\d{4}\b/) || [])[0], 'DMY');
+      // Montants : ligne qui suit « Montant brut … Montant net » ; le premier est le brut, le dernier le net (la case « Frais » peut être vide)
+      const hi = L.findIndex((l) => /montant brut/.test(strip(l))); let brut = null, net = null;
+      if (hi >= 0) { const v = L.slice(hi + 1, hi + 3).join(' ').match(/-?\d[\d  .]*,\d{2}(?=\s*(eur|€))/gi) || []; if (v.length >= 2) { brut = Math.abs(num(v[0])); net = Math.abs(num(v[v.length - 1])); } }
+      if (brut == null) { brut = num((S.match(/montant brut\s*:?\s*([\d .,]+)/) || [])[1]); net = num((S.match(/montant net[^:\d]*:?\s*([\d .,]+)/) || [])[1]); if (net == null) net = brut; }
+      if (!date || !pu || brut == null) { skipped++; return; }
+      // Quantité : le nombre qui suit la date, s'il est cohérent avec quantité × cours ≈ brut ; sinon le nombre du bloc qui l'est
+      const ok = (q) => q > 0 && Math.abs(q * pu - brut) <= Math.max(0.05, brut * 0.005);
+      const after = dl.split(/\b\d{2}\/\d{2}\/\d{4}\b/)[1] || '', qm = after.match(/^\s*([\d  ]*\d(?:,\d+)?)\s+(.*)$/);
+      let q = qm && ok(num(qm[1])) ? num(qm[1]) : null;
+      if (q == null) q = (T.match(/\d[\d  ]*(?:,\d+)?/g) || []).map(num).find(ok) || null;
+      if (q == null && ok(Math.round(brut / pu))) q = Math.round(brut / pu);
+      if (q == null) { skipped++; return; }
+      let name = qm ? qm[2].replace(/\s*r[ée]f[ée]rence\s*:.*$/i, '').trim() : '';
+      if (!name) { const il = L.findIndex((l) => /code isin/i.test(l)); name = il > 0 ? L[il - 1].replace(/\s*(type d'ordre|r[ée]f[ée]rence).*$/i, '').trim() : ''; }
+      const fee = cents(Math.abs((net == null ? brut : net) - brut));
+      out.push({ src, date, kind: b.kind, name, isin: isinM && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isinM[1]) ? isinM[1] : '', q, pu, m: cents(brut), fee, raw: b.raw.toUpperCase(), check: false });
+    });
+    const env = /\bpea\b/i.test(text) ? 'PEA' : /(compte.?titres|\bcto\b)/i.test(strip(text)) ? 'CTO' : null;
+    return { rows: out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.src - b.src)), skipped, env, headerRow: -1, header: [], columns: [], map: {}, fmt: 'avis' };
+  }
+
   // ---------- Opérations déjà présentes ----------
   // ops et movements : { d, p, t, q, m, pu, f, xid }. Renvoie, pour chaque opération, l'indice du mouvement déjà enregistré (ou -1).
   // Un mouvement ne sert qu'une fois : deux achats identiques le même jour restent deux achats.
@@ -597,7 +630,7 @@
     return { arbitrages: out, bad };
   }
 
-  const api = { normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
+  const api = { looksAvis, readAvis, normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
   root.CsvImp = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);
