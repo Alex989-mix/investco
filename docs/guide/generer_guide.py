@@ -247,7 +247,7 @@ cont('08', 'Crowdfunding', 'bricks_detail.png',
 # 16 · 09 accueil
 opener('09', 'Socle · Analyse · Achat-revente', 'Accueil, analyse<br>et sécurité', 'Votre patrimoine net, sa variation du jour et depuis le 1<sup>er</sup> janvier, en un coup d\'œil.', 'tableau.png',
   '<div style="height:26mm"></div>' + figs([('Disponible', 'Livrets et comptes, exprimés en mois de dépenses.'), ('Revenus passifs', 'Intérêts, crowdfunding et dividendes, par mois.'), ('Épargné', 'Ce mois-ci, face à votre moyenne.')])
-  + '<div class="cols"><div><h3 class="first">Où est votre argent</h3><p>Vos actifs par classe, avec une barre de couleur ; touchez une ligne pour l\'ouvrir. <b>À surveiller</b> garde les trois alertes utiles, puis vos <b>objectifs</b>.</p></div>'
+  + '<div class="cols"><div><h3 class="first">Où est votre argent</h3><p>Vos actifs par classe, avec une barre de couleur ; touchez une ligne pour l\'ouvrir. <b>À surveiller</b> garde les trois alertes utiles (une alerte de plafond touchée disparaît), puis vos <b>objectifs</b>.</p></div>'
   + '<div><h3 class="first">L\'écran Analyse</h3><p>Gains de l\'année, évolution, répartition brute ou nette de crédits, performance, cash-flow et <b>récap fiscal</b>. L\'<b>Achat-revente</b> suit le même modèle.</p></div></div>', h=0)
 # 17 · 09 suite chiffres
 cont('09', 'Accueil, analyse et sécurité', 'cashflow.png',
@@ -258,7 +258,7 @@ cont('09', 'Accueil, analyse et sécurité', 'cashflow.png',
 cont('09', 'Accueil, analyse et sécurité', 'verrou.png',
   '<h3>Verrouiller l\'appli</h3>' + st([('Activer', '<span class="path">Réglages › Verrouillage</span> › Activer le verrouillage par code.'), ('Choisir un code', 'De 4 à 6 chiffres, à confirmer.'), ('Empreinte ou visage', 'Si votre appareil le permet.')])
   + '<p style="margin-top:2mm">Le code est demandé à l\'ouverture, puis plus jusqu\'à la fermeture de l\'appli. Après cinq erreurs, la saisie est bloquée 30 secondes.</p>'
-  + '<h3 style="clear:both">Sauvegarder vos données</h3>' + figs([('Export', 'Réglages › Exporter mes données : un fichier à garder.'), ('Google Drive', 'Synchronisation dans un dossier privé de votre Drive.'), ('Automatique', 'Une copie avant chaque mise à jour, restaurable.')])
+  + '<h3 style="clear:both">Sauvegarder vos données</h3>' + figs([('Export', 'Réglages › Exporter mes données : un fichier à garder.'), ('Google Drive', 'Synchronisation dans un dossier privé de votre Drive.'), ('Automatique', 'Une copie avant chaque mise à jour ; la plus récente est restaurable dans les Réglages.')])
   + tip('Changer d\'appareil', 'Exportez sur l\'ancien, importez sur le nouveau, ou activez Google Drive sur les deux.')
   + '<p class="small">Le verrouillage protège l\'écran, il ne chiffre pas les données : protégez aussi votre téléphone par un code.</p>', h=120)
 # 19 · 10 FAQ

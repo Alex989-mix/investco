@@ -70,7 +70,7 @@ async function shots(browser) {
     save(); renderAll(); nav('dash');
   });
   await page.waitForTimeout(1200); await shot('tableau', null, top);
-  await page.evaluate(() => { openSettings(); const l = [...document.querySelectorAll('#sheet .sh-h, #sheet label')].find((x) => x.textContent.includes('Ma situation fiscale')); l && l.scrollIntoView({ block: 'start' }); });
+  await page.evaluate(() => { openSettings(); document.querySelector('#sheet').scrollTop = 0; document.querySelector('#ov').scrollTop = 0; });
   await shot('reglages', '#sheet');
   await page.evaluate(() => { closeSheet(); DB.settings.modules = Mods.setOn(Mods.defaults(), 'resale', false); openModules(); document.querySelector('#sheet').scrollTop = 0; document.querySelector('#ov').scrollTop = 0; }); await shot('modules', '#sheet');
   await page.evaluate(() => { closeSheet(); DB.settings.modules = Mods.defaults(); renderAll(); });

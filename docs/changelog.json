@@ -2,6 +2,21 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "29.1",
+      "date": "2026-12-17",
+      "title": "Un écran plus calme",
+      "highlights": [
+        { "type": "improved", "text": "À surveiller : une alerte de plafond (compte d'épargne ou PEA) disparaît dès que vous l'avez touchée. Elle revient seulement si le compte repasse sous le plafond puis l'atteint de nouveau." },
+        { "type": "improved", "text": "Réglages : « Ma situation fiscale » et « Synchronisation Google Drive » deviennent deux lignes, avec un résumé (tranche, régime, foyer ; date de la dernière synchronisation). Touchez-en une pour retrouver tous ses réglages dans une fenêtre dédiée." },
+        { "type": "improved", "text": "Réglages : seule la dernière sauvegarde de sécurité est affichée, avec son bouton Restaurer. Les copies précédentes restent conservées sur l'appareil." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "09 · Accueil : alertes de plafond masquées une fois vues",
+        "09 · Sécurité : dernière sauvegarde restaurable dans les Réglages"
+      ]
+    },
+    {
       "version": "29.0",
       "date": "2026-12-17",
       "title": "Votre épargne retraite, et des cours à portée de pouce",

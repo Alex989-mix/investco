@@ -775,8 +775,11 @@ function saveGoal(i){const name=$('#g_name').value.trim()||'Objectif',target=num
 function ceilingInfo(s){const c=ceilFor(s);if(!(c>0)||s.type==='Compte courant'||s.type==='Assurance-vie')return null;return Fin.ceilingStatus(savingCalc(s).versed,c);}
 function peaInfo(){const P=peaCalc();if(!P.versed)return null;return Object.assign({versed:P.versed,ceil:P.ceil},Fin.ceilingStatus(P.versed,P.ceil));}
 function alertsList(){const A=[],t=ymd(today()),ymk=ymKey(today()),cats=catBreakdown(ymk),cb=DB.settings.catBudgets||{};
-  DB.savings.forEach(s=>{const c=ceilingInfo(s);if(c&&c.level)A.push({lvl:c.level==='full'?'neg':'warn',txt:c.level==='full'?`${s.name} : plafond de versements atteint (${eur0(ceilFor(s))}). Les intérêts continuent de s'ajouter.`:`${s.name} : plafond bientôt atteint, encore ${eur0(c.room)} de versements possibles.`,go:"nav('placements');setPlace('epargne')"});});
-  const pea=peaInfo();if(pea&&pea.level)A.push({lvl:pea.level==='full'?'neg':'warn',txt:`PEA : environ ${eur0(pea.versed)} versés sur ${eur0(pea.ceil)} autorisés.`,go:"nav('placements');setPlace('bourse')"});
+  // v29.1 : une alerte de plafond touchée disparaît (settings.alertSeen) ; elle revient si le compte repasse sous le seuil puis l'atteint de nouveau
+  const seen=DB.settings.alertSeen=DB.settings.alertSeen||{},ceilKey=(n,l)=>'ceil:'+encodeURIComponent(n)+':'+l,
+    unseen=(n,lvl)=>{['near','full'].forEach(l=>{if(l!==lvl)delete seen[ceilKey(n,l)];});return !(lvl&&seen[ceilKey(n,lvl)]);};
+  DB.savings.forEach(s=>{const c=ceilingInfo(s),lv=c&&c.level||null,show=unseen(s.name,lv);if(lv&&show)A.push({key:ceilKey(s.name,lv),lvl:lv==='full'?'neg':'warn',txt:c.level==='full'?`${s.name} : plafond de versements atteint (${eur0(ceilFor(s))}). Les intérêts continuent de s'ajouter.`:`${s.name} : plafond bientôt atteint, encore ${eur0(c.room)} de versements possibles.`,go:"nav('placements');setPlace('epargne')"});});
+  const pea=peaInfo(),plv=pea&&pea.level||null;if(unseen('PEA',plv)&&plv)A.push({key:ceilKey('PEA',plv),lvl:pea.level==='full'?'neg':'warn',txt:`PEA : environ ${eur0(pea.versed)} versés sur ${eur0(pea.ceil)} autorisés.`,go:"nav('placements');setPlace('bourse')"});
   Object.keys(cb).forEach(k=>{if(cb[k]>0&&(cats[k]||0)>cb[k])A.push({lvl:'neg',txt:`Budget ${k} dépassé : ${eur0(cats[k])} sur ${eur0(cb[k])}.`,go:"nav('budget')"});});
   {let n=0;DB.crowd.forEach((c,i)=>{if(!crowdActive(c))return;const k=crowdCalc(c);
      if(k.mature)A.push({lvl:'warn',txt:`Capital à récupérer : « ${c.name} » (${eur0(k.capital)}).`,go:`crowdDetail(${i})`,btn:'Voir'});
@@ -786,8 +789,11 @@ function alertsList(){const A=[],t=ymd(today()),ymk=ymKey(today()),cats=catBreak
   (DB.goals||[]).forEach(g=>{const P=Fin.goalProgress(g,goalCurrent(g),t);if(P.late)A.push({lvl:'neg',txt:`Objectif « ${g.name} » : échéance dépassée, il manque ${eur0(P.left)}.`,go:"nav('dash')"});});
   Fin.resaleYear(DB.resale,today().getFullYear(),{dac7Count:param('revente.dac7.ventes'),dac7Amount:param('revente.dac7.montant')}).dac7.forEach(d=>{if(d.reported||d.near)A.push({lvl:'warn',txt:`${d.plat} : ${d.count} ventes / ${eur0(d.amount)} cette année (seuil de déclaration DAC7 : ${param('revente.dac7.ventes')} ventes ou ${eur0(param('revente.dac7.montant'))}).`,go:"nav('revente')"});});
   return A;}
+// Alerte touchée : marquée vue (elle ne revient que si la situation change), puis on ouvre l'écran concerné
+function alertSeen(k){DB.settings.alertSeen=DB.settings.alertSeen||{};DB.settings.alertSeen[k]=ymd(today());save();}
+const alertGo=(a,go)=>(a.key?`alertSeen('${a.key}');`:'')+(go||a.go)+(a.key?';renderAll()':'');
 function alertsHtml(){const A=alertsList();if(!A.length)return '';
-  return `<div class="card pad" style="margin-top:12px"><div style="font-weight:650;margin-bottom:6px">À surveiller (${A.length})</div>${A.map(a=>`<div onclick="${a.go}" style="cursor:pointer;font-size:13px;padding:6px 0;border-top:1px solid var(--line);color:${a.lvl==='neg'?'var(--neg)':'var(--warn)'}">${esc(a.txt)}</div>`).join('')}</div>`;}
+  return `<div class="card pad" style="margin-top:12px"><div style="font-weight:650;margin-bottom:6px">À surveiller (${A.length})</div>${A.map(a=>`<div onclick="${alertGo(a)}" style="cursor:pointer;font-size:13px;padding:6px 0;border-top:1px solid var(--line);color:${a.lvl==='neg'?'var(--neg)':'var(--warn)'}">${esc(a.txt)}</div>`).join('')}</div>`;}
 
 // ---- Plus-values crypto (article 150 VH bis) : calcul sur l'ensemble du portefeuille crypto, cession par cession
 // Valeur globale du portefeuille à chaque vente : saisie sur la vente, sinon estimée (quantités détenues × prix de la
@@ -1081,8 +1087,8 @@ function renderDash(){
    ${backupHtml()}`;
   if(!dashAnimated){countUp($('#heroval'),c.net);dashAnimated=true;}
 }
-function alertRow(a){return `<div class="al"><span style="color:${a.lvl==='neg'?'var(--neg)':'var(--ink)'}">${esc(a.txt)}</span><button class="chip ${a.lvl==='neg'?'neg':'warn'}" onclick="${a.act||a.go}">${a.btn||'Voir'}</button></div>`;}
-function allAlerts(){const A=alertsList();openSheet(`<div class="spread"><h2>À surveiller (${A.length})</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>${A.map(a=>alertRow(Object.assign({},a,{act:'closeSheet();'+(a.act||a.go)}))).join('')}`);}
+function alertRow(a){return `<div class="al"><span style="color:${a.lvl==='neg'?'var(--neg)':'var(--ink)'}">${esc(a.txt)}</span><button class="chip ${a.lvl==='neg'?'neg':'warn'}" onclick="${alertGo(a,a.act||a.go)}">${a.btn||'Voir'}</button></div>`;}
+function allAlerts(){const A=alertsList();openSheet(`<div class="spread"><h2>À surveiller (${A.length})</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>${A.map(a=>alertRow(Object.assign({},a,{act:'closeSheet();'+(a.act||a.go)}))).join('')||'<div class="emptybox">Plus rien à surveiller.</div>'}`);}
 // ---- Analyse : évolution, répartition (brute / nette), performance, cash-flow, fiscalité
 let repNet=false;
 function renderAnalyse(){const c=consolidate(),R=c.ref,rep=repartitionView();
@@ -2717,30 +2723,11 @@ function delResale(i){DB.resale.splice(i,1);save();closeSheet();renderAll();toas
 function openSettings(){const s=DB.settings,y=today().getFullYear();
   const MA=Mods.MODULES.filter(m=>m.toggle!==false),na=MA.filter(m=>modOn(m.id)).length;
   openSheet(`<div class="spread"><h2>Réglages</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
-   <div class="lgrp" style="margin:10px 0 14px"><div class="fiche" onclick="openModules()"><div class="row" style="gap:12px"><span class="ricon">${svgI('grid')}</span><div><div class="t-name">Modules</div><div class="t-sub">${na} actif${na>1?'s':''} sur ${MA.length} · choisissez ce que l'appli affiche</div></div></div></div></div>
+   <div class="lgrp" style="margin:10px 0 14px"><div class="fiche" onclick="openModules()"><div class="row" style="gap:12px"><span class="ricon">${svgI('grid')}</span><div><div class="t-name">Modules</div><div class="t-sub">${na} actif${na>1?'s':''} sur ${MA.length} · choisissez ce que l'appli affiche</div></div></div></div>
+     <div class="fiche" onclick="openTaxSettings()"><div class="row" style="gap:12px"><span class="ricon">${svgI('receipt')}</span><div><div class="t-name sh-h">Ma situation fiscale</div><div class="t-sub">${taxSummary()}</div></div></div></div>
+     <div class="fiche" onclick="openDrive()"><div class="row" style="gap:12px"><span class="ricon">${svgI('cloud')}</span><div><div class="t-name sh-h">Synchronisation Google Drive</div><div class="t-sub">${driveSummary()}</div></div></div></div></div>
    <div class="field"><label>Thème</label><select id="set_theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Sombre</option><option value="light" ${s.theme==='light'?'selected':''}>Clair</option></select></div>
    <div class="field"><button class="btn" style="width:100%;justify-content:center" onclick="enableNotif()">${s.notif?svgI('bell')+' Rappels activés':svgI('bellOff')+' Activer les rappels'}</button><div class="hint">Ce qui déclenche une alerte ${hq('notif')}</div></div>
-   <div class="field"><button class="btn" style="width:100%;justify-content:center" onclick="closeSheet();openGuide()">${svgI('book')} Guide : synchronisation Google Drive</button></div>
-
-   <div class="field" style="border-top:1px solid var(--line);padding-top:14px"><div class="sh-h">${svgI('cloud')} Synchronisation Google Drive</div>
-     <input id="set_gid" value="${s.gdriveClientId||''}" placeholder="ID client …apps.googleusercontent.com">
-     <div class="hint" id="syncstat"></div>
-     <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary sm" style="flex:1" onclick="saveSettings(true)">Synchroniser maintenant</button><button class="btn sm" onclick="disconnectDrive()">Déconnecter</button></div>
-     <label class="row" style="gap:8px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="set_auto" ${s.autoSync?'checked':''} style="width:auto">Sauvegarde auto après chaque modif</label>
-     <div class="hint">Dossier privé de votre Drive. <a onclick="closeSheet();openGuide()" style="color:var(--orange);cursor:pointer">Comment obtenir l'ID client ?</a></div>
-   </div>
-
-   <div class="field" style="border-top:1px solid var(--line);padding-top:14px"><div class="sh-h" style="margin-bottom:8px">${svgI('receipt')} Ma situation fiscale</div>
-     <div class="two"><div class="field"><label>Tranche marginale d'imposition (TMI)</label><select id="set_tmi">${[0,0.11,0.30,0.41,0.45].map(t=>`<option value="${t}" ${Math.abs((+s.tmi||0)-t)<1e-9?'selected':''}>${Math.round(t*100)} %</option>`).join('')}</select></div>
-       <div class="field"><label>Objectif net de revente (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="set_obj" value="${fin(s.objNet*100)}"></div></div>
-     <div class="field"><label>Foyer fiscal (assurance-vie) ${hq('foyer')}</label><select id="set_foyer"><option value="seul" ${s.foyer!=='couple'?'selected':''}>Personne seule : abattement ${eur0(Fin.lifeAbattement('seul',ymd(today()),DB.params))}</option><option value="couple" ${s.foyer==='couple'?'selected':''}>Couple marié ou pacsé : abattement ${eur0(Fin.lifeAbattement('couple',ymd(today()),DB.params))}</option></select></div>
-     <div class="field"><label>Plus-values crypto / CTO</label><select id="set_crypto"><option value="pfu" ${s.cryptoRegime!=='bareme'?'selected':''}>PFU (flat tax)</option><option value="bareme" ${s.cryptoRegime==='bareme'?'selected':''}>Barème (TMI + prélèvements sociaux)</option></select></div>
-     <div class="field"><label>Intérêts Bricks / crowdfunding</label><select id="set_crowdtax"><option value="pfu" ${(s.crowdTax||'pfu')==='pfu'?'selected':''}>PFU (flat tax)</option><option value="bareme" ${s.crowdTax==='bareme'?'selected':''}>Barème (TMI + prélèvements sociaux)</option></select></div>
-     <div class="field"><label>Achat-revente ${hq('resaleRegime')}</label><select id="set_resale"><option value="occasionnel" ${s.resaleRegime!=='microbic'?'selected':''}>Ventes occasionnelles d'objets personnels (non imposables)</option><option value="microbic" ${s.resaleRegime==='microbic'?'selected':''}>Activité d'achat-revente (micro-BIC)</option></select>
-       </div>
-     <div class="hint">Avec ces choix : PFU ${fin(r2(taxPFU()*100))} % · barème ${fin(r2(taxBareme()*100))} % · prélèvements sociaux ${fin(r2(taxPS()*100))} % (${fin(r2(taxPSr()*100))} % pour l'assurance-vie et l'épargne logement).</div>
-     <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" onclick="closeSheet();openParams()">${svgI('sliders')} Paramètres réglementaires</button><button class="btn sm" style="flex:1" onclick="closeSheet();openRules()">${svgI('tag')} Règles de catégories</button></div>
-   </div>
    <details class="field" style="border-top:1px solid var(--line);padding-top:12px"><summary style="cursor:pointer;color:var(--ink2);font-size:13px">Avancé : sources des cours et indices</summary>
      <div class="field"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:13.5px"><input type="checkbox" id="set_live" ${s.liveCrypto!==false?'checked':''}> Cours crypto en direct (Kraken) ${hq('live')}</label>
        </div>
@@ -2756,8 +2743,8 @@ function openSettings(){const s=DB.settings,y=today().getFullYear();
    <div class="hint">Données stockées sur cet appareil${s.gdriveClientId?' + Google Drive':''}. Exportez pour une sauvegarde manuelle.</div>
    <div class="field" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px"><label>Version ${esc(APP_V)}${self.APP_RELEASE?' · '+pd(self.APP_RELEASE.date).toLocaleDateString('fr-FR'):''}</label>
      <div class="row" style="gap:8px"><button class="btn sm" style="flex:1" onclick="checkUpdate(true)">Vérifier les mises à jour</button><button class="btn sm" onclick="closeSheet();whatsNew(true)">Nouveautés</button></div></div>
-   <div class="field"><label>Sauvegardes de sécurité (automatiques)</label>
-     ${listBackups().map((b,i)=>`<div class="spread" style="font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${new Date(b.at).toLocaleString('fr-FR')} · v${esc(b.version)}<br><span class="muted">${esc(b.reason)}</span></span><button class="btn sm" onclick="restoreBackup(${i})">Restaurer</button></div>`).join('')||'<div class="hint">Aucune pour l\'instant : une copie est faite avant chaque mise à jour.</div>'}</div>`);refreshSyncUI();}
+   <div class="field"><label>Dernière sauvegarde de sécurité (automatique)</label>
+ ${listBackups().slice(0,1).map((b,i)=>`<div class="spread" style="font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${new Date(b.at).toLocaleString('fr-FR')} · v${esc(b.version)}<br><span class="muted">${esc(b.reason)}</span></span><button class="btn sm" onclick="restoreBackup(${i})">Restaurer</button></div>`).join('')||'<div class="hint">Aucune pour l\'instant : une copie est faite avant chaque mise à jour.</div>'}</div>`);refreshSyncUI();}
 // ---- Paramètres réglementaires : consultation de l'historique, ajout d'une valeur datée (jamais d'écrasement)
 const pFmt=(p)=>p.unit==='%'?fin(r2(p.value*10000)/100)+' %':p.unit==='€'?eur(p.value):fin(p.value);
 function openParams(){const keys=Fin.paramKeys(),t=ymd(today());
@@ -2775,12 +2762,44 @@ function addParam(i){const k=Fin.paramKeys()[i],from=val('pf_'+i),v=num('pv_'+i)
 function delParam(k,from){DB.params=(DB.params||[]).filter(p=>!(p.key===k&&p.from===from));save();renderAll();openParams();toast('Valeur retirée');}
 function archiveYear(){const y=today().getFullYear();DB.settings.snapshots[y]=Math.round(consolidate().net);save();renderAll();toast('Référence '+y+' figée');}
 function dismissYear(y){DB.settings.dismissY=DB.settings.dismissY||{};DB.settings.dismissY[y]=true;save();renderAll();}
+// v29.1 : « Ma situation fiscale » et « Synchronisation Google Drive » ouvrent chacune leur fenêtre depuis les Réglages
+function taxSummary(){const s=DB.settings;return `TMI ${Math.round((+s.tmi||0)*100)} % · plus-values ${s.cryptoRegime==='bareme'?'au barème':'au PFU'} · ${s.foyer==='couple'?'couple':'personne seule'}`;}
+function driveSummary(){const s=DB.settings;if(!s.gdriveClientId)return 'Non configurée · sauvegarde dans votre Drive';
+  return (s.lastSync?'Dernière synchro le '+new Date(s.lastSync).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Configurée, jamais synchronisée')+(s.autoSync?' · automatique':'');}
+function openTaxSettings(){const s=DB.settings;
+  openSheet(sheetTop('Ma situation fiscale','Pour des montants nets d\'impôt fiables','openSettings()')+`<div style="margin-top:12px">
+     <div class="two"><div class="field"><label>Tranche marginale d'imposition (TMI)</label><select id="set_tmi">${[0,0.11,0.30,0.41,0.45].map(t=>`<option value="${t}" ${Math.abs((+s.tmi||0)-t)<1e-9?'selected':''}>${Math.round(t*100)} %</option>`).join('')}</select></div>
+       <div class="field"><label>Objectif net de revente (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="set_obj" value="${fin(s.objNet*100)}"></div></div>
+     <div class="field"><label>Foyer fiscal (assurance-vie) ${hq('foyer')}</label><select id="set_foyer"><option value="seul" ${s.foyer!=='couple'?'selected':''}>Personne seule : abattement ${eur0(Fin.lifeAbattement('seul',ymd(today()),DB.params))}</option><option value="couple" ${s.foyer==='couple'?'selected':''}>Couple marié ou pacsé : abattement ${eur0(Fin.lifeAbattement('couple',ymd(today()),DB.params))}</option></select></div>
+     <div class="field"><label>Plus-values crypto / CTO</label><select id="set_crypto"><option value="pfu" ${s.cryptoRegime!=='bareme'?'selected':''}>PFU (flat tax)</option><option value="bareme" ${s.cryptoRegime==='bareme'?'selected':''}>Barème (TMI + prélèvements sociaux)</option></select></div>
+     <div class="field"><label>Intérêts Bricks / crowdfunding</label><select id="set_crowdtax"><option value="pfu" ${(s.crowdTax||'pfu')==='pfu'?'selected':''}>PFU (flat tax)</option><option value="bareme" ${s.crowdTax==='bareme'?'selected':''}>Barème (TMI + prélèvements sociaux)</option></select></div>
+     <div class="field"><label>Achat-revente ${hq('resaleRegime')}</label><select id="set_resale"><option value="occasionnel" ${s.resaleRegime!=='microbic'?'selected':''}>Ventes occasionnelles d'objets personnels (non imposables)</option><option value="microbic" ${s.resaleRegime==='microbic'?'selected':''}>Activité d'achat-revente (micro-BIC)</option></select>
+       </div>
+     <div class="hint">Avec ces choix : PFU ${fin(r2(taxPFU()*100))} % · barème ${fin(r2(taxBareme()*100))} % · prélèvements sociaux ${fin(r2(taxPS()*100))} % (${fin(r2(taxPSr()*100))} % pour l'assurance-vie et l'épargne logement).</div>
+     <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" onclick="closeSheet();openParams()">${svgI('sliders')} Paramètres réglementaires</button><button class="btn sm" style="flex:1" onclick="closeSheet();openRules()">${svgI('tag')} Règles de catégories</button></div>
+   </div>
+   <button class="btn primary" style="width:100%;margin-top:16px" onclick="saveTaxSettings()">Enregistrer</button>`);}
+function saveTaxSettings(){const s=DB.settings,vObj=num('set_obj');if(vObj!=null&&(vObj<0||vObj>1000)){toast('Objectif invalide',true);return;}
+  s.tmi=+$('#set_tmi').value;s.cryptoRegime=$('#set_crypto').value;s.crowdTax=$('#set_crowdtax').value;s.resaleRegime=$('#set_resale').value;if($('#set_foyer'))s.foyer=$('#set_foyer').value;
+  if(vObj!=null)s.objNet=vObj/100;save();renderAll();openSettings();toast('Situation fiscale enregistrée');}
+function openDrive(){const s=DB.settings;
+  openSheet(sheetTop('Synchronisation Google Drive','Une copie de vos données dans un dossier privé de votre Drive','openSettings()')+`<div style="margin-top:12px">
+     <input id="set_gid" value="${s.gdriveClientId||''}" placeholder="ID client …apps.googleusercontent.com">
+     <div class="hint" id="syncstat"></div>
+     <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary sm" style="flex:1" onclick="saveDrive(true)">Synchroniser maintenant</button><button class="btn sm" onclick="disconnectDrive()">Déconnecter</button></div>
+     <label class="row" style="gap:8px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="set_auto" ${s.autoSync?'checked':''} style="width:auto">Sauvegarde auto après chaque modif</label>
+     <div class="hint">Dossier privé de votre Drive. <a onclick="closeSheet();openGuide()" style="color:var(--orange);cursor:pointer">Comment obtenir l'ID client ?</a></div>
+   </div>
+   <button class="btn wide" style="margin-top:12px" onclick="closeSheet();openGuide()">${svgI('book')} Guide : synchronisation Google Drive</button>
+   <button class="btn primary" style="width:100%;margin-top:10px" onclick="saveDrive()">Enregistrer</button>`);refreshSyncUI();}
+function saveDrive(doSync){const s=DB.settings;s.gdriveClientId=($('#set_gid').value||'').trim();s.autoSync=$('#set_auto').checked;save();
+  if(doSync===true){closeSheet();renderAll();syncNow(true);return;}renderAll();openSettings();toast('Synchronisation enregistrée');}
 function saveSettings(doSync){const y=today().getFullYear(),s=DB.settings;
   // On lit et valide tous les nombres AVANT de modifier quoi que ce soit
-  const snap=num('set_snap'),vObj=num('set_obj');
+  const snap=num('set_snap'),vObj=$('#set_obj')?num('set_obj'):null;
   s.refManual=s.refManual||{};if(snap==null)delete s.refManual[y];else s.refManual[y]=snap;
-  s.theme=$('#set_theme').value;s.stockKey=$('#set_key').value.trim();s.objNet=(vObj||0)/100;
-  s.tmi=+$('#set_tmi').value;s.cryptoRegime=$('#set_crypto').value;s.crowdTax=$('#set_crowdtax').value;s.resaleRegime=$('#set_resale').value;if($('#set_foyer'))s.foyer=$('#set_foyer').value;
+  s.theme=$('#set_theme').value;s.stockKey=$('#set_key').value.trim();if($('#set_obj'))s.objNet=(vObj||0)/100;
+  if($('#set_tmi')){s.tmi=+$('#set_tmi').value;s.cryptoRegime=$('#set_crypto').value;s.crowdTax=$('#set_crowdtax').value;s.resaleRegime=$('#set_resale').value;}if($('#set_foyer'))s.foyer=$('#set_foyer').value;
   s.gdriveClientId=($('#set_gid')?$('#set_gid').value.trim():s.gdriveClientId)||'';
   if($('#set_auto'))s.autoSync=$('#set_auto').checked;if($('#set_live'))s.liveCrypto=$('#set_live').checked;
   if($('#set_bmsci'))s.benchSym={MSCI:$('#set_bmsci').value.trim()||'URTH',CAC:($('#set_bcac').value.trim()||'CAC')};

@@ -30,6 +30,7 @@ const N = (s) => String(s || '').replace(/[  ]/g, ' ');
 
   // ===== 2. Fiscalité personnelle et paramètres réglementaires =====
   await page.evaluate(() => openSettings()); await page.waitForTimeout(150);
+  await page.locator('#sheet .fiche', { hasText: 'Ma situation fiscale' }).click(); await page.waitForTimeout(150); // v29.1 : une ligne, puis sa fenêtre
   await page.selectOption('#set_tmi', '0.11'); await page.selectOption('#set_resale', 'microbic');
   await btn('Enregistrer');
   const tx = await page.evaluate(() => ({ tmi: DB.settings.tmi, bareme: taxBareme(), pfu: taxPFU(), regime: DB.settings.resaleRegime }));

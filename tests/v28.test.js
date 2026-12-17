@@ -107,7 +107,7 @@ const near = (a, b) => Math.abs(a - b) < 0.005;
     const seul = fiscalData(); DB.settings.foyer = 'couple'; const couple = fiscalData(); DB.settings.foyer = 'seul';
     DB.movements = DB.movements.filter((m) => m.n !== 'test'); s.open = open; save(); return { seul: seul.avAbat, couple: couple.avAbat }; });
   log('… abattement plafonné à 4 600 € (seul) ou 9 200 € (couple) quand la part de gains le dépasse', near(ab.seul, 4600) && near(ab.couple, 9200), ab);
-  await page.evaluate(() => { openSettings && openSettings(); });
+  await page.evaluate(() => { openTaxSettings(); }); // v29.1
   const set = await page.evaluate(() => { const el = document.querySelector('#set_foyer'); return el ? [...el.options].map((o) => o.textContent) : null; });
   log('Réglages ▸ Ma situation fiscale : choix du foyer (4 600 € seul / 9 200 € couple)', set && /4\s?600/.test(set[0].replace(/ | /g, ' ')) && /9\s?200/.test(set[1].replace(/ | /g, ' ')), set);
   await page.evaluate(() => closeSheet());
