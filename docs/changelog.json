@@ -2,6 +2,19 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "30.3",
+      "date": "2026-12-17",
+      "title": "Supprimer d'un geste",
+      "highlights": [
+        { "type": "new", "text": "Opérations : une croix à droite de chaque ligne la supprime aussitôt (bourse, crypto, épargne, assurance-vie, PER). La liste reste à sa place." },
+        { "type": "new", "text": "Erreur de doigt ? Le bouton « Annuler » s'affiche pendant 7 secondes et rétablit toutes les opérations supprimées à la suite." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "05 · Bourse et crypto : suppression d'une opération par la croix"
+      ]
+    },
+    {
       "version": "30.2",
       "date": "2026-12-17",
       "title": "Vos bonus à leur juste place",

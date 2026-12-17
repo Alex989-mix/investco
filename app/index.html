@@ -110,6 +110,10 @@ input:focus,select:focus{outline:none;border-color:var(--orange);box-shadow:0 0 
 .empty{text-align:center;padding:34px 20px;color:var(--ink3);font-size:13.5px}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:80;background:var(--orange);color:#fff;
   font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+.toast{pointer-events:none}.toast.on.act{pointer-events:auto;display:flex;align-items:center;gap:14px}
+.toast button{background:none;border:0;border-left:1px solid rgba(255,255,255,.45);color:#fff;font:inherit;font-weight:700;padding:8px 4px 8px 14px;min-height:40px;cursor:pointer;text-decoration:underline}
+.rw .rx{flex:none;width:44px;height:44px;margin:-6px -12px -6px -6px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:12px;color:var(--ink3);cursor:pointer}
+.rw .rx svg{width:17px;height:17px}.rw .rx:active{color:var(--neg);background:var(--card2)}
 .toast.on{opacity:1}.toast.err{background:var(--neg)}
 .note{font-size:12px;color:var(--ink3);line-height:1.6;margin-top:8px}
 .view{display:none}.view.on{display:block;animation:fadeIn .25s ease}
@@ -359,7 +363,20 @@ const r2=v=>Math.round((v||0)*100)/100;
 const PAL=['#6BA3C6','#A3C4DA','#D4E1EA','#14385C','#3D82AF','#1F5C8C','#0A1A2F','#F7931A'];
 const CATCOL={'Logement':'#F7931A','Courses':'#3D82AF','Transport':'#14385C','Loisirs':'#6BA3C6','Abonnements':'#A3C4DA','Santé':'#4E7A5E','Restau':'#B0743C','Shopping':'#8B5E83','Investissement':'#2BB673','Autres':'#63788A'};
 const CATS=Object.keys(CATCOL);
-let tT;function toast(m,e){const t=$('#toast');t.textContent=m;t.className='toast on'+(e?' err':'');clearTimeout(tT);tT=setTimeout(()=>t.className='toast',2600);}
+let tT;function toast(m,e){const t=$('#toast');t.textContent=m;t.className='toast on'+(e?' err':'');clearTimeout(tT);delUndo=[];tT=setTimeout(()=>t.className='toast',2600);}
+// ---- Suppression d'une opération par la croix : immédiate, annulable pendant 7 secondes (plusieurs à la suite comprises)
+let delUndo=[];
+function dropMov(i){const m=DB.movements[i];if(!m)return false;const prev=delUndo;DB.movements.splice(i,1);save();renderAll();
+  const L=prev.concat([{m,i}]),n=L.length;toast('');delUndo=L;const t=$('#toast');
+  t.innerHTML=`<span>${n>1?n+' opérations supprimées':'Opération supprimée'}</span><button onclick="undoDel()">Annuler</button>`;t.className='toast on act';
+  clearTimeout(tT);tT=setTimeout(()=>{t.className='toast';delUndo=[];},7000);return true;}
+function undoDel(){const L=delUndo;if(!L.length)return;for(let k=L.length-1;k>=0;k--)DB.movements.splice(Math.min(L[k].i,DB.movements.length),0,L[k].m);
+  save();renderAll();reopenOps();toast(L.length>1?L.length+' opérations rétablies':'Opération rétablie');}
+// Réaffiche la fiche ouverte sans remonter en haut de la liste
+let opsName=null;
+function reopenOps(){const S=$('#sheet'),O=$('#ov');if(!opsName||!O.classList.contains('on')||!S.querySelector('[data-ops]'))return;
+  const a=S.scrollTop,b=O.scrollTop;productDetail(opsName);S.scrollTop=a;O.scrollTop=b;}
+function delOp(ev,gi){ev.stopPropagation();if(dropMov(gi))reopenOps();}
 
 const DEF={
   movements:[
@@ -1011,7 +1028,7 @@ function homeStats(){const c=consolidate(),S=cashflowData(),M=S.months,m=M[M.len
   const passive=r2(c.sN/12+c.immoMonthly+divs/12);
   return {c,m,avgSpent,months:avgSpent>0?c.dispo/avgSpent:null,avgSaved,passive};}
 // ---- v22 : icônes au trait et carte « hero » commune à tous les écrans
-const ICO={up:'<path d="M12 19V5M5 12l7-7 7 7"/>',down:'<path d="M12 5v14M5 12l7 7 7-7"/>',refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+const ICO={x:'<path d="M6 6l12 12M18 6L6 18"/>',up:'<path d="M12 19V5M5 12l7-7 7 7"/>',down:'<path d="M12 5v14M5 12l7 7 7-7"/>',refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',upload:'<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   pie:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',alert:'<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
@@ -1040,10 +1057,11 @@ function secHead(icon,title,right){return `<div class="spread sh-sec"><span clas
 const OP_ICO={Achat:['plus','pos'],Dépôt:['plus','pos'],Reprise:['wallet',''],Vente:['down','neg'],Retrait:['down','neg'],Dividende:['gem','pos'],Intérêts:['bolt','pos'],
   Frais:['receipt','neg'],Arbitrage:['repeat',''],Transfert:['repeat',''],Ajustement:['sliders','']};
 function opRow(o){const k=OP_ICO[o.m.t]||['list',''];
-  return rowItem({icon:k[0],tone:k[1],n:o.label||esc(o.m.t),d:pd(o.m.d).toLocaleDateString('fr-FR')+(o.where?' · '+o.where:'')+(o.m.n?' · '+esc(o.m.n):''),a:o.amount,cls:o.cls,b:o.b,on:o.on});}
-const opList=(rows,empty)=>rows.length?`<div class="lgrp rows">${rows.join('')}</div>`:`<div class="card"><div class="emptybox">${empty||'Aucune opération enregistrée.'}</div></div>`;
+  return rowItem({icon:k[0],tone:k[1],n:o.label||esc(o.m.t),d:pd(o.m.d).toLocaleDateString('fr-FR')+(o.where?' · '+o.where:'')+(o.m.n?' · '+esc(o.m.n):''),a:o.amount,cls:o.cls,b:o.b,on:o.on,
+    x:o.gi!=null&&!o.m.link?`<button class="rx" aria-label="Supprimer l'opération du ${pd(o.m.d).toLocaleDateString('fr-FR')}" onclick="delOp(event,${o.gi})">${svgI('x')}</button>`:''});} // opération créée par un projet : gérée depuis le projet
+const opList=(rows,empty)=>rows.length?`<div class="lgrp rows" data-ops>${rows.join('')}</div>`:`<div class="card"><div class="emptybox">${empty||'Aucune opération enregistrée.'}</div></div>`;
 // Ligne d'une liste (icône, titre, détail, montant à droite)
-function rowItem(o){return `<div class="rw"${o.on?` onclick="${o.on}"`:''}>${o.icon?`<span class="ricon${o.tone?' '+o.tone:''}">${svgI(o.icon)}</span>`:''}<div class="m"><div class="n">${o.n}</div>${o.d?` <div class="d">${o.d}</div>`:''}</div> ${o.a!=null||o.b?`<div class="r">${o.a!=null?`<div class="a ${o.cls||''}">${o.a}</div>`:''}${o.b?` <div class="b">${o.b}</div>`:''}</div>`:''}</div>`;}
+function rowItem(o){return `<div class="rw"${o.on?` onclick="${o.on}"`:''}>${o.icon?`<span class="ricon${o.tone?' '+o.tone:''}">${svgI(o.icon)}</span>`:''}<div class="m"><div class="n">${o.n}</div>${o.d?` <div class="d">${o.d}</div>`:''}</div> ${o.a!=null||o.b?`<div class="r">${o.a!=null?`<div class="a ${o.cls||''}">${o.a}</div>`:''}${o.b?` <div class="b">${o.b}</div>`:''}</div>`:''}${o.x||''}</div>`;}
 const svgI=(k)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
 // o = {label, labelExtra, right, value, valueId, pill:{t,tone,arrow}, sub, stats:[{l,v,s,cls,on}]}
 const eurFit=v=>Math.abs(v)>=10000?eur0(v):eur(v); // carte : au-delà de 10 000 €, les centimes ne tiennent pas sur un téléphone
@@ -1395,7 +1413,7 @@ function addOpFor(name,type){dupTemplate={d:ymd(today()),p:name,p2:'',t:type,q:'
 function bonusLine(a,ops){const q=ops.reduce((t,{m})=>t+(isFreeMov(m)?+m.q:0),0);
   return q?`<div class="hint" id="bonus_line" style="margin-top:8px">Dont bonus reçus : ${QTY(r8(q))} ${esc(unitOf(a))}${a.price?' ('+eur(q*a.price)+')':''}, comptés dans la valeur mais pas dans la somme investie.</div>`:'';}
 function productDetail(name){
-  const asset=DB.assets.find(a=>a.name===name),sav=DB.savings.find(s=>s.name===name),ops=opsFor(name);
+  opsName=name;const asset=DB.assets.find(a=>a.name===name),sav=DB.savings.find(s=>s.name===name),ops=opsFor(name);
   if(sav&&sav.life){lifeDetail(DB.savings.indexOf(sav));return;}
   const ai=asset?DB.assets.indexOf(asset):-1,si=sav?DB.savings.indexOf(sav):-1,qn=name.replace(/'/g,"\\'");
   let top='',body='';
@@ -1417,7 +1435,7 @@ function productDetail(name){
     const amount=isTr?eur0(m.m):(m.q!=null?QTY(m.q)+(m.pu?' @ '+eur(m.pu):''):(m.m!=null?eur0(m.m):'—'));
     const out=m.t==='Vente'||m.t==='Retrait'||(isTr&&m.p===name)||(m.t==='Ajustement'&&m.m<0);
     const tot=asset&&(m.t==='Achat'||m.t==='Vente')&&!m.pu&&m.q!=null&&+m.m?eur(r2(+m.m+(m.t==='Achat'?1:-1)*(+m.f||0))):'';
-    return opRow({m,label:isFreeMov(m)?'Bonus':esc(m.t)+dir,amount,cls:out?'neg':'',b:isFreeMov(m)?'gratuit':[tot,m.f?(tot?'dont ':'')+'frais '+eur(m.f):''].filter(Boolean).join(' '),on:`editMov(${gi})`});});
+    return opRow({m,label:isFreeMov(m)?'Bonus':esc(m.t)+dir,amount,cls:out?'neg':'',b:isFreeMov(m)?'gratuit':tot||(m.f?'frais '+eur(m.f):''),where:tot&&m.f?'frais '+eur(m.f):'',gi,on:`editMov(${gi})`});});
   openSheet(top+body+secHead('list',`Opérations (${ops.length})`,`<button class="btn sm primary" onclick="addOpFor('${qn}','${defType}')">+ Opération</button>`)+opList(rows));}
 // Groupe d'une ligne : enveloppe (PEA, compte-titres) ou plateforme crypto
 function assetGroup(a){return a.env==='PEA'?'PEA':a.type==='Crypto'?'Crypto · '+(a.env||'plateforme'):(a.env==='CTO'||!a.env?'Compte-titres':a.env);}
@@ -1639,10 +1657,10 @@ function lifeFundsHtml(s,i,L){
      ${F.kind!=='euro'&&F.cost?`<div class="spread" style="margin-top:4px;font-size:12.5px"><span class="muted">Investi net ${eur0(F.cost)}</span><span class="${F.value-F.cost>=0?'pos':'neg'}">${F.value-F.cost>=0?'+':''}${eur0(F.value-F.cost)}</span></div>`:''}</div>`).join('')}</div>
    ${L.funds.some(f=>f.approx)?`<div class="hint" style="margin-top:6px">Une unité de compte sans cours ni valeur relevée est estimée à son montant investi. Indiquez son symbole ou sa valeur dans le support.</div>`:''}`;}
 // Opérations d'un contrat en lignes (libellés propres à l'assurance-vie ou au PER)
-function lifeOpRows(s,i,ops,LT){return ops.map(({m,gi})=>{const out=m.t==='Retrait'||m.t==='Frais'||(m.t==='Transfert'&&m.p===s.name)||(m.t==='Ajustement'&&m.m<0);
+function lifeOpRows(s,i,ops,LT){opsName=s.name;return ops.map(({m,gi})=>{const out=m.t==='Retrait'||m.t==='Frais'||(m.t==='Transfert'&&m.p===s.name)||(m.t==='Ajustement'&&m.m<0);
   const where=m.t==='Arbitrage'?esc(lifeFundName(s,m.fund))+' → '+esc(lifeFundName(s,m.fund2)):m.t==='Transfert'?(m.p===s.name?'vers '+esc(m.p2||''):'depuis '+esc(m.p||'')):esc(lifeFundName(s,m.fund));
   const ded=s.type==='PER'&&(m.t==='Dépôt'||m.t==='Reprise')?(m.ded===false?'non déduit':'déduit'):'';
-  return opRow({m,label:LT[m.t]||esc(m.t),where,amount:eur0(m.m),cls:out?'neg':'',b:[m.q!=null&&m.q!==''?QTY(m.q)+' parts':'',ded].filter(Boolean).join(' · '),on:`editLifeOp(${i},${gi})`});});}
+  return opRow({m,label:LT[m.t]||esc(m.t),where,amount:eur0(m.m),cls:out?'neg':'',b:[m.q!=null&&m.q!==''?QTY(m.q)+' parts':'',ded].filter(Boolean).join(' · '),gi,on:`editLifeOp(${i},${gi})`});});}
 // Support : fonds en euros (taux datés) ou unité de compte (symbole Yahoo pour le cours automatique, sinon valeurs relevées datées)
 function editFund(i,fid){const s=DB.savings[i],f=fid?lifeFund(s,fid):{id:'',kind:'uc',name:'',sym:'',px:'',pxD:'',vals:[],rates:[]};if(!f)return;
   const used=fid&&DB.movements.some(m=>(m.p===s.name||m.p2===s.name)&&(m.fund===fid||m.fund2===fid));
@@ -1734,7 +1752,7 @@ function lifeSimCalc(i){const s=DB.savings[i],t=ymd(today()),B=lifeRachatBase(s,
     ${B.est?'<div class="hint">Une unité de compte est estimée à son montant investi : résultat approximatif.</div>':''}`;
   return T;}
 function lifeSimSave(i){const R=num('sim_m');if(!(R>0)){toast('Montant ?',true);return;}editLifeOp(i,-1,'Retrait');$('#o_m').value=fin(r2(R));}
-function delLifeOp(i,gi){if(!confirm('Supprimer cette opération ?'))return;DB.movements.splice(gi,1);save();renderAll();lifeDetail(i);toast('Opération supprimée');}
+function delLifeOp(i,gi){if(dropMov(gi))lifeDetail(i);}
 // Cours des unités de compte qui ont un symbole (Yahoo, déjà autorisé par la CSP)
 async function lifeUcPrices(fx,rep){let n=0;
   for(const {s} of lifeContracts())for(const f of (s.life.funds||[]).filter(f=>f.kind!=='euro'&&f.sym)){
@@ -2587,7 +2605,7 @@ function saveMov(i){const t=$('#f_t').value,p=val('f_p');if(!p){toast('Indiquez 
   if(old&&old.link)o.link=old.link; // opération créée par un projet : le lien est conservé
   if(i>=0)DB.movements[i]=o;else DB.movements.push(o);
   save();closeSheet();renderAll();toast(t==='Transfert'?'Transfert enregistré':'Opération enregistrée');}
-function delMov(i){DB.movements.splice(i,1);save();closeSheet();renderAll();toast('Supprimé');}
+function delMov(i){closeSheet();dropMov(i);}
 
 function editPea(){const p=DB.pea||{open:'',bank:'',versements:[]},V=(p.versements||[]).slice().sort((a,b)=>a.d<b.d?1:-1);
   openSheet(`<div class="spread"><h2>Fiche PEA</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>

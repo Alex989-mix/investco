@@ -35,7 +35,7 @@ const H = 'Type,Date,Fuseau horaire,Montant reçu,Monnaie ou jeton reçu,Montant
   await load(); log('Réimport : tout est reconnu', await page.evaluate(() => impOps.every((o) => o.kind === 'Ignorer' && o.dupe)));
   await page.evaluate(() => { closeSheet(); productDetail('Bitcoin'); }); await page.waitForTimeout(400);
   const f = (await page.textContent('#sheet')).replace(/[\u00a0\u202f]/g, ' ');
-  log('Fiche : bonus reçus 0,0006 BTC (30,00 €), lignes « Bonus » et montant des achats', /Dont bonus reçus : 0,0006 BTC \(30,00 €\)/.test(f) && (f.match(/Bonus\s+\d/g) || []).length === 2 && /101,50 € dont frais 1,50 €/.test(f), f.slice(0, 900));
+  log('Fiche : bonus reçus 0,0006 BTC (30,00 €), lignes « Bonus » et montant des achats', /Dont bonus reçus : 0,0006 BTC \(30,00 €\)/.test(f) && (f.match(/Bonus\s+\d/g) || []).length === 2 && /frais 1,50 €[^B]*101,50 €/.test(f), f.slice(0, 900));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/x2.png' });
   log('Aucune erreur JavaScript', errors.length === 0, errors);
   await browser.close();

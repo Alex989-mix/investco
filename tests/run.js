@@ -33,6 +33,7 @@ for (const [name, args] of [
   ['Export Bitstack réel et historique de bourse (v30)', [path.join(__dirname, 'v30.test.js'), APP]],
   ['Cartes sans chevauchement (v30.1)', [path.join(__dirname, 'v30_1.test.js'), APP]],
   ['Bonus hors somme investie (v30.2)', [path.join(__dirname, 'v30_2.test.js'), APP]],
+  ['Suppression par la croix (v30.3)', [path.join(__dirname, 'v30_3.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {
