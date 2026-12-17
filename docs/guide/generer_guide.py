@@ -210,7 +210,7 @@ opener('06', 'Module Import de relevés', 'Importer<br>vos relevés', 'Plutôt q
 cont('06', 'Importer vos relevés', 'import_bitstack.png',
   '<h3>Export d\'une plateforme crypto</h3><p>Exemple avec Bitstack :</p>' + st([('Demander l\'export', 'Compte › Documents › Déclaration fiscale : le fichier arrive par e-mail.'), ('Importer le CSV', 'L\'onglet Plateforme s\'ouvre tout seul.'), ('Vérifier et valider', 'L\'actif est créé s\'il n\'existe pas encore.')])
   + rows([('Achat', 'Ponctuel, programmé ou arrondi : ajouté au prix de revient.'), ('Gratuit', 'Parrainage, bonus : crypto reçue à coût nul.'), ('Vente', 'Plus-value calculée au prix de revient moyen.'), ('Ignorer', 'Retrait vers votre portefeuille, dépôt d\'euros.')])
-  + tip('Frais', 'Le montant est compté frais inclus. Décochez l\'option si votre plateforme les facture en plus.')
+  + '<h3>Historique d\'un PEA ou compte-titres</h3><p>Chez BoursoBank par exemple, exportez l\'<b>historique des opérations</b> en CSV (pas le relevé de positions). L\'onglet <b>Actions et ETF</b> s\'ouvre : choisissez l\'enveloppe, reliez ou créez chaque titre, puis contrôlez les quantités après import. Une opération déjà saisie est signalée et ignorée.</p>'
   + '<h3>Relevé d\'un livret</h3><p>Onglet <b>Épargne</b> de l\'import, puis le compte concerné : versements, retraits, intérêts et virements sont rattachés sans double comptage, et le solde est comparé à celui du relevé.</p>', h=126)
 # 11 bis · 06 relevé d'assurance-vie (v28.2)
 cont('06', 'Importer vos relevés', 'import_av.png',

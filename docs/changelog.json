@@ -2,6 +2,21 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "30.0",
+      "date": "2026-12-17",
+      "title": "Vos actions et votre Bitcoin, en un fichier",
+      "highlights": [
+        { "type": "new", "text": "Historique de bourse : importez le CSV des opérations de votre PEA ou de votre compte-titres (BoursoBank et formats proches). Achats, ventes, dividendes, frais et versements PEA sont lus ; chaque titre est relié à votre ligne par son code ISIN, ou créé." },
+        { "type": "new", "text": "Contrôle avant import : la quantité de chaque titre avant et après s'affiche, avec un avertissement si des achats plus anciens manquent ou si les versements du PEA sont incomplets." },
+        { "type": "fixed", "text": "Export Bitstack : le fichier est désormais reconnu automatiquement. Achats frais inclus, parrainages et cadeaux à coût nul, dépôts d'euros ignorés." },
+        { "type": "improved", "text": "Doublons : une opération déjà présente est signalée avant l'import, même si vous l'aviez saisie à la main avec un arrondi ou un jour d'écart." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "06 · Importer vos relevés : historique de bourse (PEA et compte-titres), export Bitstack"
+      ]
+    },
+    {
       "version": "29.1",
       "date": "2026-12-17",
       "title": "Un écran plus calme",

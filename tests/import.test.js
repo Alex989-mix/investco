@@ -73,7 +73,7 @@ const BITSTACK = 'Date;Type;Montant (EUR);Quantité (BTC);Prix du BTC (EUR);Frai
   log('Import : quantité de BTC = achats + arrondi + parrainage − vente (−0,00226165)', dq === -0.00226165, { dq, toast: b1.toast });
   log('… « 4 opérations importées · 1 ignorée »', /4 opérations importées · 1 ignorée/.test(b1.toast), b1.toast);
   const mv = await page.evaluate(() => DB.movements.filter(m => m.p === 'Bitcoin' && String(m.n).startsWith('import')).map(m => [m.t, m.q, m.m, m.f]));
-  log('… achat 10 € frais inclus → coût 9,85 € + 0,15 € de frais ; parrainage à coût nul', JSON.stringify(mv[0]) === '["Achat",0.00016234,9.85,0.15]' && JSON.stringify(mv[2]) === '["Achat",0.00002,0,0]', mv);
+  log('… achat 10 € frais inclus → coût 9,85 € + 0,15 € de frais ; parrainage à coût nul', mv.some((x) => JSON.stringify(x) === '["Achat",0.00016234,9.85,0.15]') && mv.some((x) => JSON.stringify(x) === '["Achat",0.00002,0,0]'), mv);
   await openImp(); await loadFile('bitstack_export.csv', Buffer.from(BITSTACK, 'utf8'));
   await page.locator('#imp_body button', { hasText: 'Importer' }).last().click(); await page.waitForTimeout(300);
   log('Bitstack réimporté : 4 doublons ignorés', /0 opération importée · 4 doublons ignorés/.test(await page.evaluate(() => document.querySelector('#toast').textContent)));

@@ -268,6 +268,8 @@
     const h = findHeader(rows);
     const header = h >= 0 ? rows[h] : null;
     const data = rows.slice(h + 1).filter((r) => r.length > 1);
+    const sr = sentRecvMap(header);
+    if (sr) return Object.assign(readSentRecv(header, data, sr), { delim, headerRow: h, header, map: sr, columns: header, fmt: 'recu-envoye' });
     const cols = Math.max(header ? header.length : 0, ...data.slice(0, 50).map((r) => r.length));
     const P = Array.from({ length: cols }, (_, j) => profile(data.slice(0, 300), j));
     const hs = Array.from({ length: cols }, (_, j) => strip(header ? header[j] : ''));
@@ -310,6 +312,7 @@
   function looksCrypto(text) {
     const delim = detectDelim(text), rows = parseCSV(text, delim), h = findHeader(rows);
     if (h >= 0) {
+      if (sentRecvMap(rows[h])) return true;
       const hs = rows[h].map(strip);
       return hs.some((c) => /(\bbtc\b|\(btc\)|\bsats?\b|satoshi|crypto|quantit|quantity|\bcoin\b|\basset\b|\bfiat)/.test(c));
     }
@@ -321,6 +324,125 @@
       if (small / data.length > 0.6) return true;
     }
     return false;
+  }
+
+  // ---------- Export « reçu / envoyé » (Bitstack, v30) ----------
+  // Une ligne = ce qui entre (montant + monnaie ou jeton) et ce qui sort. Colonnes réelles de Bitstack :
+  // Type, Date, Fuseau horaire, Montant reçu, Monnaie…, Montant envoyé, Monnaie…, Frais, Monnaie…, Description, Prix du jeton (×3), Adresse, Transaction, ID Externe
+  const FIAT = /^(eur|usd|gbp|chf|€|\$)$/;
+  function sentRecvMap(header) {
+    const hs = (header || []).map((x) => strip(x).trim());
+    const find = (rx, from) => { for (let j = from || 0; j < hs.length; j++) if (rx.test(hs[j])) return j; return -1; };
+    const m = { inn: find(/^(montant re[cç]?u|received amount|amount received)/), out: find(/^(montant env|montant emis|sent amount|amount sent)/), date: find(/^date/), type: find(/^type/) };
+    if (m.inn < 0 || m.out < 0 || m.date < 0) return null;
+    const cur = (j) => (j >= 0 && /^(monnaie|devise|jeton|currency|token)/.test(hs[j + 1] || '') ? j + 1 : -1);
+    m.innCur = cur(m.inn); m.outCur = cur(m.out);
+    if (m.innCur < 0 || m.outCur < 0) return null;
+    m.fee = find(/^(frais|fee)/); m.feeCur = cur(m.fee); m.desc = find(/^(description|libelle|label)/); m.tz = find(/^(fuseau|timezone)/);
+    m.priceOut = find(/^prix du jeton.*(env|emis)/); m.priceIn = find(/^prix du jeton.*re[cç]?u/); m.id = find(/^(id externe|external id)/);
+    return m;
+  }
+  // Heure GMT → jour en France (un achat du 31/12 à 23 h 30 GMT date du 1er janvier)
+  function parisDay(v, tz) {
+    const d = parseDate(v), t = String(v || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!d || !t || !/^(gmt|utc|z)?$/i.test(String(tz || '').trim())) return d;
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.UTC(+t[1], +t[2] - 1, +t[3], +t[4], +t[5]))); } catch (e) { return d; }
+  }
+  const cents = (x) => Math.round(x * 100) / 100;
+  function readSentRecv(header, data, m) {
+    const out = []; let skipped = 0;
+    const cell = (r, j) => (j >= 0 ? String(r[j] == null ? '' : r[j]).trim() : '');
+    const num = (r, j) => { const n = parseAmount(cell(r, j), '.'); return n == null ? null : Math.abs(n); };
+    data.forEach((r) => {
+      const date = parisDay(cell(r, m.date), cell(r, m.tz));
+      const inn = num(r, m.inn), outA = num(r, m.out), inC = cell(r, m.innCur), outC = cell(r, m.outCur);
+      if (!date || (!inn && !outA)) { skipped++; return; }
+      const inF = FIAT.test(strip(inC)), outF = FIAT.test(strip(outC)), desc = cell(r, m.desc), type = cell(r, m.type);
+      let fee = num(r, m.fee) || 0; const pIn = num(r, m.priceIn), pOut = num(r, m.priceOut);
+      if (fee && m.feeCur >= 0 && cell(r, m.feeCur) && !FIAT.test(strip(cell(r, m.feeCur)))) fee *= (outF ? pIn : pOut) || 0; // frais prélevés en crypto
+      fee = cents(fee);
+      let kind = 'Ignorer', q = null, eur = null, asset = '';
+      if (inn && !inF && outA && outF) { kind = 'Achat'; q = inn; eur = outA; asset = inC; }          // montant débité, frais inclus
+      else if (outA && !outF && inn && inF) { kind = 'Vente'; q = outA; asset = outC; eur = inn;
+        if (pOut && fee && Math.abs(inn + fee - outA * pOut) < Math.abs(inn - outA * pOut)) eur = inn + fee; } // reçu net de frais → montant brut
+      else if (inn && !inF && !outA) { q = inn; asset = inC; kind = [desc, type].some((x) => cryptoKind(x) === 'Gratuit') ? 'Gratuit' : 'Ignorer'; }
+      else if (outA && !outF && !inn) { q = outA; asset = outC; }
+      else { eur = inn || outA; }
+      out.push({ date, kind, q, eur: eur == null ? null : cents(eur), fee, asset, raw: desc || type, id: cell(r, m.id) || undefined });
+    });
+    return { rows: out, skipped };
+  }
+
+  // ---------- Historique d'opérations de bourse (BoursoBank, Bourse Direct…, v30) ----------
+  function stockKind(v, amount) {
+    const s = strip(v);
+    if (!s.trim()) return null;
+    if (/annul/.test(s)) return 'Ignorer';
+    if (/(taxe|\bttf\b|frais|droits? de garde|courtage|commission|prelev|impot)/.test(s)) return 'Ignorer';
+    if (/(coupon|dividend|distribution)/.test(s)) return 'Dividende';
+    if (/(vente|rachat|\bsell\b|cession)/.test(s)) return 'Vente';
+    if (/(achat|souscription|\bbuy\b|purchase)/.test(s)) return 'Achat';
+    if (/(\bvir|versement|depot|apport|deposit|retrait|withdraw)/.test(s)) return /(retrait|withdraw)/.test(s) || amount < 0 ? 'Ignorer' : 'Versement';
+    return null;
+  }
+  const stockHead = (text) => { const delim = detectDelim(text), rows = parseCSV(text, delim), h = rows.slice(0, 40).findIndex((r) => r.length > 3 && r.some((c) => /\bisin\b/.test(strip(c)))); return { delim, rows, h, hs: h >= 0 ? rows[h].map((x) => strip(x).trim()) : [] }; };
+  // Historique d'opérations : un titre de colonne « ISIN », une date, une quantité (jamais d'après les libellés)
+  function looksStocks(text) { const { h, hs } = stockHead(text); return h >= 0 && hs.some((x) => /^date/.test(x)) && hs.some((x) => /(quantit|qte|quantity)/.test(x)) && !hs.some((x) => /support/.test(x)); }
+  // Relevé de positions (aucune date d'achat) : reconnu pour expliquer quel fichier exporter
+  function looksPositions(text) { const { h, hs } = stockHead(text); return h >= 0 && !hs.some((x) => /^date/.test(x)) && hs.some((x) => /(quantit|qte|quantity)/.test(x)) && hs.some((x) => /(buyingprice|pru|prix de revient)/.test(x)); }
+  function readStocks(text, opts) {
+    const o = opts || {}, H0 = stockHead(text), { delim, rows, hs } = H0, h = H0.h, header = rows[h] || [];
+    const data = rows.slice(h + 1).filter((r) => r.length > 2), head = strip(rows.slice(0, Math.max(0, h)).map((r) => r.join(' ')).join(' '));
+    const find = (...rx) => { for (const x of rx) { const j = hs.findIndex((c) => x.test(c)); if (j >= 0) return j; } return -1; };
+    const map = Object.assign({ date: find(/^date (d')?oper/, /^date(?! (de )?valeur)/, /^date/), type: find(/^(operation|type d'operation|type|sens|nature)/), name: find(/^valeur$/, /^(libelle|nom|titre|instrument|designation|name)/),
+      isin: find(/\bisin\b/), qty: find(/^(quantit|qte|quantity)/), price: find(/^(cours|prix|price)/), net: find(/^montant net/, /^montant(?! brut)/, /^(net|amount|total)/, /^montant/), fee: find(/^(frais|courtage|commission|fee)/) }, o.map || {});
+    const cell = (r, j) => (j >= 0 ? String(r[j] == null ? '' : r[j]).trim() : '');
+    const dec = {}; ['qty', 'price', 'net', 'fee'].forEach((k) => { dec[k] = decimalOf(data.map((r) => cell(r, map[k]))); });
+    const num = (r, k) => parseAmount(cell(r, map[k]), dec[k]), ord = dateOrder(data.map((r) => cell(r, map.date)));
+    let out = [], skipped = 0;
+    data.forEach((r) => {
+      const date = parseDate(cell(r, map.date), ord), net = num(r, 'net'), q0 = num(r, 'qty'), pu = num(r, 'price'), raw = cell(r, map.type);
+      if (!date) { skipped++; return; }
+      const q = q0 ? Math.abs(q0) : null, gross = q != null && pu != null ? cents(q * pu) : null;
+      let total = net != null ? cents(Math.abs(net)) : gross, kind = stockKind(raw, net || 0);
+      const check = kind == null; if (check) kind = 'Ignorer';                                            // opération sur titres, etc. : à décider à la main
+      if ((kind === 'Achat' || kind === 'Vente') && (q == null || total == null)) { skipped++; return; }
+      if (total == null) { if (kind !== 'Ignorer') { skipped++; return; } total = 0; }
+      // Frais = écart entre le montant net et quantité × cours ; le net du relevé est toujours respecté au centime
+      let fee = map.fee >= 0 ? Math.abs(num(r, 'fee') || 0) : 0;
+      if (!fee && gross != null && net != null) { const d = cents(kind === 'Achat' ? total - gross : gross - total); if (d > 0 && d <= Math.max(10, gross * 0.02)) fee = d; }
+      const m = kind === 'Achat' ? cents(total - fee) : kind === 'Vente' ? cents(total + fee) : total;
+      const isin = cell(r, map.isin).toUpperCase().replace(/\s/g, '');
+      out.push({ date, kind, name: cell(r, map.name), isin: /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) ? isin : '', q: kind === 'Achat' || kind === 'Vente' ? q : null, pu, m, fee: kind === 'Achat' || kind === 'Vente' ? cents(fee) : 0, raw, check });
+    });
+    // Ordre chronologique (le relevé va souvent du plus récent au plus ancien) : indispensable au prix de revient moyen
+    if (out.length > 1 && out[0].date > out[out.length - 1].date) out.reverse();
+    out = out.map((x, i) => [x, i]).sort((a, b) => (a[0].date < b[0].date ? -1 : a[0].date > b[0].date ? 1 : a[1] - b[1])).map((x) => x[0]);
+    const env = /\bpea\b/.test(head) ? 'PEA' : /(compte.?titres|\bcto\b)/.test(head) ? 'CTO' : null;
+    return { rows: out, skipped, delim, headerRow: h, header, columns: header, map, env };
+  }
+  const stockType = (name) => (/(\betf\b|ucits|\bmsci\b|ishares|lyxor|amundi|\bspdr\b|xtrackers|vanguard|\bs&p\b|stoxx|\btracker\b|easy)/i.test(name || '') ? 'ETF' : 'Action');
+
+  // ---------- Opérations déjà présentes ----------
+  // ops et movements : { d, p, t, q, m, pu, f, xid }. Renvoie, pour chaque opération, l'indice du mouvement déjà enregistré (ou -1).
+  // Un mouvement ne sert qu'une fois : deux achats identiques le même jour restent deux achats.
+  function matchOps(ops, movements) {
+    const used = new Set(), res = ops.map(() => -1), day = (d) => Date.parse(d + 'T00:00:00Z') / 864e5;
+    const gross = (x) => (x.q != null && x.pu != null ? x.q * x.pu : +x.m || 0);
+    const money = (x) => [gross(x), gross(x) + (x.t === 'Vente' ? -1 : 1) * (+x.f || 0)];
+    const near = (a, b) => money(a).some((x) => money(b).some((y) => Math.abs(x - y) < 0.021));
+    const qRel = (a, b) => (a.q && b.q ? Math.abs(a.q - b.q) / Math.max(a.q, b.q) : null);
+    const pass = (test) => ops.forEach((o, i) => { if (res[i] >= 0) return;
+      const j = movements.findIndex((m, k) => !used.has(k) && m.p === o.p && m.t === o.t && test(o, m)); if (j >= 0) { used.add(j); res[i] = j; } });
+    const ids = (o, m) => o.xid && m.xid;
+    pass((o, m) => ids(o, m) && o.xid === m.xid);
+    pass((o, m) => !ids(o, m) && m.d === o.d && (o.q == null || Math.abs((m.q || 0) - o.q) < 1e-9) && near(o, m));
+    // saisies à la main : jour voisin, quantité ou montant arrondis
+    pass((o, m) => { if (ids(o, m) || /^import/.test(m.n || '') && m.d !== o.d) return false; const dd = Math.abs(day(m.d) - day(o.d)), r = qRel(o, m);
+      if (o.t === 'Dividende') return dd <= 3 && near(o, m);
+      if (/^import/.test(m.n || '')) return r != null && r < 1e-6 && near(o, m);
+      return dd <= 1 && (r != null ? r < 0.005 || (r < 0.05 && near(o, m)) : near(o, m)); });
+    return res;
   }
 
   // ---------- Relevé d'un compte d'épargne (Livret A, LDDS…) ----------
@@ -412,7 +534,7 @@
     return { arbitrages: out, bad };
   }
 
-  const api = { lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
+  const api = { readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
   root.CsvImp = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

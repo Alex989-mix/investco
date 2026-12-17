@@ -100,5 +100,25 @@ const LS = C.readLife(AV_SIT);
 log('Situation : date du relevé, 2 supports (ligne Total ignorée), parts, valeur liquidative et montant', LS.mode === 'situation' && LS.date === '2026-10-31' && LS.positions.length === 2 && LS.positions[1].units === 20.5234 && LS.positions[1].vl === 121.4 && LS.positions[1].value === 2491.54 && LS.positions[0].value === 10245.9, LS);
 log('Libellés : « Revalorisation » = intérêts, « Rachat » = retrait, « Prime » = versement', C.lifeKind('Revalorisation annuelle', 10) === 'Intérêts' && C.lifeKind('RACHAT PARTIEL', 500) === 'Retrait' && C.lifeKind('Prime versée', 100) === 'Dépôt');
 
+// --- v30 : export Bitstack réel (structure relevée sur un vrai fichier, valeurs fictives) et historique de bourse
+const BH = 'Type,Date,Fuseau horaire,Montant reçu,Monnaie ou jeton reçu,Montant envoyé,Monnaie ou jeton envoyé,Frais,Monnaie ou jeton des frais,Description,Prix du jeton du montant envoyé,Prix du jeton du montant reçu,Prix du jeton des frais,Adresse,Transaction hash,ID Externe';
+const BS = BH + '\nÉchange,2026-12-31 23:30:00,GMT,0.002,BTC,101.5,EUR,1.5,EUR,Achat par carte,,50000,,,,id-1\nDépôt,2026-12-10 08:00:00,GMT,300,EUR,,,,,Dépôt (Fiat),,1,,,,id-2\nDépôt,2026-12-09 08:00:00,GMT,0.0002,BTC,,,,,Parrainage,,43000,,,,id-3\nDépôt,2026-11-28 08:00:00,GMT,0.0000080,BTC,,,,,Cadeau,,55000,,,,id-4\nÉchange,2026-11-20 08:00:00,GMT,98.5,EUR,0.002,BTC,1.5,EUR,Vente,50000,1,,,,id-5\nRetrait,2026-11-10 08:00:00,GMT,,,0.001,BTC,,,Retrait,50000,,,,,id-6\nDépôt,2026-11-09 08:00:00,GMT,0.01,BTC,,,,,Dépôt (Crypto),,50000,,,,id-7\n';
+const b30 = C.readCrypto(BS), k30 = b30.rows.map((x) => [x.date, x.kind, x.q, x.eur, x.fee].join(' ')).join(' | ');
+log('Export Bitstack réel : reconnu comme crypto, virgule ou point-virgule', C.looksCrypto(BS) && C.looksCrypto(BS.replace(/,/g, ';')) && !C.looksStocks(BS));
+log('… achat, dépôt d\'euros ignoré, parrainage et cadeau gratuits, vente brute, retrait et dépôt de crypto ignorés ; heure GMT → jour français', k30 === '2027-01-01 Achat 0.002 101.5 1.5 | 2026-12-10 Ignorer  300 0 | 2026-12-09 Gratuit 0.0002  0 | 2026-11-28 Gratuit 0.000008  0 | 2026-11-20 Vente 0.002 100 1.5 | 2026-11-10 Ignorer 0.001  0 | 2026-11-09 Ignorer 0.01  0', k30);
+const BO = '\ufeff"Date opération";"Date valeur";"Opération";"Valeur";"Code ISIN";"Montant";"Quantité";"Cours"\n10/12/2026;12/12/2026;VENTE COMPTANT;AMUNDI MSCI WORLD;LU1681043599;548,01;1;550,00\n10/12/2026;12/12/2026;ACHAT COMPTANT;AMUNDI MSCI WORLD;LU1681043599;-1 001,99;2;500,00\n05/06/2026;05/06/2026;COUPONS;TOTALENERGIES;FR0000120271;7,90;10;0,79\n04/06/2026;04/06/2026;TAXE TRANSACTION FINANCIERE;TOTALENERGIES;FR0000120271;-1,50;;\n03/06/2026;05/06/2026;ACHAT ETRANGER;APPLE;US0378331005;-95,00;1;100,00\n02/06/2026;02/06/2026;ATTRIBUTION GRATUITE;AIR LIQUIDE;FR0000120073;0,00;1;0,00\n01/06/2026;01/06/2026;VIR VERSEMENT;;;1 200,00;;\n';
+const o30 = C.readStocks(BO), g30 = o30.rows.map((x) => [x.kind, x.q, x.m, x.fee].join(' ')).join(' | ');
+log('Historique BoursoBank reconnu ; relevé bancaire et relevé de positions : non', C.looksStocks(BO) && !C.looksStocks('Date;Libellé;Montant\n01/01/2026;A;-1,00\n') && !C.looksStocks('name;isin;quantity;buyingPrice;lastPrice\nX;FR0000120271;1;2;3\n') && C.looksPositions('name;isin;quantity;buyingPrice;lastPrice\nX;FR0000120271;1;2;3\n'));
+log('… ordre chronologique (l\'achat avant la vente du même jour), frais déduits, taxe et opération sur titres ignorées', g30 === 'Versement  1200 0 | Ignorer  0 0 | Achat 1 95 0 | Ignorer  1.5 0 | Dividende  7.9 0 | Achat 2 1000 1.99 | Vente 1 550 1.99' && o30.rows[1].check && !o30.rows[3].check, g30);
+const BD = 'Type de compte;Compte PEA\nHistorique du 19/01/2018 au 21/01/2018\nDate;Valeur;Code ISIN;Place de cotation;Opération;Quantité;Cours;Montant brut;Montant net;\n19/01/2018;TITRE A;FR0000120271;EURONEXT PARIS;Achat Comptant;1 000;0,215;215,00;-216,50;\n';
+const d30 = C.readStocks(BD);
+log('Autre courtier (titres après un en-tête, montant brut et net) : PEA détecté, frais 1,50 €', C.looksStocks(BD) && d30.env === 'PEA' && d30.rows.length === 1 && d30.rows[0].name === 'TITRE A' && d30.rows[0].q === 1000 && d30.rows[0].m === 215 && d30.rows[0].fee === 1.5, d30.rows);
+const mkA = (d, q, m, f, x) => Object.assign({ d, p: 'Bitcoin', t: 'Achat', q, pu: null, m, f }, x);
+log('Doublons : saisie à la main retrouvée (jour voisin, arrondi), identifiant prioritaire, deux achats identiques conservés',
+  C.matchOps([mkA('2026-12-10', 0.002, 100, 1.5)], [mkA('2026-12-11', 0.00200001, 101.5, 0)]).join() === '0'
+  && C.matchOps([mkA('2026-12-10', 0.002, 100, 1.5, { xid: 'a' })], [mkA('2026-12-10', 0.002, 100, 1.5, { xid: 'b' })]).join() === '-1'
+  && C.matchOps([mkA('2026-12-10', 0.002, 100, 0), mkA('2026-12-10', 0.002, 100, 0)], [mkA('2026-12-10', 0.002, 100, 0)]).join() === '0,-1'
+  && C.matchOps([mkA('2026-12-11', 0.0002, 10, 0)], [mkA('2026-12-10', 0.00021, 10, 0, { n: 'import · DCA' })]).join() === '-1');
+
 console.log(out.every(Boolean) ? `\n✓ csvimport.js : ${out.length} tests OK` : '\n✗ csvimport.js : erreurs');
 process.exitCode = out.every(Boolean) ? 0 : 1;

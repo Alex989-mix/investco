@@ -1,0 +1,61 @@
+// Parcours v30 : export Bitstack réel (colonnes reçu / envoyé) et historique de bourse BoursoBank, chargés comme sur le téléphone.
+const { openApp, chromium } = require('./harness');
+const out = [];
+const log = (t, ok, d) => { out.push(ok); console.log((ok ? 'OK  ' : 'BUG ') + t + (d !== undefined && !ok ? '  →  ' + JSON.stringify(d) : '')); };
+const H = 'Type,Date,Fuseau horaire,Montant reçu,Monnaie ou jeton reçu,Montant envoyé,Monnaie ou jeton envoyé,Frais,Monnaie ou jeton des frais,Description,Prix du jeton du montant envoyé,Prix du jeton du montant reçu,Prix du jeton des frais,Adresse,Transaction hash,ID Externe\n';
+const BS = H + 'Échange,2026-12-12 10:00:00,GMT,0.002,BTC,101.5,EUR,1.5,EUR,Achat par carte,,50000,,,,id-1\nDépôt,2026-12-10 08:00:00,GMT,300,EUR,,,,,Dépôt (Fiat),,1,,,,id-2\nDépôt,2026-12-09 08:00:00,GMT,0.0002,BTC,,,,,Parrainage,,43000,,,,id-3\nÉchange,2026-12-05 08:00:00,GMT,0.004,BTC,203,EUR,3,EUR,Achat par carte,,50000,,,,id-4\n';
+const BO = '\ufeff"Date opération";"Date valeur";"Opération";"Valeur";"Code ISIN";"Montant";"Quantité";"Cours"\n10/12/2026;12/12/2026;VENTE COMPTANT;AMUNDI PEA EMERGENT;FR0013412020;218,01;10;22,00\n09/12/2026;09/12/2026;ACHAT COMPTANT;TOTALENERGIES;FR0000120271;-501,99;10;50,00\n05/12/2026;07/12/2026;ACHAT COMPTANT;AMUNDI PEA EMERGENT;FR0013412020;-401,99;20;20,00\n04/12/2026;04/12/2026;COUPONS;TOTALENERGIES;FR0000120271;7,90;10;0,79\n01/12/2026;01/12/2026;VIR VERSEMENT PEA;;;1 200,00;;\n';
+(async () => {
+  const browser = await chromium.launch();
+  const { page, errors } = await openApp(browser, { fixedNow: '2026-12-17T22:30:00+01:00' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); DB.settings.onboarded = true; DB.movements = DB.movements.filter((m) => !DB.assets.some((a) => a.name === m.p)); DB.pea = { open: '2022-01-01', bank: 'BoursoBank', versements: [] };
+    DB.movements.push({ d: '2026-12-05', p: 'Bitcoin', t: 'Achat', q: 0.004, pu: null, m: 203, f: 0, n: '' }); save(); renderAll(); });
+  const load = async (name, txt) => { await page.evaluate(() => { closeSheet(); openImport(); }); await page.setInputFiles('#imp_csv', { name, mimeType: 'text/csv', buffer: Buffer.from(txt, 'utf8') }); await page.waitForTimeout(350); };
+  const go = async () => { await page.locator('#imp_body button', { hasText: /^Importer$/ }).click(); await page.waitForTimeout(250); return page.evaluate(() => document.querySelector('#toast').textContent); };
+
+  await load('bitstack.csv', BS);
+  const c = await page.evaluate(() => ({ mode: impMode, k: impOps.map((o) => o.kind), txt: document.querySelector('#op_review').textContent }));
+  log('Export Bitstack : onglet Plateforme ouvert, achat déjà saisi à la main signalé et mis en « Ignorer »', c.mode === 'ops' && c.k.join() === 'Achat,Ignorer,Gratuit,Ignorer' && /Déjà dans l'appli \(05\/12\/2026, saisie à la main\)/.test(c.txt), c);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/bs.png' });
+  const t1 = await go();
+  const b = await page.evaluate(() => { const x = assetCalc(DB.assets.find((a) => a.name === 'Bitcoin')); return [r8(x.qty), r2(x.inv)]; });
+  log('Bitcoin : 0,0062 BTC pour 304,50 € frais inclus, dépôt d\'euros ignoré', b[0] === 0.0062 && b[1] === 304.5 && /2 opérations importées · 1 doublon ignoré · 1 ignorée/.test(t1), { b, t1 });
+  await page.evaluate(() => { const i = DB.movements.findIndex((m) => m.xid === 'id-1'); editMov(i); saveMov(i); });
+  log('Modifier une opération importée conserve son identifiant', await page.evaluate(() => DB.movements.some((m) => m.xid === 'id-1')));
+  await load('bitstack.csv', BS);
+  log('Réimport : rien d\'ajouté, 3 doublons', /0 opération importée · 3 doublons ignorés/.test(await go()));
+
+  await load('export-operations.csv', BO);
+  const s = await page.evaluate(() => ({ mode: impMode, env: document.querySelector('#stk_env').value, txt: document.querySelector('#stk_body').textContent.replace(/[\u00a0\u202f]/g, ' ') }));
+  log('BoursoBank : onglet Actions et ETF, PEA proposé, 2 titres à créer, quantités après import', s.mode === 'stk' && s.env === 'PEA' && /AMUNDI PEA EMERGENT\s*FR0013412020 · quantité 0 → 10/.test(s.txt) && /TOTALENERGIES\s*FR0000120271 · quantité 0 → 10/.test(s.txt) && /1 versement \(1 200,00 €\)/.test(s.txt), s);
+  await page.locator('#stk_body input[aria-label="Symbole"]').first().fill('tte');
+  if (process.env.SHOT) { await page.screenshot({ path: process.env.SHOT + '/bo1.png' }); await page.evaluate(() => document.querySelector('#stk_review').scrollIntoView()); await page.screenshot({ path: process.env.SHOT + '/bo2.png' }); }
+  log('Onglet « Actions et ETF » visible à l\'écran', await page.evaluate(() => { const b = document.querySelector('#imp_result .subtab.on').getBoundingClientRect(); return b.left >= 0 && b.right <= 390; }));
+  const over = await page.evaluate(() => document.documentElement.scrollWidth <= 390);
+  log('Aucun débordement à 390 px', over);
+  const t2 = await go();
+  const r = await page.evaluate(() => { const g = (i) => { const a = DB.assets.find((x) => x.isin === i), c = assetCalc(a); return [a.type, a.env, a.ticker, c.qty, r2(c.inv), c.divs]; };
+    return { e: g('FR0013412020'), t: g('FR0000120271'), v: DB.pea.versements, cash: peaCalc().cash, pv: r2(assetCalc(DB.assets.find((x) => x.isin === 'FR0013412020')).realized[0].pv) }; });
+  log('Titres créés : ETF 10 parts (coût 201 €), action 10 (501,99 €, symbole TTE, dividende 7,90 €)', r.e.join() === 'ETF,PEA,,10,201,0' && r.t.join() === 'Action,PEA,TTE,10,501.99,7.9', r);
+  log('Plus-value de la vente 17,01 € ; versement et liquidités du PEA 521,93 €', r.pv === 17.01 && r.v.length === 1 && r.cash === 521.93, r);
+  log('Message : 5 opérations importées · 2 titres créés', /5 opérations importées · 2 titres créés/.test(t2), t2);
+  await page.reload(); await page.waitForTimeout(700);
+  await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); });
+  log('Après rechargement : montants et identifiants conservés', await page.evaluate(() => peaCalc().cash === 521.93 && DB.movements.some((m) => m.xid === 'id-1' && m.m === 100)));
+  await load('export-operations.csv', BO);
+  log('Réimport du même historique : rien d\'ajouté, 5 doublons', /Rien à importer · 5 doublons ignorés/.test(await go()));
+  await page.evaluate(() => { $('#stk_env').value = 'CTO'; $('#stk_env').onchange(); });
+  const cto = await page.evaluate(() => ({ t: impStkT.map((x) => [x.asset, stkNewName(x)]), k: impStk.rows.map((x) => x.kind) }));
+  log('Même fichier en CTO : titres distincts de ceux du PEA, versement ignoré', cto.t.every((x) => x[0] === '' && /\(CTO\)$/.test(x[1])) && cto.k[0] === 'Ignorer', cto);
+  await load('positions.csv', 'name;isin;quantity;buyingPrice;lastPrice;amount\nTOTALENERGIES;FR0000120271;10;50;55;550\n');
+  log('Relevé de positions : explique d\'exporter l\'historique', /historique des opérations/.test(await page.textContent('#imp_body')));
+  await page.evaluate(() => { DB.movements = DB.movements.filter((m) => m.p !== 'TOTALENERGIES'); DB.pea.versements = []; save(); });
+  await load('court.csv', BO.split('\n').filter((l) => !/ACHAT.*EMERGENT/.test(l)).join('\n').replace('1 200,00', '100,00').replace(/FR0013412020/g, 'FR0011440478'));
+  const w = await page.textContent('#stk_body');
+  log('Historique incomplet : quantité négative et versements insuffisants signalés', /il manque des achats plus anciens/.test(w) && /sous-estimé/.test(w), w.slice(0, 400));
+  log('Aucune violation de la politique de sécurité', (await page.evaluate(() => window.__csp.length)) === 0);
+  log('Aucune erreur JavaScript', errors.length === 0, errors);
+  await browser.close();
+  process.exitCode = out.every(Boolean) ? 0 : 1;
+})();
