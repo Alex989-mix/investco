@@ -2,6 +2,22 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "31.0",
+      "date": "2026-12-17",
+      "title": "Invest.co devient Patrimeo",
+      "highlights": [
+        { "type": "new", "text": "Nouveau nom : Invest.co s'appelle désormais Patrimeo. Vos données, vos sauvegardes, votre code et votre synchronisation Google Drive restent en place. Le nom sous l'icône de l'écran d'accueil peut mettre quelques jours à changer : ne désinstallez pas l'application." },
+        { "type": "new", "text": "Import : une croix retire une ligne de la liste avant d'importer (banque, épargne, crypto, actions et ETF, assurance-vie). Les totaux se recalculent aussitôt, et « Annuler » s'affiche pendant 7 secondes. Rien n'est supprimé dans l'application." },
+        { "type": "improved", "text": "Fiche d'une action, d'un ETF ou d'une crypto : les frais d'achat sont indiqués, avec la somme investie hors frais, pour comparer avec votre plateforme." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "Toutes les pages : nouveau nom, Patrimeo",
+        "05 · Bourse et crypto : frais d'achat",
+        "06 · Importer vos relevés : retirer une ligne avant l'import"
+      ]
+    },
+    {
       "version": "30.3",
       "date": "2026-12-17",
       "title": "Supprimer d'un geste",

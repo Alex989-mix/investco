@@ -1,6 +1,6 @@
 // Génère la documentation d'une version :
-//   docs/dist/Invest.co - Notes de version <v>.pdf
-//   docs/dist/Invest.co - Guide utilisateur v<v>.pdf
+//   docs/dist/Patrimeo - Notes de version <v>.pdf
+//   docs/dist/Patrimeo - Guide utilisateur v<v>.pdf
 // Usage : node docs/build.js          (captures d'écran + PDF)
 //         node docs/build.js --no-shots (réutilise les captures existantes)
 // Prérequis (une fois) : npm install --prefix docs   (Chart.js, pour de vrais graphiques sur les captures)
@@ -129,7 +129,7 @@ async function shots(browser) {
 function notesHtml() {
   const TYPES = { new: ['Nouveau', '#F7931A'], improved: ['Amélioré', '#3D82AF'], fixed: ['Corrigé', '#3DD1A0'] };
   const prev = CL.slice(1, 13);
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Invest.co — Notes de version ${cur.version}</title><style>
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Patrimeo — Notes de version ${cur.version}</title><style>
 @font-face{font-family:'Inter';src:url('../app/Inter.woff2') format('woff2');font-weight:100 900}
 @font-face{font-family:'Space Grotesk';src:url('../app/SpaceGrotesk.woff2') format('woff2');font-weight:300 700}
 @page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
@@ -154,23 +154,23 @@ ol{margin:1.5mm 0 0 5mm}li{margin-bottom:1mm}
 .hist b{font-family:'Space Grotesk';color:#E6EDF5}
 .foot{position:absolute;bottom:9mm;left:18mm;right:18mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#63788A;border-top:1px solid #1e2a3a;padding-top:3mm}
 </style></head><body><section class="page">
-<span class="logo"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Invest.co</span>
+<span class="logo"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Patrimeo</span>
 <div class="eyebrow">Notes de version</div>
 <h1>Version <span>${esc(cur.version)}</span></h1>
 <div class="title">${esc(cur.title)}</div><div class="date">Publiée le ${dateFr(cur.date)}</div>
 <h2>Ce qui change</h2>
 ${cur.highlights.map((h) => `<div class="item"><span class="tag" style="background:${TYPES[h.type][1]}">${TYPES[h.type][0]}</span><p>${esc(h.text)}</p></div>`).join('')}
 ${cur.migration ? `<div class="box b2"><b>Vos données.</b> ${esc(cur.migration)}</div>` : ''}
-<div class="foot"><span>Invest.co — Notes de version ${esc(cur.version)}</span><span>1 / 2</span></div>
+<div class="foot"><span>Patrimeo — Notes de version ${esc(cur.version)}</span><span>1 / 2</span></div>
 </section><section class="page">
-<span class="logo"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Invest.co</span>
+<span class="logo"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Patrimeo</span>
 <h2 style="margin-top:10mm">Installer la mise à jour</h2>
 <div class="box b1">La mise à jour est proposée automatiquement à l'ouverture de l'application.<ol><li>Touchez le bandeau orange <b>« Nouvelle version »</b>.</li><li>L'application redémarre et affiche l'écran <b>Nouveautés de la version ${esc(cur.version)}</b>.</li></ol>
 <div style="margin-top:2mm">Une copie de sécurité de vos données est réalisée juste avant, et elle est restaurable dans <b>Réglages › Sauvegardes de sécurité</b>. Pour forcer la vérification : <b>Réglages › Vérifier les mises à jour</b>.</div></div>
 <h2>Guide utilisateur</h2>
 <div class="box b2">${cur.guide ? `Le guide utilisateur a été mis à jour pour cette version (<b>Guide utilisateur v${esc(cur.version)}</b>) :<ol>${(cur.guideChanges || []).map((g) => `<li>${esc(g)}</li>`).join('')}</ol>` : `Le guide utilisateur reste valable sans changement ; ses captures d'écran ont été actualisées pour la version ${esc(cur.version)}.`}</div>
 ${prev.length ? `<h2>Versions précédentes</h2><div class="hist">${prev.map((v) => `<b>${esc(v.version)}</b><span>${dateFr(v.date)} — ${esc(v.title)}</span>`).join('')}</div>` : ''}
-<div class="foot"><span>Invest.co — Notes de version ${esc(cur.version)} · ${edition(cur.date)}</span><span>2 / 2</span></div>
+<div class="foot"><span>Patrimeo — Notes de version ${esc(cur.version)} · ${edition(cur.date)}</span><span>2 / 2</span></div>
 </section></body></html>`;
 }
 
@@ -193,7 +193,7 @@ async function pdf(browser, htmlFile, out) {
   const guideSrc = fs.readFileSync(path.join(DOCS, 'guide', 'guide.html'), 'utf8').replace(/\{\{VERSION\}\}/g, cur.version).replace(/\{\{EDITION\}\}/g, edition(cur.date));
   const guideTmp = path.join(DOCS, 'guide', '.build.html'); fs.writeFileSync(guideTmp, guideSrc);
   const notesTmp = path.join(DOCS, '.notes.html'); fs.writeFileSync(notesTmp, notesHtml());
-  const g = path.join(DIST, `Invest.co - Guide utilisateur v${cur.version}.pdf`), n = path.join(DIST, `Invest.co - Notes de version ${cur.version}.pdf`);
+  const g = path.join(DIST, `Patrimeo - Guide utilisateur v${cur.version}.pdf`), n = path.join(DIST, `Patrimeo - Notes de version ${cur.version}.pdf`);
   await pdf(browser, guideTmp, g); await pdf(browser, notesTmp, n);
   fs.unlinkSync(guideTmp); fs.unlinkSync(notesTmp);
   await browser.close();

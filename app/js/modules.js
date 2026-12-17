@@ -1,4 +1,4 @@
-/* Invest.co — registre des modules (v24), sans interface, testé dans tests/modules.test.js.
+/* Patrimeo — registre des modules (v24), sans interface, testé dans tests/modules.test.js.
    Un module apporte des onglets, des entrées dans « Ajouter » et des données ; le socle (accueil,
    patrimoine net, compte courant, objectifs, sauvegardes, verrouillage) est toujours présent.
    Règles :

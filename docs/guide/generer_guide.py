@@ -110,7 +110,7 @@ b{color:var(--ink);font-weight:600}
 """
 
 pages = []
-def foot(n): return f'<div class="foot"><span>Invest.co · Guide utilisateur · v{{{{VERSION}}}}</span><span>{n}</span></div>'
+def foot(n): return f'<div class="foot"><span>Patrimeo · Guide utilisateur · v{{{{VERSION}}}}</span><span>{n}</span></div>'
 def opener(num, mod, title, lead, img, body, top=122, h=26, short=False):
     pages.append(('open', f'''<div class="band"></div><div class="n">{num}</div><div class="mod">{mod}</div><h2>{title}</h2><p class="lead">{lead}</p>
   {PH(img, 'short' if short else '')}
@@ -126,7 +126,7 @@ tip = lambda a, b, cls='': f'<div class="tip {cls}"><b>{a}</b><p>{b}</p></div>'
 
 # 1 · couverture
 pages.append(('cover', f'''<div class="top"></div>
-  <div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></i>Invest.co</div>
+  <div class="logo"><i><svg viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></i>Patrimeo</div>
   <h1>Votre patrimoine, enfin lisible.</h1>
   <div class="tag">Épargne · Bourse · Crypto · Immobilier · Budget</div>
   {PH('tableau.png')}
@@ -141,8 +141,8 @@ pages.append(('tocp', '<div class="toc"><h2>Sommaire</h2><p class="intro">Onze c
   + ''.join(f'<div class="it"><span class="num">{n}</span><div><b>{t}</b><span>{d}</span></div><span class="pg">{p}</span></div>' for n, t, d, p in TOC) + '''</div></div>
   <div class="prof"><h3>Votre parcours</h3><div class="p"><b>Épargnant</b><span>02 · 04 · 07</span></div><div class="p"><b>Bourse</b><span>02 · 05 · 06</span></div><div class="p"><b>Immobilier</b><span>02 · 08</span></div><div class="p"><b>Tout</b><span>Tout le guide</span></div></div>'''))
 # 3 · 01 installer
-OS = [('Android', 'Chrome', ["Ouvrez le lien d'accès dans <b>Chrome</b>.", 'Menu <span class="k">⋮</span> › <b>Installer l\'application</b>.', 'Lancez Invest.co depuis son icône.']),
-      ('iPhone', 'Safari', ["Ouvrez le lien d'accès dans <b>Safari</b>.", '<span class="k">Partager</span> › <b>Sur l\'écran d\'accueil</b>.', 'Lancez Invest.co depuis son icône.']),
+OS = [('Android', 'Chrome', ["Ouvrez le lien d'accès dans <b>Chrome</b>.", 'Menu <span class="k">⋮</span> › <b>Installer l\'application</b>.', 'Lancez Patrimeo depuis son icône.']),
+      ('iPhone', 'Safari', ["Ouvrez le lien d'accès dans <b>Safari</b>.", '<span class="k">Partager</span> › <b>Sur l\'écran d\'accueil</b>.', 'Lancez Patrimeo depuis son icône.']),
       ('Ordinateur', 'Chrome, Edge, Safari', ["Ouvrez le lien d'accès.", 'Chrome et Edge proposent de l\'installer.', 'Chaque appareil garde ses propres données.'])]
 opener('01', 'Socle commun', "Installer<br>l'appli", "Une application web qui s'installe sur votre écran d'accueil, sans passer par un store.", 'accueil.png',
   '<div class="os" style="clear:both;margin-top:30mm">' + ''.join(f'<div class="o"><span class="ico">{I("card" if i == 2 else "lock")}</span><h4>{a}</h4><p class="small" style="margin-bottom:3mm">{b}</p><ol>' + ''.join(f'<li>{x}</li>' for x in L) + '</ol></div>' for i, (a, b, L) in enumerate(OS)) + '</div>'
@@ -199,12 +199,12 @@ cont('04', 'PER', 'per.png',
 # 9 · 05 bourse
 opener('05', 'Modules Bourse et Crypto', 'Bourse<br>et crypto', "Vos titres regroupés par enveloppe, avec la variation du jour et le gain depuis l'achat.", 'pea.png',
   '<div style="height:26mm"></div>' + figs([('150 000 €', 'Plafond de versements du PEA, suivi automatiquement.'), ('5 ans', 'Avant 5 ans, un retrait clôture le PEA.'), ('En direct', 'Les cours crypto se mettent à jour en continu.')])
-  + '<div class="cols"><div><h3 class="first">Ajouter un titre</h3><p><span class="path">Placements › Bourse › + Actif</span> : nom, symbole et enveloppe. Un ETF parisien se saisit avec son code Euronext, par exemple <b>CW8</b>.</p><h3>Suivre vos titres</h3><p>Touchez une ligne pour le prix de revient, les <b>seuils de revente</b> et les opérations. La <b>croix</b> supprime une opération, avec 7 secondes pour annuler. Actions et ETF s\'actualisent avec <b>Actualiser</b>, ou en <b>glissant l\'écran vers le bas</b>.</p></div>'
+  + '<div class="cols"><div><h3 class="first">Ajouter un titre</h3><p><span class="path">Placements › Bourse › + Actif</span> : nom, symbole et enveloppe. Un ETF parisien se saisit avec son code Euronext, par exemple <b>CW8</b>.</p><h3>Suivre vos titres</h3><p>Touchez une ligne pour le prix de revient, les frais d\'achat, les <b>seuils de revente</b> et les opérations. La <b>croix</b> supprime une opération, avec 7 secondes pour annuler. Actions et ETF s\'actualisent avec <b>Actualiser</b>, ou en <b>glissant l\'écran vers le bas</b>.</p></div>'
   + '<div><h3 class="first">La fiche PEA</h3><p>Renseignez l\'ouverture et vos versements : plafond restant, liquidités et ancienneté s\'affichent seuls.</p><h3>Dividendes</h3><p><span class="path">Ajouter › Opération › Dividende</span>, montant net reçu. Le total apparaît dans votre récap fiscal.</p></div></div>'
   + tip('Astuce', 'Seulement des cryptos ? Masquez la Bourse dans Réglages › Modules : l\'onglet devient « Crypto ».'), h=0)
 # 10 · 06 import
 opener('06', 'Module Import de relevés', 'Importer<br>vos relevés', 'Plutôt que de tout saisir, importez le relevé de votre banque : le format est reconnu tout seul.', 'import_banque.png',
-  st([('Exporter', 'Depuis votre banque, exportez vos opérations en CSV.'), ('Importer', '<span class="path">Ajouter › Importer un relevé › Fichier CSV</span>.'), ('Vérifier', 'Chaque ligne reçoit un type et une catégorie, modifiables.'), ('Valider', 'Touchez Importer.')])
+  st([('Exporter', 'Depuis votre banque, exportez vos opérations en CSV.'), ('Importer', '<span class="path">Ajouter › Importer un relevé › Fichier CSV</span>.'), ('Vérifier', 'Chaque ligne reçoit un type et une catégorie, modifiables. La croix retire une ligne.'), ('Valider', 'Touchez Importer.')])
   + figs([('Zéro doublon', 'Les relevés qui se chevauchent sont dédoublonnés.'), ('Investi ≠ dépensé', 'Les virements vers vos plateformes vont en « Investissement ».'), ('Tous formats', 'Débit / crédit, montant signé, dates françaises ou anglaises.')]), top=120, h=30)
 # 11 · 06 suite
 cont('06', 'Importer vos relevés', 'import_bitstack.png',
@@ -275,19 +275,19 @@ QA = [('Où sont mes données ?', 'Uniquement sur votre appareil. Si vous active
 pages.append(('open', '<div class="band" style="height:80mm"></div><div class="n">10</div><h2 style="top:50mm">Questions<br>fréquentes</h2>'
   + '<div class="flow" style="top:94mm"><div class="qcols">' + ''.join(f'<div class="qa"><h4>{q}</h4><p>{a}</p></div>' for q, a in QA) + '</div></div>'))
 # 20 · 11 informations
-INFO = [('Un outil de suivi, pas de conseil', 'Invest.co organise vos finances personnelles. Ce n\'est ni un conseil en investissement, ni un conseil fiscal, juridique ou patrimonial, et aucun produit n\'est recommandé. Les performances passées ne préjugent pas des performances futures ; tout investissement comporte un risque de perte en capital.'),
+INFO = [('Un outil de suivi, pas de conseil', 'Patrimeo organise vos finances personnelles. Ce n\'est ni un conseil en investissement, ni un conseil fiscal, juridique ou patrimonial, et aucun produit n\'est recommandé. Les performances passées ne préjugent pas des performances futures ; tout investissement comporte un risque de perte en capital.'),
         ('Des estimations fiscales', 'Montants nets d\'impôt et récap fiscal sont estimés d\'après les règles en vigueur et vos réglages. Ils ne remplacent pas votre déclaration : vérifiez sur impots.gouv.fr et consultez un professionnel en cas de doute.'),
         ('L\'exactitude des données', 'Les calculs reposent sur ce que vous saisissez ou importez. Les cours viennent de sources tierces, sans garantie. Taux et plafonds sont mis à jour avec l\'appli et consultables dans les Réglages.'),
         ('Confidentialité', 'Vos données restent sur votre appareil et ne sont pas collectées. Protégez l\'accès à votre téléphone et gardez vos exports en lieu sûr : ils contiennent toutes vos informations en clair.'),
         ('Marques', 'Bitstack, Google Drive, Chrome, Safari et les autres noms cités sont des marques de leurs propriétaires. Leur mention est informative et n\'implique aucun partenariat.')]
 pages.append(('open', '<div class="band" style="height:80mm"></div><div class="n">11</div><h2 style="top:50mm">Informations<br>importantes</h2>'
   + '<div class="flow" style="top:94mm">' + ''.join(f'<h3>{a}</h3><p style="max-width:160mm">{b}</p>' for a, b in INFO)
-  + '<p class="small" style="margin-top:8mm">Guide utilisateur Invest.co, édition {{EDITION}}, version {{VERSION}} de l\'appli. Les écrans présentés utilisent des données fictives.</p></div>'))
+  + '<p class="small" style="margin-top:8mm">Guide utilisateur Patrimeo, édition {{EDITION}}, version {{VERSION}} de l\'appli. Les écrans présentés utilisent des données fictives.</p></div>'))
 
 body = ''
 for i, (kind, h) in enumerate(pages):
     f = '' if kind == 'cover' else foot(i + 1)
     body += f'<section class="page {kind}">\n  {h}\n  {f}\n</section>\n'
-html = f'<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><title>Invest.co — Guide utilisateur</title>\n<style>{CSS}</style></head><body>\n{body}</body></html>\n'
+html = f'<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><title>Patrimeo — Guide utilisateur</title>\n<style>{CSS}</style></head><body>\n{body}</body></html>\n'
 open(OUT, 'w', encoding='utf-8').write(html)
 print(len(pages), 'pages')

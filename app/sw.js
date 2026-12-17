@@ -1,4 +1,4 @@
-/* Service worker Invest.co — hors-ligne + mises à jour fiables.
+/* Service worker Patrimeo — hors-ligne + mises à jour fiables.
    La version vient de version.js : modifier ce fichier suffit pour qu'une mise à jour soit détectée. */
 importScripts('version.js');
 const CACHE = 'investco-' + self.APP_VERSION;

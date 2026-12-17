@@ -1,4 +1,4 @@
-/* Invest.co — lecture de relevés CSV de toute banque et des exports crypto (Bitstack…).
+/* Patrimeo — lecture de relevés CSV de toute banque et des exports crypto (Bitstack…).
    Fonctions pures, testées dans tests/csvimport.test.js. Aucune hypothèse sur une banque précise :
    on détecte l'encodage, le séparateur, la ligne de titres (après d'éventuelles lignes d'en-tête),
    puis le rôle de chaque colonne d'après son titre ET son contenu. */
@@ -219,7 +219,7 @@
     const dateOrd = dateOrder(data.map((r) => r[m.date]));
     const decOf = (j) => (j >= 0 ? profiles[j].dec : ',');
     const out = []; let skipped = 0;
-    data.forEach((r) => {
+    data.forEach((r, src) => {
       const date = m.date >= 0 ? parseDate(r[m.date], dateOrd) : null;
       let amount = null;
       if (m.debit >= 0 || m.credit >= 0) {
@@ -235,7 +235,7 @@
       const parts = [m.label >= 0 ? r[m.label] : ''].concat(m.details.map((j) => r[j])).map((x) => String(x || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
       const label = [...new Set(parts)].join(' · ') || 'Opération';
       const bal = m.balance >= 0 ? parseAmount(r[m.balance], decOf(m.balance)) : null;
-      out.push({ raw: r, date, label, amount: Math.round(amount * 100) / 100, currency: m.currency >= 0 ? String(r[m.currency] || '').toUpperCase() : 'EUR', balance: bal == null ? null : Math.round(bal * 100) / 100 });
+      out.push({ src, raw: r, date, label, amount: Math.round(amount * 100) / 100, currency: m.currency >= 0 ? String(r[m.currency] || '').toUpperCase() : 'EUR', balance: bal == null ? null : Math.round(bal * 100) / 100 });
     });
     const unsigned = out.length > 2 && m.debit < 0 && m.credit < 0 && m.sens < 0 && out.every((x) => x.amount > 0);
     return { rows: out, skipped, delim, headerRow: h, header, map: m, unsigned, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
@@ -290,7 +290,7 @@
     const sats = map.qty >= 0 && /sat/.test(hs[map.qty]);
     const dateOrd = dateOrder(data.map((r) => r[map.date]));
     const out = []; let skipped = 0;
-    data.forEach((r) => {
+    data.forEach((r, src) => {
       const date = map.date >= 0 ? parseDate(r[map.date], dateOrd) : null;
       if (!date) { skipped++; return; }
       if (map.state >= 0 && SKIP_STATE.test(strip(r[map.state]))) { skipped++; return; }
@@ -302,7 +302,7 @@
       let kind = map.type >= 0 ? cryptoKind(r[map.type]) : null;
       if (!kind) kind = (q != null && q < 0) || (eur != null && eur > 0 && q != null && q < 0) ? 'Vente' : 'Achat';
       if (q == null && eur == null) { skipped++; return; }
-      out.push({ date, kind, q: q == null ? null : Math.abs(q), eur: eur == null ? null : Math.round(Math.abs(eur) * 100) / 100, fee: Math.round(fee * 100) / 100,
+      out.push({ src, date, kind, q: q == null ? null : Math.abs(q), eur: eur == null ? null : Math.round(Math.abs(eur) * 100) / 100, fee: Math.round(fee * 100) / 100,
         asset: map.asset >= 0 ? String(r[map.asset] || '').trim() : '', raw: map.type >= 0 ? String(r[map.type] || '') : '' });
     });
     return { rows: out, skipped, delim, headerRow: h, header, map, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
@@ -353,7 +353,7 @@
     const out = []; let skipped = 0;
     const cell = (r, j) => (j >= 0 ? String(r[j] == null ? '' : r[j]).trim() : '');
     const num = (r, j) => { const n = parseAmount(cell(r, j), '.'); return n == null ? null : Math.abs(n); };
-    data.forEach((r) => {
+    data.forEach((r, src) => {
       const date = parisDay(cell(r, m.date), cell(r, m.tz));
       const inn = num(r, m.inn), outA = num(r, m.out), inC = cell(r, m.innCur), outC = cell(r, m.outCur);
       if (!date || (!inn && !outA)) { skipped++; return; }
@@ -368,7 +368,7 @@
       else if (inn && !inF && !outA) { q = inn; asset = inC; kind = [desc, type].some((x) => cryptoKind(x) === 'Gratuit') ? 'Gratuit' : 'Ignorer'; }
       else if (outA && !outF && !inn) { q = outA; asset = outC; }
       else { eur = inn || outA; }
-      out.push({ date, kind, q, eur: eur == null ? null : cents(eur), fee, asset, raw: desc || type, id: cell(r, m.id) || undefined });
+      out.push({ src, date, kind, q, eur: eur == null ? null : cents(eur), fee, asset, raw: desc || type, id: cell(r, m.id) || undefined });
     });
     return { rows: out, skipped };
   }
@@ -400,7 +400,7 @@
     const dec = {}; ['qty', 'price', 'net', 'fee'].forEach((k) => { dec[k] = decimalOf(data.map((r) => cell(r, map[k]))); });
     const num = (r, k) => parseAmount(cell(r, map[k]), dec[k]), ord = dateOrder(data.map((r) => cell(r, map.date)));
     let out = [], skipped = 0;
-    data.forEach((r) => {
+    data.forEach((r, src) => {
       const date = parseDate(cell(r, map.date), ord), net = num(r, 'net'), q0 = num(r, 'qty'), pu = num(r, 'price'), raw = cell(r, map.type);
       if (!date) { skipped++; return; }
       const q = q0 ? Math.abs(q0) : null, gross = q != null && pu != null ? cents(q * pu) : null;
@@ -413,7 +413,7 @@
       if (!fee && gross != null && net != null) { const d = cents(kind === 'Achat' ? total - gross : gross - total); if (d > 0 && d <= Math.max(10, gross * 0.02)) fee = d; }
       const m = kind === 'Achat' ? cents(total - fee) : kind === 'Vente' ? cents(total + fee) : total;
       const isin = cell(r, map.isin).toUpperCase().replace(/\s/g, '');
-      out.push({ date, kind, name: cell(r, map.name), isin: /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) ? isin : '', q: kind === 'Achat' || kind === 'Vente' ? q : null, pu, m, fee: kind === 'Achat' || kind === 'Vente' ? cents(fee) : 0, raw, check });
+      out.push({ src, date, kind, name: cell(r, map.name), isin: /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) ? isin : '', q: kind === 'Achat' || kind === 'Vente' ? q : null, pu, m, fee: kind === 'Achat' || kind === 'Vente' ? cents(fee) : 0, raw, check });
     });
     // Ordre chronologique (le relevé va souvent du plus récent au plus ancien) : indispensable au prix de revient moyen
     if (out.length > 1 && out[0].date > out[out.length - 1].date) out.reverse();
@@ -511,14 +511,14 @@
     const headDate = (() => { for (const line of t.split(/\r?\n/).slice(0, Math.max(1, h))) { const m = line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/); if (m) { const d = parseDate(m[1], 'dmy'); if (d) return d; } } return null; })();
     // Situation : un support par ligne et sa valeur, sans colonne de dates (date en tête du relevé)
     if (c.support >= 0 && c.value >= 0 && !hasDateCol) {
-      const positions = data.map((r) => ({ support: String(r[c.support] || '').replace(/\s+/g, ' ').trim(), value: dec(r[c.value]), units: c.units >= 0 ? dec(r[c.units]) : null, vl: c.vl >= 0 ? dec(r[c.vl]) : null }))
+      const positions = data.map((r, src) => ({ src, support: String(r[c.support] || '').replace(/\s+/g, ' ').trim(), value: dec(r[c.value]), units: c.units >= 0 ? dec(r[c.units]) : null, vl: c.vl >= 0 ? dec(r[c.vl]) : null }))
         .filter((x) => x.support && x.value != null && !/^total/.test(strip2(x.support)));
       return { mode: 'situation', date: headDate, positions, cols: c, header, columns: header || [] };
     }
     const B = readBank(t, Object.assign({}, o, { delim }));
     const ops = B.rows.map((r) => { const label = c.label >= 0 && c.label !== B.map.label ? [r.raw[c.label], r.label].filter(Boolean).join(' · ') : r.label;
       const support = c.support >= 0 ? String(r.raw[c.support] || '').replace(/\s+/g, ' ').trim() : '', units = c.units >= 0 ? dec(r.raw[c.units]) : null;
-      const kind = lifeKind(label, r.amount); return { date: r.date, label, amount: r.amount, support, units: units == null ? null : Math.abs(units), kind, leg: kind === 'Arbitrage' ? lifeLeg(label, r.amount) : null }; });
+      const kind = lifeKind(label, r.amount); return { src: r.src, date: r.date, label, amount: r.amount, support, units: units == null ? null : Math.abs(units), kind, leg: kind === 'Arbitrage' ? lifeLeg(label, r.amount) : null }; });
     return { mode: 'ops', ops, cols: c, map: B.map, header, columns: B.columns, skipped: B.skipped, date: headDate };
   }
   // Arbitrages : les lignes « sortie » et « entrée » d'une même date sont appariées (le total doit concorder à 1 € près)

@@ -1,4 +1,4 @@
-# Invest.co
+# Patrimeo
 
 Application personnelle de suivi de patrimoine (PWA, JavaScript sans build), hébergée sur Netlify.
 Les données restent sur l'appareil (et éventuellement dans le Google Drive de l'utilisateur) :
@@ -37,8 +37,8 @@ netlify.toml            configuration Netlify
    - ajouter la version **en tête** de `docs/changelog.json` (textes au vouvoiement, types new / improved / fixed) ;
    - si une fonctionnalité décrite dans le guide change : mettre à jour `docs/guide/guide.html`,
      puis `"guide": true` et la liste des sections dans `"guideChanges"` ;
-   - `node docs/build.js` → `docs/dist/Invest.co - Guide utilisateur v<version>.pdf` et
-     `docs/dist/Invest.co - Notes de version <version>.pdf` (captures régénérées automatiquement ;
+   - `node docs/build.js` → `docs/dist/Patrimeo - Guide utilisateur v<version>.pdf` et
+     `docs/dist/Patrimeo - Notes de version <version>.pdf` (captures régénérées automatiquement ;
      le script s'arrête si le changelog ne correspond pas à `version.js` ou si une page déborde).
      Première fois : `npm install --prefix docs`.
 5. Lancer `node tests/run.js` : tout doit être « OK ». **Ne pousser que si tous les tests passent**

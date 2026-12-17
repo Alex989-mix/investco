@@ -1,4 +1,4 @@
-/* Invest.co — calculs financiers purs (sans interface), testés dans tests/finance.test.js.
+/* Patrimeo — calculs financiers purs (sans interface), testés dans tests/finance.test.js.
    Règles du projet :
    - les montants sont stockés en centimes entiers (voir toCents / fromCents et MONEY_FIELDS) ;
    - les taux et plafonds réglementaires ne sont jamais codés en dur dans l'appli : ils viennent de

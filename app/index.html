@@ -7,12 +7,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.coingecko.com https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://api.twelvedata.com https://www.googleapis.com https://accounts.google.com/gsi/ wss://ws.kraken.com; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Invest.co</title>
+<title>Patrimeo</title>
 <meta name="theme-color" content="#0B1420">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Invest.co">
+<meta name="apple-mobile-web-app-title" content="Patrimeo">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -113,6 +113,7 @@ input:focus,select:focus{outline:none;border-color:var(--orange);box-shadow:0 0 
 .toast{pointer-events:none}.toast.on.act{pointer-events:auto;display:flex;align-items:center;gap:14px}
 .toast button{background:none;border:0;border-left:1px solid rgba(255,255,255,.45);color:#fff;font:inherit;font-weight:700;padding:8px 4px 8px 14px;min-height:40px;cursor:pointer;text-decoration:underline}
 .rw .rx{flex:none;width:44px;height:44px;margin:-6px -12px -6px -6px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:12px;color:var(--ink3);cursor:pointer}
+.implist .rw .rx,#il_rev .rw .rx{width:38px;margin:-6px -10px -6px -4px}.rsel{display:flex;flex-direction:column;gap:4px;align-items:stretch;flex:none;max-width:150px}
 .rw .rx svg{width:17px;height:17px}.rw .rx:active{color:var(--neg);background:var(--card2)}
 .toast.on{opacity:1}.toast.err{background:var(--neg)}
 .note{font-size:12px;color:var(--ink3);line-height:1.6;margin-top:8px}
@@ -287,12 +288,12 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 </style>
 </head>
 <body>
-<div id="splash"><div class="sp-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></div><div class="sp-name">Invest.co</div></div>
+<div id="splash"><div class="sp-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></div><div class="sp-name">Patrimeo</div></div>
 <div id="updbar" class="updbar"><span>Nouvelle version disponible</span><b>Mettre à jour</b></div>
 
 <div class="top"><div class="wrap spread">
   <div class="row"><div class="brandmark"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></div>
-    <div><h1>Invest.co</h1><div class="sub" id="asof">—</div></div></div>
+    <div><h1>Patrimeo</h1><div class="sub" id="asof">—</div></div></div>
   <div class="row">
     <button class="btn icon" onclick="refreshPrices()" title="Actualiser les cours"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
     <button class="btn icon" onclick="toggleTheme()" title="Thème" id="themebtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button>
@@ -314,7 +315,7 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 <div id="hlp" role="dialog" aria-modal="true" aria-labelledby="hlp-t" onclick="if(event.target===this)hideHelp()"><div class="hlp-card"><div class="spread"><h2 id="hlp-t" style="font-size:17px"></h2><button class="btn sm" onclick="hideHelp()">Compris</button></div><div class="hlp-b" id="hlp-b"></div></div></div>
 <div class="toast" id="toast"></div>
 <div id="lock" aria-modal="true" role="dialog"><div class="lk-logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-  <h2>Invest.co</h2><div class="sub" id="lk-sub">Saisissez votre code</div><div class="dots" id="lk-dots"></div><div class="msg" id="lk-msg"></div>
+  <h2>Patrimeo</h2><div class="sub" id="lk-sub">Saisissez votre code</div><div class="dots" id="lk-dots"></div><div class="msg" id="lk-msg"></div>
   <div class="pad" id="lk-pad"></div><div class="lk-links"><a id="lk-bio" onclick="lockBio()" style="display:none">Empreinte / visage</a><a onclick="lockForgot()">Code oublié ?</a></div></div>
 
 <script src="version.js"></script>
@@ -363,7 +364,7 @@ const r2=v=>Math.round((v||0)*100)/100;
 const PAL=['#6BA3C6','#A3C4DA','#D4E1EA','#14385C','#3D82AF','#1F5C8C','#0A1A2F','#F7931A'];
 const CATCOL={'Logement':'#F7931A','Courses':'#3D82AF','Transport':'#14385C','Loisirs':'#6BA3C6','Abonnements':'#A3C4DA','Santé':'#4E7A5E','Restau':'#B0743C','Shopping':'#8B5E83','Investissement':'#2BB673','Autres':'#63788A'};
 const CATS=Object.keys(CATCOL);
-let tT;function toast(m,e){const t=$('#toast');t.textContent=m;t.className='toast on'+(e?' err':'');clearTimeout(tT);delUndo=[];tT=setTimeout(()=>t.className='toast',2600);}
+let tT;function toast(m,e){const t=$('#toast');t.textContent=m;t.className='toast on'+(e?' err':'');clearTimeout(tT);delUndo=[];cutUndo=[];tT=setTimeout(()=>t.className='toast',2600);}
 // ---- Suppression d'une opération par la croix : immédiate, annulable pendant 7 secondes (plusieurs à la suite comprises)
 let delUndo=[];
 function dropMov(i){const m=DB.movements[i];if(!m)return false;const prev=delUndo;DB.movements.splice(i,1);save();renderAll();
@@ -474,18 +475,18 @@ function assetCalc(a){
   // Méthode du PRU (prix de revient unitaire moyen pondéré, frais d'achat inclus) :
   // une vente retire PRU × quantité vendue du coût de revient ; le PRU des parts restantes ne change pas.
   const mv=DB.movements.filter(m=>m.p===a.name).slice().sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
-  let cost=0,qty=0,ops=mv.length,first=null,divs=0,divsY=0;const realized=[],yr=String(today().getFullYear());
+  let cost=0,qty=0,fees=0,ops=mv.length,first=null,divs=0,divsY=0;const realized=[],yr=String(today().getFullYear());
   mv.forEach(m=>{const g=(m.q!=null&&m.pu!=null)?m.q*m.pu:(m.m!=null?m.m:0);
     const q=m.q!=null?m.q:((m.m!=null&&m.pu)?m.m/m.pu:0);
     if(m.t==='Dividende'){divs+=(+m.m||0);if(String(m.d).slice(0,4)===yr)divsY+=(+m.m||0);return;} // sans effet sur le PRU
-    if(m.t==='Achat'){cost+=g+(m.f||0);qty+=q;if(!first||m.d<first)first=m.d;}
+    if(m.t==='Achat'){cost+=g+(m.f||0);fees+=(+m.f||0);qty+=q;if(!first||m.d<first)first=m.d;}
     else if(m.t==='Vente'){const unit=qty?cost/qty:0,qs=Math.min(q,qty),out=unit*qs;
-      realized.push({d:m.d,pv:(g-(m.f||0))-out});cost-=out;qty-=qs;if(qty<=1e-9){qty=0;cost=0;}}});
+      realized.push({d:m.d,pv:(g-(m.f||0))-out});fees-=qty?fees*qs/qty:0;cost-=out;qty-=qs;if(qty<=1e-9){qty=0;cost=0;fees=0;}}});
   const inv=cost,pru=qty?cost/qty:0,value=qty*(a.price||0),pv=value-inv,pvp=inv?pv/inv:0;
   const pm=pru,fv=a.sellFee||0,fc=pm/(1-fv),tax=a.env==='PEA'?0:cryptoTaxRate(),obj=DB.settings.objNet; // PEA : pas d'impôt à la vente tant que le plan reste ouvert
   const po=qty?(inv*(1+obj-tax)/(1-tax))/(qty*(1-fv)):0;
   let st='—';if(a.price){if(a.price<pm)st='À perte';else if(a.price<fc)st='Frais non couverts';else if(a.price<po)st='Rentable';else st='Objectif atteint';}
-  return {inv,qty,pru,value,pv,pvp,ops,first,pm,fc,po,st,tax,realized,divs:r2(divs),divsY:r2(divsY)};
+  return {inv,fees:r2(fees),qty,pru,value,pv,pvp,ops,first,pm,fc,po,st,tax,realized,divs:r2(divs),divsY:r2(divsY)};
 }
 // ---- PEA : fiche unique (ouverture, établissement, versements datés)
 const peaOps=()=>DB.movements.filter(m=>DB.assets.some(a=>a.env==='PEA'&&a.name===m.p));
@@ -961,7 +962,7 @@ function genFiscalPdf(){
 function maybeOnboard(force){
   if(!force&&(!isFresh||DB.settings.onboarded))return;
   openSheet(`<div style="text-align:center;padding:8px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:var(--hero);display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></div>
-     <h2>Bienvenue sur Invest.co</h2><div style="color:var(--ink2);font-size:13.5px;margin-top:6px;line-height:1.6">Suivez bourse, crypto, épargne, immobilier et budget au même endroit.</div></div>
+     <h2>Bienvenue sur Patrimeo</h2><div style="color:var(--ink2);font-size:13.5px;margin-top:6px;line-height:1.6">Suivez bourse, crypto, épargne, immobilier et budget au même endroit.</div></div>
    <div class="field"><button class="btn primary" style="width:100%" onclick="onboardCompose()">Partir de mes données (vide)</button><div class="hint" style="text-align:center">Vous choisissez ensuite ce que vous voulez suivre.</div></div>
    <div class="field"><button class="btn" style="width:100%" onclick="onboardDemo()">Explorer avec les exemples</button></div>
    <div class="field" style="margin-top:4px"><button class="btn" style="width:100%" onclick="closeSheet();openGuide()">${svgI('book')} Guide : cours en direct & synchro Drive</button><div class="hint" style="text-align:center">Facultatif — l'appli marche aussi sans.</div></div>`);}
@@ -1343,7 +1344,7 @@ function openGuide(){
      <div style="font-weight:650;font-size:13px;margin-top:10px">À faire une seule fois — créer un « ID client » :</div>
      <ol style="font-size:13px;color:var(--ink);line-height:1.7;padding-left:20px;margin:6px 0 0">
        <li>Ouvrez <b>console.cloud.google.com</b> et connectez-vous.</li>
-       <li>En haut, créez un projet (ex. « Invest.co »).</li>
+       <li>En haut, créez un projet (ex. « Patrimeo »).</li>
        <li>Menu ▸ <b>APIs et services</b> ▸ <b>Bibliothèque</b> → cherche <b>Google Drive API</b> → <b>Activer</b>.</li>
        <li>Menu ▸ <b>APIs et services</b> ▸ <b>Écran de consentement OAuth</b> → type <b>Externe</b> → renseignez le nom de l'appli et votre e-mail → enregistrez. Dans <b>Utilisateurs test</b>, ajoutez votre adresse Gmail.</li>
        <li><b>Identifiants</b> ▸ <b>Créer des identifiants</b> ▸ <b>ID client OAuth</b> → type <b>Application Web</b>.</li>
@@ -1410,6 +1411,8 @@ function modMove(id,d){const st=Mods.normalize(DB.settings.modules),T=Mods.place
   DB.settings.modules=st;save();renderAll();openModules();}
 function opsFor(name){return DB.movements.map((m,gi)=>({m,gi})).filter(({m})=>m.p===name||(m.t==='Transfert'&&m.p2===name)).sort((a,b)=>a.m.d<b.m.d?1:-1);}
 function addOpFor(name,type){dupTemplate={d:ymd(today()),p:name,p2:'',t:type,q:'',pu:'',m:'',f:'',n:''};editMov(-1);dupTemplate=null;}
+// Frais d'achat des titres encore détenus, déjà compris dans la somme investie (Bitstack et d'autres plateformes ne les comptent pas)
+const feeLine=c=>c.qty&&c.fees>0?`<div class="hint" id="fee_line" style="margin-top:8px">Dont frais d'achat : ${eur(c.fees)} · hors frais ${eur(r2(c.inv-c.fees))}</div>`:'';
 function bonusLine(a,ops){const q=ops.reduce((t,{m})=>t+(isFreeMov(m)?+m.q:0),0);
   return q?`<div class="hint" id="bonus_line" style="margin-top:8px">Dont bonus reçus : ${QTY(r8(q))} ${esc(unitOf(a))}${a.price?' ('+eur(q*a.price)+')':''}, comptés dans la valeur mais pas dans la somme investie.</div>`:'';}
 function productDetail(name){
@@ -1420,7 +1423,7 @@ function productDetail(name){
   if(asset){const c=assetCalc(asset),dc=dayChgHtml(asset);
     top=sheetTop(esc(name),`${esc(asset.ticker||'')} · ${esc(assetGroup(asset))}${liveAssetPair(asset)&&LIVE.status==='on'?' · <span class="pos">● direct</span>':''}`);
     body=heroCard({label:'Valeur',value:eur0(c.value),pill:c.inv?{t:`${c.pv>=0?'+':''}${eur0(c.pv)} · ${c.pvp>=0?'+':''}${PCT1(c.pvp)}`,tone:c.pv>=0?'pos':'neg',arrow:c.pv>=0?'up':'down'}:null,
-        sub:dc?'Aujourd\'hui '+dc:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},{l:'Prix de revient',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur0(c.inv)}]})+bonusLine(asset,ops)+
+        sub:dc?'Aujourd\'hui '+dc:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},{l:'Prix de revient',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur0(c.inv)}]})+feeLine(c)+bonusLine(asset,ops)+
       `<div class="acts"><button class="btn primary" onclick="addOpFor('${qn}','Achat')">${svgI('plus')}Achat</button><button class="btn" onclick="addOpFor('${qn}','Vente')">${svgI('down')}Vente</button><button class="btn sq" aria-label="Modifier la ligne" onclick="editAsset(${ai})">✎</button></div>`+
       (c.qty?secHead('target','Seuils de revente '+hq('seuils'),statusPill(c.st))+`<div class="lgrp rows">${rowItem({n:'Point mort',d:'vous récupérez votre mise',a:eur(c.pm)})}${rowItem({n:'Frais couverts',d:'frais d\'achat et de vente compris',a:eur(c.fc)})}${rowItem({n:`+${(DB.settings.objNet*100).toFixed(0)} % net d'impôt`,d:'votre objectif',a:eur(c.po)})}</div>`:'');}
   else if(sav){const c=savingCalc(sav);
@@ -1477,7 +1480,7 @@ const HELP={
     <p><b>Avant la retraite</b> : chaque versement déduit réduit votre revenu imposable, dans la limite de votre <b>plafond</b> de l'année. Économie ≈ versement × votre tranche marginale d'imposition.</p>
     <p><b>À la sortie en capital</b> : la part de versements déduits est imposée au barème (sans prélèvements sociaux), la part de versements non déduits est exonérée, la part de gains supporte ${fin(r2((param('tax.ir.pfu')||0)*100))} % d'impôt et ${fin(r2(taxPS()*100))} % de prélèvements sociaux. Simulez-la depuis la fiche du plan.</p>`],
   perPlafond:['Plafond de déduction',()=>`<p>Vos versements sur un PER sont déductibles jusqu'à un plafond annuel : 10 % de vos revenus d'activité de l'année précédente, entre ${eur0(param('per.plafond.min'))} et ${eur0(param('per.plafond.max'))} pour les versements de ${today().getFullYear()}.</p>
-    <p>Le plafond non utilisé se reporte sur les années suivantes (3 ans, 5 ans pour les plafonds acquis depuis 2026). Le <b>montant exact, reports compris</b>, figure sur votre avis d'impôt (« Plafond épargne retraite ») : indiquez-le, sinon Invest.co l'estime sans les reports.</p>
+    <p>Le plafond non utilisé se reporte sur les années suivantes (3 ans, 5 ans pour les plafonds acquis depuis 2026). Le <b>montant exact, reports compris</b>, figure sur votre avis d'impôt (« Plafond épargne retraite ») : indiquez-le, sinon Patrimeo l'estime sans les reports.</p>
     <p>Depuis 2026, les versements faits à partir de 70 ans ne sont plus déductibles. Les versements de l'année se déclarent case 6NS (déclarant 1) ou 6NT (déclarant 2) l'année suivante.</p>`],
   perDed:['Versement déduit ou non',()=>`<p>Par défaut, un versement sur un PER est <b>déduit</b> de vos revenus : il réduit votre impôt aujourd'hui, et sera imposé au barème à la sortie.</p>
     <p>Vous pouvez renoncer à la déduction (versement <b>non déduit</b>) : pas d'économie aujourd'hui, mais ce capital sortira sans impôt. Seuls les gains seront alors imposés.</p>`],
@@ -1541,7 +1544,7 @@ const HELP={
   resaleRegime:['Régime de l\'achat-revente',()=>`<p>Acheter pour revendre avec profit est une activité commerciale (micro-BIC : imposition sur le chiffre d'affaires après abattement).</p><p>Revendre ses propres affaires d'occasion n'est pas imposable, sauf objet vendu plus de 5 000 € et bijoux / objets d'art.</p>`],
   rules:['Règles de catégories',()=>`<p>Si le libellé d'une dépense contient le mot-clé, elle reçoit la catégorie choisie, à l'import de relevé comme à la saisie.</p><p>Vos règles passent avant les règles intégrées.</p>`],
   impSaving:['Relevé d\'un compte d\'épargne',()=>`<p>Les opérations du relevé sont rattachées au compte choisi : versements, retraits, intérêts, et virements avec votre compte courant (comptés une seule fois, même si vous importez aussi le relevé du compte courant).</p><p>Le <b>solde au début du relevé</b> aligne l'historique : un ajustement daté de la veille est ajouté, rien n'est effacé. À la fin, l'appli compare son solde avec le dernier solde du relevé.</p><p>Pour un livret réglementé, les intérêts de l'année sont ensuite recalculés quinzaine par quinzaine sur vos vrais mouvements.</p>`],
-  import:['Importer un relevé',()=>`<p>Tout relevé CSV de banque (ligne de titres, colonnes et format reconnus automatiquement), relevé d'un compte d'épargne (onglet Épargne) export de plateforme crypto (Bitstack, Coinbase…) ou historique de bourse d'un PEA ou compte-titres (BoursoBank…).</p><p>Les opérations déjà importées sont ignorées.</p>`],
+  import:['Importer un relevé',()=>`<p>Avant d'importer, la <b>croix</b> retire une ligne de la liste. Rien n'est supprimé dans l'appli.</p><p>Tout relevé CSV de banque (ligne de titres, colonnes et format reconnus automatiquement), relevé d'un compte d'épargne (onglet Épargne) export de plateforme crypto (Bitstack, Coinbase…) ou historique de bourse d'un PEA ou compte-titres (BoursoBank…).</p><p>Les opérations déjà importées sont ignorées.</p>`],
   impStk:['Titres du relevé',()=>`<p>Chaque titre est relié à votre ligne de même code ISIN, sinon de même nom. S'il n'existe pas encore, il est créé.</p><p>Indiquez son <b>symbole</b> (ex. CW8) pour que son cours s'actualise. Sans symbole, l'appli garde le dernier cours du relevé.</p>`],
   impTypes:['Types de ligne',()=>`<p><b>Achat</b> : ajouté à votre prix de revient.</p><p><b>Gratuit</b> (parrainage, bonus) : crypto reçue à coût nul, comptée dans la valeur mais pas dans la somme investie.</p><p><b>Corriger</b> : ce bonus était enregistré comme un achat payant ; son coût passe à zéro.</p><p><b>Ignorer</b> : retrait vers votre portefeuille ou dépôt d'euros, qui ne sont ni des achats ni des ventes.</p>`],
   notif:['Rappels',()=>`<p>Alerte à l'ouverture : budget dépassé, versement Bricks à pointer, plafond d'épargne proche, objectif en retard, seuil de déclaration DAC7.</p>`],
@@ -2200,13 +2203,34 @@ function impAnalyze(){
   const txt=$('#imp_txt').value.trim();if(!txt){toast('Collez ou chargez des données',true);return;}
   const delim=CsvImp.detectDelim(txt),rows=CsvImp.parseCSV(txt,delim);
   const tabular=rows.filter(r=>r.length>=2).length>=Math.max(1,rows.length*0.6);
-  impBankMap=null;impCryptoMap=null;impCsv=null;impCrypto=null;
+  impBankMap=null;impCryptoMap=null;impCsv=null;impCrypto=null;impCut=new Set();cutUndo=[];
   impSav=null;
   impLife=null;const isLife=modOn('life')&&(tabular?CsvImp.looksLife(txt):/assurance.?vie|unit[ée]s? de compte|fonds (en )?euros?/i.test(txt.slice(0,600)));
   impStkMap=null;const isStk=tabular&&(CsvImp.looksStocks(txt)||CsvImp.looksPositions(txt));
   if(isStk)impMode='stk';else if(tabular){impMode=CsvImp.looksCrypto(txt)?'ops':(isLife?'life':(CsvImp.looksSaving(txt)?'saving':'bank'));}else{impMode=isLife?'life':'bank';}
   impTabular=tabular;impRender();}
 let impTabular=false;
+// ---- Croix : retirer une ligne avant l'import (les 5 écrans), annulable 7 secondes. Rien n'est supprimé dans l'appli.
+let impCut=new Set(),cutUndo=[];
+const IMP_ARR={bank:()=>impReview,saving:()=>impSav&&impSav.rows,ops:()=>impOps,stk:()=>impStk&&impStk.rows,life:()=>impLife&&impLife.rows};
+const IMP_DRAW={bank:()=>renderReview(),saving:()=>impSavingRev(),ops:()=>{impOpsMatch();renderOpsReview();},stk:()=>{impStkMatch();impStkRender();},life:()=>impLifeRev()};
+const impKey=r=>impMode+':'+r.src, impKeep=L=>L.filter(r=>!impCut.has(impKey(r))); // lignes retirées : mémorisées si l'écran est reconstruit
+const impX=i=>`<button class="rx" aria-label="Retirer cette ligne de l'import" onclick="impDrop(${i})">${svgI('x')}</button>`;
+const impNone=t=>`<div class="emptybox">${[...impCut].some(k=>k.startsWith(impMode+':'))?'Vous avez retiré toutes les lignes.':t}</div>`;
+function impRedraw(){const S=$('#sheet'),O=$('#ov'),q=()=>$('#imp_body .implist'),a=S.scrollTop,b=O.scrollTop,c=q()?q().scrollTop:0;
+  IMP_DRAW[impMode]();if(q())q().scrollTop=c;S.scrollTop=a;O.scrollTop=b;
+  const n=$('#imp_n');if(n){const k=IMP_ARR[impMode]().length;n.textContent=k+' opération'+(k>1?'s':'');}}
+function impDrop(i){const L=IMP_ARR[impMode](),r=L&&L[i];if(!r)return;
+  const prev=cutUndo,step={mode:impMode,key:impKey(r),L,copy:L.slice(),T:impStkT,env:impStkEnv};impCut.add(step.key);L.splice(i,1);
+  if(impMode==='stk')impStkT=impStkT.filter(t=>L.some(o=>stkKey(o)===t.key));
+  impRedraw();toast('');cutUndo=prev.concat([step]);const n=cutUndo.length,t=$('#toast');
+  t.innerHTML=`<span>${n>1?n+' lignes retirées':'Ligne retirée'}</span><button onclick="undoCut()">Annuler</button>`;t.className='toast on act';
+  clearTimeout(tT);tT=setTimeout(()=>{t.className='toast';cutUndo=[];},7000);}
+function undoCut(){const U=cutUndo;if(!U.length)return;U.forEach(u=>impCut.delete(u.key));
+  if($('#imp_body')){const f=U[0],L=IMP_ARR[impMode]();
+    if(U.every(u=>u.mode===impMode&&u.L===L)){L.splice(0,L.length,...f.copy);if(impMode==='stk'){if(f.env===impStkEnv)impStkT=f.T;else impStkLink();}impRedraw();}
+    else{if(U.some(u=>u.mode==='saving'))impSav=null;if(U.some(u=>u.mode==='life'))impLife=null;impBuild();}} // écran reconstruit entre-temps
+  toast(U.length>1?U.length+' lignes rétablies':'Ligne rétablie');}
 function impRender(){
   const tabs=`<div class="subtabs" style="margin:14px 0 10px"><div class="subtab ${impMode==='bank'?'on':''}" onclick="setImpMode('bank')">${svgI('card')} Relevé bancaire</div><div class="subtab ${impMode==='saving'?'on':''}" onclick="setImpMode('saving')">${svgI('bank')} Épargne</div><div class="subtab ${impMode==='ops'?'on':''}" onclick="setImpMode('ops')">${svgI('chart')} Plateforme</div>${modOn('stocks')||impMode==='stk'?`<div class="subtab ${impMode==='stk'?'on':''}" onclick="setImpMode('stk')">${svgI('chart')} Actions et ETF</div>`:''}${modOn('life')?`<div class="subtab ${impMode==='life'?'on':''}" onclick="setImpMode('life')">${svgI('shield')} Assurance-vie</div>`:''}</div>`;
   $('#imp_result').innerHTML=tabs+'<div id="imp_body"></div>';impBuild();
@@ -2241,30 +2265,31 @@ function impBankReview(){
   impReview=[];
   if(impTabular&&impCsv){
     const nosign=$('#bm_nosign')&&$('#bm_nosign').checked;
-    impCsv.rows.forEach(r=>impReview.push({date:r.date,label:r.label,amount:nosign?-Math.abs(r.amount):r.amount}));
+    impCsv.rows.forEach(r=>impReview.push({src:r.src,date:r.date,label:r.label,amount:nosign?-Math.abs(r.amount):r.amount}));
   }else{
-    ($('#imp_txt').value||'').split(/\n/).forEach(line=>{line=line.replace(/\s+/g,' ').trim();if(!line)return;
+    ($('#imp_txt').value||'').split(/\n/).forEach((line,src)=>{line=line.replace(/\s+/g,' ').trim();if(!line)return;
       const dm=line.match(/(\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?)/);
       const ams=[...line.matchAll(/(-|\()?\s?(\d[\d  \u00a0]*[.,]\d{2})\)?\s*€?/g)].filter(a=>a[2]);if(!ams.length)return;
       const pick=ams.length>=2?ams[ams.length-2]:ams[ams.length-1];let amt=CsvImp.parseAmount(pick[2]);if(amt==null)return;
       const neg=pick[1]==='-'||pick[1]==='('||(/pai|cb |carte|retrait|prlv|prelev|achat|facture|cotis/i.test(line)&&!/vir.*re[çc]u|salaire|remb|cr[ée]dit|depot|dépôt/i.test(line));
       amt=neg?-Math.abs(amt):Math.abs(amt);
       let label=line.replace(pick[0],'');if(dm)label=label.replace(dm[0],'');label=label.replace(/\d[\d  \u00a0]*[.,]\d{2}/g,'').replace(/\s+/g,' ').trim()||'Opération';
-      impReview.push({date:dm?pdate(dm[1]):ymd(today()),label,amount:amt});});}
+      impReview.push({src,date:dm?pdate(dm[1]):ymd(today()),label,amount:amt});});}
+  impReview=impKeep(impReview);
   impReview.forEach(r=>{const acc=matchAccount(r.label);if(acc){r.kind='Transfert';r.acc=acc.name;}else if(r.amount<0){r.kind='Dépense';r.cat=autoCat(r.label);}else{r.kind='Revenu';}});
   renderReview();}
 function renderReview(){
-  if(!impReview.length){$('#imp_review').innerHTML='<div class="emptybox">Aucune opération détectée. Vérifiez les colonnes ou le texte.</div>';return;}
+  if(!impReview.length){$('#imp_review').innerHTML=impNone('Aucune opération détectée. Vérifiez les colonnes ou le texte.');return;}
   const kinds=['Dépense','Transfert','Dépôt','Retrait','Revenu','Ignorer'],accs=DB.savings.map(s=>s.name);
   $('#imp_review').innerHTML=`<div class="sub" style="margin-bottom:6px">${impReview.length} opérations — vérifiez puis importez</div>
-    <div style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+
-    impReview.map((r,i)=>`<div class="row" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
+    <div class="implist" style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+
+    impReview.map((r,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
       <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
         <div class="t-sub">${new Date(r.date).toLocaleDateString('fr-FR')} · <span class="${r.amount<0?'neg':'pos'}">${r.amount<0?'−':'+'}${eur0(Math.abs(r.amount))}</span></div></div>
-      <select onchange="impReview[${i}].kind=this.value;renderReview()" style="width:auto;padding:5px;font-size:11px">${kinds.map(k=>`<option ${r.kind===k?'selected':''}>${k}</option>`).join('')}</select>
+      <div class="rsel"><select onchange="impReview[${i}].kind=this.value;renderReview()" style="width:auto;padding:5px;font-size:11px">${kinds.map(k=>`<option ${r.kind===k?'selected':''}>${k}</option>`).join('')}</select>
       ${r.kind==='Dépense'?`<select onchange="impReview[${i}].cat=this.value" style="width:auto;padding:5px;font-size:11px">${CATS.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select>`:''}
       ${(r.kind==='Transfert'||r.kind==='Dépôt'||r.kind==='Retrait')?`<select onchange="impReview[${i}].acc=this.value" style="width:auto;padding:5px;font-size:11px">${accs.map(a=>`<option ${r.acc===a?'selected':''}>${a}</option>`).join('')}</select>`:''}
-    </div>`).join('')+`</div>`;}
+    </div>${impX(i)}</div>`).join('')+`</div>`;}
 function setAllKind(k){impReview.forEach(r=>{r.kind=k;if(k==='Dépense'&&!r.cat)r.cat=autoCat(r.label);});renderReview();}
 function impDoBank(){const cc=compteCourant();let n=0,dup=0,firstExp=null;
   // un virement entre deux comptes apparaît sur les deux relevés, parfois à un ou deux jours d'écart : tolérance de 3 jours
@@ -2291,7 +2316,7 @@ function impSavingUI(){
   const txt=$('#imp_txt').value;impCsv=CsvImp.readBank(txt,{map:impBankMap||undefined});impBankMap=impCsv.map;
   if(!impSav||impSav.src!==txt){const head=txt.split(/\r?\n/).slice(0,3).join(' ').toLowerCase();
     const acc=(S.find(x=>head.includes(x.name.toLowerCase()))||S.find(x=>head.includes(x.type.toLowerCase()))||S.find(x=>x.type==='Livret A')||S[0]).name;
-    impSav={src:txt,acc,rows:impCsv.rows.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(r=>Object.assign({},r,{kind:CsvImp.savingKind(r.label,r.amount)})),bi:CsvImp.balanceInfo(impCsv.rows)};}
+    impSav={src:txt,acc,rows:impCsv.rows.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(r=>Object.assign({},r,{kind:CsvImp.savingKind(r.label,r.amount)})).filter(r=>!impCut.has(impKey(r))),bi:CsvImp.balanceInfo(impCsv.rows)};}
   const m=impCsv.map,cols=impCsv.columns,bi=impSav.bi,first=impSav.rows[0];
   const opts=(k)=>'<option value="-1">—</option>'+cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('');
   const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impBankMap.${k}=+this.value;impSav=null;impSavingUI()">${opts(k)}</select></div>`;
@@ -2305,11 +2330,11 @@ function impSavingUI(){
     <button class="btn primary" style="width:100%;margin-top:10px" onclick="impDoSaving()">Importer sur ce compte</button>`;
   impSavingRev();}
 function impSavingRev(){const R=impSav.rows;
-  $('#is_rev').innerHTML=!R.length?'<div class="emptybox">Aucune opération détectée. Vérifiez les colonnes.</div>':`<div class="sub" style="margin-bottom:6px">${R.length} opérations — vérifiez puis importez</div>
-    <div style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>`<div class="row" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
+  $('#is_rev').innerHTML=!R.length?impNone('Aucune opération détectée. Vérifiez les colonnes.'):`<div class="sub" style="margin-bottom:6px">${R.length} opérations — vérifiez puis importez</div>
+    <div class="implist" style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
       <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
         <div class="t-sub">${pd(r.date).toLocaleDateString('fr-FR')} · <span class="${r.amount<0?'neg':'pos'}">${r.amount<0?'−':'+'}${eur(Math.abs(r.amount))}</span>${r.kind==='Transfert'?(r.amount>=0?' · depuis le compte courant':' · vers le compte courant'):''}</div></div>
-      <select onchange="impSav.rows[${i}].kind=this.value;impSavingRev()" style="width:auto;padding:5px;font-size:11px">${IS_KINDS.map(([k,l])=>`<option value="${k}" ${r.kind===k?'selected':''}>${l}</option>`).join('')}</select></div>`).join('')+'</div>';
+      <select onchange="impSav.rows[${i}].kind=this.value;impSavingRev()" style="width:auto;padding:5px;font-size:11px">${IS_KINDS.map(([k,l])=>`<option value="${k}" ${r.kind===k?'selected':''}>${l}</option>`).join('')}</select>${impX(i)}</div>`).join('')+'</div>';
   impSavingSum();}
 // Opérations à créer pour une ligne du relevé (signe = vu du compte d'épargne)
 function impSavOp(r,acc,cc){const amt=r2(Math.abs(r.amount)),base={d:r.date,q:null,pu:null,f:0,n:r.label.slice(0,80)};
@@ -2372,12 +2397,12 @@ function lifeMatchFund(s,name){const n=lnorm(name),F=s.life.funds;if(!n)return F
 function impLifeParse(){const txt=$('#imp_txt').value;
   if(impTabular)return CsvImp.readLife(txt);
   // texte d'un PDF : une opération par ligne (date, libellé, montant)
-  const ops=[];txt.split(/\n/).forEach(line=>{line=line.replace(/\s+/g,' ').trim();if(!line)return;
+  const ops=[];txt.split(/\n/).forEach((line,src)=>{line=line.replace(/\s+/g,' ').trim();if(!line)return;
     const dm=line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/);if(!dm)return;
     const ams=[...line.matchAll(/(-|−)?\s?(\d[\d   ]*[.,]\d{2})\s*€?/g)].filter(a=>a[2]);if(!ams.length)return;
     const pick=ams[ams.length-1];let amt=CsvImp.parseAmount(pick[2]);if(amt==null||!amt)return;if(pick[1])amt=-Math.abs(amt);
     const label=line.replace(pick[0],'').replace(dm[0],'').replace(/\d[\d   ]*[.,]\d{2}/g,'').replace(/\s+/g,' ').trim()||'Opération';
-    const kind=CsvImp.lifeKind(label,amt);ops.push({date:pdate(dm[1]),label,amount:amt,support:'',units:null,kind,leg:kind==='Arbitrage'?CsvImp.lifeLeg(label,amt):null});});
+    const kind=CsvImp.lifeKind(label,amt);ops.push({src,date:pdate(dm[1]),label,amount:amt,support:'',units:null,kind,leg:kind==='Arbitrage'?CsvImp.lifeLeg(label,amt):null});});
   return {mode:'ops',ops,date:null};}
 function impLifeUI(){const C=lifeContracts();
   if(!C.length){const plain=DB.savings.find(s=>s.type==='Assurance-vie');
@@ -2396,7 +2421,8 @@ function impLifeUI(){const C=lifeContracts();
 // Rattache chaque ligne à un support du contrat choisi
 function impLifeMap(){const s=findSaving(impLife.acc),P=impLife.P;
   if(P.mode==='situation')impLife.rows=P.positions.map(x=>Object.assign({},x,{fund:lifeMatchFund(s,x.support),on:true}));
-  else impLife.rows=P.ops.map(x=>Object.assign({},x,{fund:lifeMatchFund(s,x.support)}));}
+  else impLife.rows=P.ops.map(x=>Object.assign({},x,{fund:lifeMatchFund(s,x.support)}));
+  impLife.rows=impKeep(impLife.rows);}
 function impLifeFundSel(i){const s=findSaving(impLife.acc),r=impLife.rows[i],nw=String(r.fund).startsWith('new:');
   return `<select onchange="impLife.rows[${i}].fund=this.value;impLifeRev()" style="width:auto;max-width:150px;padding:5px;font-size:11px">${s.life.funds.map(f=>`<option value="${f.id}" ${r.fund===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}
     ${r.support?`<option value="new:${esc(r.support)}" ${nw?'selected':''}>Nouveau : ${esc(r.support.slice(0,24))}</option>`:''}</select>`;}
@@ -2404,17 +2430,17 @@ function impLifeFundSel(i){const s=findSaving(impLife.acc),r=impLife.rows[i],nw=
 function impLifeFundValue(s,fid,d){const F=Fin.lifeValue(s.life,DB.movements.filter(m=>String(m.d).slice(0,10)<=d),s.name,d).funds.find(f=>f.id===fid);return F?F.value:0;}
 function impLifeRev(){const s=findSaving(impLife.acc),R=impLife.rows,P=impLife.P;if(!s)return;
   if(P.mode==='situation'){const d=impLife.d;
-    $('#il_rev').innerHTML=!R.length?'<div class="emptybox">Aucun support lu. Vérifiez le fichier.</div>':`<div style="border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>{const nw=String(r.fund).startsWith('new:'),app=nw?0:impLifeFundValue(s,r.fund,d),gap=r2(r.value-app);
-      return `<div class="row" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)"><input type="checkbox" style="width:auto" ${r.on?'checked':''} onchange="impLife.rows[${i}].on=this.checked;impLifeSum()">
+    $('#il_rev').innerHTML=!R.length?impNone('Aucun support lu. Vérifiez le fichier.'):`<div style="border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>{const nw=String(r.fund).startsWith('new:'),app=nw?0:impLifeFundValue(s,r.fund,d),gap=r2(r.value-app);
+      return `<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)"><input type="checkbox" style="width:auto" ${r.on?'checked':''} onchange="impLife.rows[${i}].on=this.checked;impLifeSum()">
         <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.support)}</div>
-        <div class="t-sub">${eur(r.value)}${r.units!=null?' · '+QTY(r.units)+' parts':''}${r.vl!=null?' × '+eur(r.vl):''} · ${nw?'nouveau support':(Math.abs(gap)<0.01?'identique à l\'appli':'appli '+eur(app)+' ('+(gap>0?'+':'')+eur(gap)+')')}</div></div>${impLifeFundSel(i)}</div>`;}).join('')+'</div>';}
+        <div class="t-sub">${eur(r.value)}${r.units!=null?' · '+QTY(r.units)+' parts':''}${r.vl!=null?' × '+eur(r.vl):''} · ${nw?'nouveau support':(Math.abs(gap)<0.01?'identique à l\'appli':'appli '+eur(app)+' ('+(gap>0?'+':'')+eur(gap)+')')}</div></div>${impLifeFundSel(i)}${impX(i)}</div>`;}).join('')+'</div>';}
   else{const arb=CsvImp.lifePairArbitrages(R.map((r,i)=>({date:r.date,leg:r.leg,amount:r.amount,support:r.fund,units:r.units,i})).filter(x=>R[x.i].kind==='Arbitrage').map(x=>Object.assign({},x)));
     impLife.arb=arb;const bad=new Set(arb.bad);impLife.bad=bad; // indices des lignes du relevé
-    $('#il_rev').innerHTML=!R.length?'<div class="emptybox">Aucune opération lue. Vérifiez le fichier.</div>':`<div class="sub" style="margin-bottom:6px">${R.length} opérations — vérifiez puis importez</div>
-      <div style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>`<div class="row" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line);flex-wrap:wrap">
-        <div style="flex:1;min-width:140px"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
+    $('#il_rev').innerHTML=!R.length?impNone('Aucune opération lue. Vérifiez le fichier.'):`<div class="sub" style="margin-bottom:6px">${R.length} opérations — vérifiez puis importez</div>
+      <div class="implist" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
+        <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
           <div class="t-sub">${pd(r.date).toLocaleDateString('fr-FR')} · <span class="${r.amount<0?'neg':'pos'}">${r.amount<0?'−':'+'}${eur(Math.abs(r.amount))}</span>${r.units!=null?' · '+QTY(r.units)+' parts':''}${r.kind==='Arbitrage'?(bad.has(i)?' · <span style="color:var(--warn)">sans contrepartie : ignoré</span>':(r.leg==='out'?' · sortie':' · entrée')):''}</div></div>
-        <select onchange="impLife.rows[${i}].kind=this.value;if(this.value==='Arbitrage'&&!impLife.rows[${i}].leg)impLife.rows[${i}].leg=CsvImp.lifeLeg(impLife.rows[${i}].label,impLife.rows[${i}].amount);impLifeRev()" style="width:auto;padding:5px;font-size:11px">${IL_KINDS.map(([k,l])=>`<option value="${k}" ${r.kind===k?'selected':''}>${l}</option>`).join('')}</select>${impLifeFundSel(i)}</div>`).join('')+'</div>';}
+        <div class="rsel"><select onchange="impLife.rows[${i}].kind=this.value;if(this.value==='Arbitrage'&&!impLife.rows[${i}].leg)impLife.rows[${i}].leg=CsvImp.lifeLeg(impLife.rows[${i}].label,impLife.rows[${i}].amount);impLifeRev()" style="width:auto;padding:5px;font-size:11px">${IL_KINDS.map(([k,l])=>`<option value="${k}" ${r.kind===k?'selected':''}>${l}</option>`).join('')}</select>${impLifeFundSel(i)}</div>${impX(i)}</div>`).join('')+'</div>';}
   impLifeSum();}
 // Opérations à créer (fund peut valoir « new:<nom> » tant que le support n'est pas créé)
 function impLifeOps(){const s=findSaving(impLife.acc),R=impLife.rows,out=[];
@@ -2457,9 +2483,9 @@ function impBuildOps(){
   const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impCryptoMap.${k}=+this.value;impBuildOps()">${opts(k)}</select></div>`;
   const def=cryptoAssetFor('BTC');
   const srFmt=impCrypto.fmt==='recu-envoye'; // export Bitstack : colonnes fixes, montant débité frais inclus
-  impOps=impCrypto.rows.map(r=>Object.assign({},r,{target:(cryptoAssetFor(r.asset)||def||{}).name||''}));impOps.forEach(o=>{o.kind0=o.kind;});impOpsMatch();
+  impOps=impCrypto.rows.map(r=>Object.assign({},r,{target:(cryptoAssetFor(r.asset)||def||{}).name||''}));impOps=impKeep(impOps);impOps.forEach(o=>{o.kind0=o.kind;});impOpsMatch();
   const cryptos=DB.assets.filter(a=>a.type==='Crypto');
-  $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">✓ Export de plateforme crypto reconnu (Bitstack, Coinbase…) · ${impOps.length} opération${impOps.length>1?'s':''}${impCrypto.skipped?' · '+impCrypto.skipped+' ignorée'+(impCrypto.skipped>1?'s':'')+' (échouées, sans montant)':''}.${srFmt?'':' Corrigez une colonne si besoin :'}</div>
+  $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">✓ Export de plateforme crypto reconnu (Bitstack, Coinbase…) · <span id="imp_n">${impOps.length} opération${impOps.length>1?'s':''}</span>${impCrypto.skipped?' · '+impCrypto.skipped+' ignorée'+(impCrypto.skipped>1?'s':'')+' (échouées, sans montant)':''}.${srFmt?'':' Corrigez une colonne si besoin :'}</div>
     ${srFmt?'':`<div class="two">${sel('date','Date')}${sel('type','Type d\'opération')}</div>
     <div class="two">${sel('qty','Quantité de crypto')}${sel('eur','Montant en €')}</div>`}
     <div class="${srFmt?'':'two'}">${srFmt?'':sel('fee','Frais')}<div class="field"><label>Actif dans l'appli</label><select id="op_asset" onchange="impOps.forEach(o=>o.target=this.value);impOpsMatch();renderOpsReview()">${cryptos.map(a=>`<option ${def&&def.name===a.name?'selected':''}>${esc(a.name)}</option>`).join('')}<option value="__new">+ Créer « Bitcoin »</option></select></div></div>
@@ -2480,11 +2506,11 @@ function impOpsMatch(){const L=impOps.filter(o=>{if(!o.touched)o.kind=o.kind0;o.
   L.forEach((o,i)=>{if(R[i]>=0){o.dupe=DB.movements[R[i]];o.fix=o.kind0==='Gratuit'&&!isFreeMov(o.dupe);if(!o.touched)o.kind=o.fix?'Corriger':'Ignorer';}});}
 const impDupeTxt=o=>o.fix?`<div class="t-sub" style="color:var(--warn)">Bonus enregistré comme un achat de ${eur((o.dupe.q!=null&&o.dupe.pu!=null?o.dupe.q*o.dupe.pu:+o.dupe.m||0)+(+o.dupe.f||0))} : « Corriger » le retire de la somme investie</div>`:o.dupe?`<div class="t-sub" style="color:var(--warn)">Déjà dans l'appli (${pd(o.dupe.d).toLocaleDateString('fr-FR')}${/^import/.test(o.dupe.n||'')?', importée':', saisie à la main'})</div>`:'';
 function renderOpsReview(){const K0=['Achat','Vente','Gratuit','Ignorer'];
-  $('#op_review').innerHTML=impOps.length?`<div style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+impOps.map((o,i)=>`<div class="row" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
+  $('#op_review').innerHTML=impOps.length?`<div class="implist" style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+impOps.map((o,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
       <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px">${o.q!=null?QTY(o.q)+' '+esc(o.asset||'BTC'):'—'}${o.eur!=null?' · '+eur(o.eur):''}</div>
         <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.raw?' · '+esc(o.raw):''}${o.fee?' · frais '+eur(o.fee):''}</div>${impDupeTxt(o)}</div>
-      <select onchange="impOps[${i}].kind=this.value;impOps[${i}].touched=true" style="width:auto;padding:5px;font-size:11px">${(o.fix?['Corriger','Ignorer']:K0).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select></div>`).join('')+'</div>'
-    :'<div class="emptybox">Aucune opération reconnue. Vérifiez les colonnes Date, Quantité et Montant.</div>';}
+      <select onchange="impOps[${i}].kind=this.value;impOps[${i}].touched=true" style="width:auto;padding:5px;font-size:11px">${(o.fix?['Corriger','Ignorer']:K0).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select>${impX(i)}</div>`).join('')+'</div>'
+    :impNone('Aucune opération reconnue. Vérifiez les colonnes Date, Quantité et Montant.');}
 function impDoOps(){
   let target=$('#op_asset').value;
   if(target==='__new'){if(!DB.assets.some(a=>a.name==='Bitcoin'))DB.assets.push({name:'Bitcoin',ticker:'BTC-EUR',type:'Crypto',env:'Bitstack',price:null,sellFee:0.01,cur:'EUR',src:'auto'});target='Bitcoin';impOps.forEach(o=>o.target='Bitcoin');}
@@ -2511,9 +2537,9 @@ function impStkUI(){const txt=$('#imp_txt').value;
   if(CsvImp.looksPositions(txt)){$('#imp_body').innerHTML='<div class="note">Ce fichier est un relevé de positions : il ne contient ni les dates d\'achat ni les ventes. Exportez plutôt l\'<b>historique des opérations</b> (ou mouvements) de votre PEA ou compte-titres, en CSV.</div>';return;}
   if(!impTabular||!CsvImp.looksStocks(txt)){$('#imp_body').innerHTML='<div class="hint">Historique non reconnu : il faut un CSV avec au moins une date, un code ISIN et une quantité.</div>';return;}
   impStk=CsvImp.readStocks(txt,{map:impStkMap||undefined});if(!impStkMap)impStkEnv=impStk.env||(DB.pea&&DB.pea.open||DB.assets.some(a=>a.env==='PEA')?'PEA':'CTO');impStkMap=impStk.map;
-  impStk.rows.forEach(o=>{o.kind0=o.kind;});impStkLink();
+  impStk.rows=impKeep(impStk.rows);impStk.rows.forEach(o=>{o.kind0=o.kind;});impStkLink();
   const m=impStk.map,cols=impStk.columns,sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impStkMap.${k}=+this.value;impStkUI()"><option value="-1">—</option>${cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('')}</select></div>`;
-  $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">✓ Historique de bourse reconnu · ${impStk.rows.length} opération${impStk.rows.length>1?'s':''}${impStk.skipped?' · '+impStk.skipped+' ligne'+(impStk.skipped>1?'s':'')+' illisible'+(impStk.skipped>1?'s':''):''}</div>
+  $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">✓ Historique de bourse reconnu · <span id="imp_n">${impStk.rows.length} opération${impStk.rows.length>1?'s':''}</span>${impStk.skipped?' · '+impStk.skipped+' ligne'+(impStk.skipped>1?'s':'')+' illisible'+(impStk.skipped>1?'s':''):''}</div>
     <div class="field"><label>Enveloppe de ce relevé</label><select id="stk_env" onchange="impStkEnv=this.value;impStkLink();impStkRender()">${['PEA','CTO'].map(e=>`<option value="${e}" ${impStkEnv===e?'selected':''}>${e==='CTO'?'Compte-titres (CTO)':'PEA'}</option>`).join('')}</select></div>
     <details style="margin:8px 0;font-size:12.5px;color:var(--ink2)"><summary>Corriger une colonne</summary><div class="two">${sel('date','Date')}${sel('type','Opération')}</div><div class="two">${sel('name','Nom du titre')}${sel('isin','Code ISIN')}</div><div class="two">${sel('qty','Quantité')}${sel('price','Cours')}</div><div class="two">${sel('net','Montant net')}${sel('fee','Frais')}</div></details>
     <div id="stk_body"></div><button class="btn primary" style="width:100%;margin-top:10px" onclick="impDoStk()">Importer</button>`;
@@ -2538,9 +2564,9 @@ function impStkRender(){const R=impStk.rows;
       <div class="t-sub">${esc(t.isin||'sans ISIN')} · quantité ${QTY(b)} → <b>${QTY(q)}</b> après import</div>${q<0?'<div class="t-sub" style="color:var(--neg)">Quantité négative : il manque des achats plus anciens. Exportez une période plus longue.</div>':''}${b>0&&q>b?'<div class="t-sub" style="color:var(--warn)">Vous en aviez déjà : vérifiez que ces achats ne sont pas déjà comptés.</div>':''}
       <div class="two" style="margin-top:6px"><div class="field"><select aria-label="Actif" onchange="impStkT[${i}].asset=this.value;impStkMatch();impStkRender()"><option value="">+ Créer ce titre</option>${A.map(a=>`<option value="${esc(a.name)}" ${a.name===t.asset?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>${t.asset?'<div></div>':`<div class="field"><input aria-label="Symbole" value="${esc(t.sym)}" oninput="impStkT[${i}].sym=this.value" placeholder="Symbole, ex. CW8" autocapitalize="characters"></div>`}</div></div>`;}).join('')||'<div class="emptybox">Aucun titre dans ce relevé.</div>'}
     <div class="sub" style="margin:10px 0 6px">${R.length} opérations — vérifiez puis importez</div>
-    <div id="stk_review" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">${R.map((o,i)=>`<div class="row" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis">${esc(o.name||o.raw)}</div>
+    <div id="stk_review" class="implist" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">${R.map((o,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis">${esc(o.name||o.raw)}</div>
       <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.q!=null?' · '+QTY(o.q)+' × '+(o.pu!=null?eur(o.pu):'—'):''} · ${eur(o.kind0==='Achat'?r2(o.m+o.fee):o.kind0==='Vente'?r2(o.m-o.fee):o.m)}${o.fee?' dont frais '+eur(o.fee):''}${o.raw?' · '+esc(o.raw):''}</div>${impDupeTxt(o)}${o.check?'<div class="t-sub" style="color:var(--warn)">Opération non reconnue : à saisir à la main si besoin</div>':''}</div>
-      ${o.check?'<span class="t-sub">Ignorée</span>':`<select onchange="impStk.rows[${i}].kind=this.value;impStk.rows[${i}].touched=true;impStkRender()" style="width:auto;padding:5px;font-size:11px">${(o.kind0==='Ignorer'?['Ignorer']:[o.kind0,'Ignorer']).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select>`}</div>`).join('')}</div>
+      ${o.check?'<span class="t-sub">Ignorée</span>':`<select onchange="impStk.rows[${i}].kind=this.value;impStk.rows[${i}].touched=true;impStkRender()" style="width:auto;padding:5px;font-size:11px">${(o.kind0==='Ignorer'?['Ignorer']:[o.kind0,'Ignorer']).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select>`}${impX(i)}</div>`).join('')||impNone('Aucune opération.')}</div>
     ${stkPeaNote()}`;}
 const r8=v=>Math.round(v*1e8)/1e8;
 // Versements partiels (export limité dans le temps) : les liquidités du PEA deviendraient négatives → prévenir avant d'importer
@@ -2912,7 +2938,7 @@ function saveSettings(doSync){const y=today().getFullYear(),s=DB.settings;
   applyTheme();save();
   if(doSync===true){closeSheet();renderAll();syncNow(true);return;}
   closeSheet();renderAll();toast('Réglages enregistrés');}
-function exportData(){const b=new Blob([JSON.stringify(Fin.serialize(DB),null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='investco.json';a.click();URL.revokeObjectURL(u);DB.settings.lastBackup=ymd(today());save();}
+function exportData(){const b=new Blob([JSON.stringify(Fin.serialize(DB),null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='patrimeo.json';a.click();URL.revokeObjectURL(u);DB.settings.lastBackup=ymd(today());save();}
 function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.movements))throw 0;backupLocal('Avant import d\'un fichier');DB=Fin.deserialize(x);load2();save();closeSheet();renderAll();toast('Importé');}catch(x){toast('Fichier invalide',true);}};r.readAsText(f);}
 function load2(){DB.expenses=DB.expenses||[];DB.recurring=DB.recurring||[];DB.resale=DB.resale||[];DB.settings=Object.assign({},DEF.settings,DB.settings);DB.crowd.forEach(c=>c.paid=c.paid||[]);DB.meta=DB.meta||{updatedAt:0};DB.settings.benchSym=Object.assign({},DEF.settings.benchSym,DB.settings.benchSym);DB.settings.indexCache=DB.settings.indexCache||{};migrate();recalcBalances();}
 function resetData(){if(confirm('Revenir aux données d\'exemple ?')){DB=structuredClone(DEF);isFresh=true;migrate();save();closeSheet();applyTheme();renderAll();toast('Réinitialisé');}}
@@ -3110,7 +3136,7 @@ function enableNotif(){if(!('Notification' in window)){toast('Non supporté ici'
   Notification.requestPermission().then(p=>{DB.settings.notif=(p==='granted');save();closeSheet();toast(DB.settings.notif?'Rappels activés':'Refusé');});}
 function checkAlerts(){if(!DB.settings.notif||!('Notification'in window)||Notification.permission!=='granted')return;
   const msgs=alertsList().map(a=>a.txt);
-  if(msgs.length){try{new Notification('Invest.co',{body:msgs.slice(0,3).join('\n'),icon:'icon-192.png'});}catch(e){}}}
+  if(msgs.length){try{new Notification('Patrimeo',{body:msgs.slice(0,3).join('\n'),icon:'icon-192.png'});}catch(e){}}}
 function toggleTheme(){DB.settings.theme=(DB.settings.theme==='dark')?'light':'dark';applyTheme();save();renderAll();}
 // v28.1 : le geste « retour » (balayage latéral d'Android, bouton retour) ne fait plus sortir de l'appli.
 // Il ferme d'abord l'aide ou la fenêtre ouverte, sinon revient à l'Accueil, sinon ne fait rien. Une entrée d'historique
@@ -3206,7 +3232,7 @@ async function lockBio(){const L=lk();if(!L.bio||!window.PublicKeyCredential)ret
   try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(L.bio)}],userVerification:'required',timeout:60000}});unlock();}
   catch(e){lockDraw('Empreinte non reconnue : utilisez votre code');}}
 function lockForgot(){if(!confirm('Sans le code, la seule solution est d\'effacer toutes les données de l\'application sur cet appareil.\n\nVous pourrez ensuite les restaurer depuis un export ou Google Drive.\n\nContinuer ?'))return;
-  if(!confirm('Dernière confirmation : effacer toutes les données Invest.co de cet appareil ?'))return;
+  if(!confirm('Dernière confirmation : effacer toutes les données Patrimeo de cet appareil ?'))return;
   ['investco_v1','patrimoine_v1',BAK_KEY,'investco_lock_fails','investco_lock_until'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});location.reload();}
 document.addEventListener('keydown',e=>{if(!lockIsOn())return;if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('<');});
 // Retour dans l'appli : reverrouillage seulement après le délai choisi (jamais pour un simple aller-retour de quelques secondes)
@@ -3238,7 +3264,7 @@ async function lockDisable(){const pin=prompt('Code actuel pour désactiver le v
 async function lockBioToggle(){const L=lk();
   if(L.bio){DB.settings.lock.bio=null;save();closeSheet();openSettings();toast('Empreinte désactivée');return;}
   try{if(!window.PublicKeyCredential||!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())){toast('Empreinte ou visage non disponible sur cet appareil',true);return;}
-    const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Invest.co'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'invest.co',displayName:'Invest.co'},
+    const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Patrimeo'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'patrimeo',displayName:'Patrimeo'},
       pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
     DB.settings.lock.bio=b64(c.rawId);save();closeSheet();openSettings();toast('Empreinte activée');}
   catch(e){toast('Activation annulée',true);}}

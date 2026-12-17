@@ -3,7 +3,8 @@ node_modules/
 .DS_Store
 # Ne jamais versionner d'export de données personnelles
 *.export.json
-investco-*.json
+investco*.json
+patrimeo*.json
 docs/node_modules/
 docs/package-lock.json
 docs/**/.build.html

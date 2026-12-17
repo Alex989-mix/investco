@@ -14,7 +14,7 @@ const sel = (page) => page.evaluate(() => [...document.querySelectorAll('#sheet 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => document.querySelector('#splash')?.remove());
   await page.waitForSelector('#sheet h2'); await sleep(200);
-  log('Installation neuve : écran de bienvenue', N(await page.textContent('#sheet h2')) === 'Bienvenue sur Invest.co');
+  log('Installation neuve : écran de bienvenue', N(await page.textContent('#sheet h2')) === 'Bienvenue sur Patrimeo');
   await page.locator('#sheet button', { hasText: 'Partir de mes données' }).click(); await sleep(200);
   log('« Partir de mes données » ouvre « Composez votre appli » (étape 2 sur 2)', N(await page.textContent('#sheet h2')) === 'Composez votre appli' && N(await page.textContent('#sheet')).includes('Étape 2 sur 2'));
   log('Point de départ « Épargnant » : Épargne, Assurance-vie, Budget, Import ; bouton « Continuer · 4 modules »', J(await sel(page)) === J(['Épargne réglementée', 'Assurance-vie', 'Budget', 'Import de relevés']) && N(await page.textContent('#sheet .btn.wide')) === 'Continuer · 4 modules', await sel(page));
@@ -33,7 +33,7 @@ const sel = (page) => page.evaluate(() => [...document.querySelectorAll('#sheet 
   log('Boutons et tuiles d\'au moins 40 px', small.length === 0, small);
   log('Écran au vouvoiement', !TU.test(await page.evaluate(() => document.querySelector('#sheet').innerText)));
   await page.locator('#sheet button', { hasText: 'Retour' }).click(); await sleep(150);
-  log('« Retour » ramène à la bienvenue', N(await page.textContent('#sheet h2')) === 'Bienvenue sur Invest.co');
+  log('« Retour » ramène à la bienvenue', N(await page.textContent('#sheet h2')) === 'Bienvenue sur Patrimeo');
   await page.locator('#sheet button', { hasText: 'Partir de mes données' }).click(); await sleep(150);
   await page.locator('#sheet .obp button', { hasText: 'Bourse' }).click(); await sleep(150);
   await page.locator('#sheet .btn.wide').click(); await sleep(300);
