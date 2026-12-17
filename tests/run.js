@@ -31,6 +31,7 @@ for (const [name, args] of [
   ['PER, glisser pour actualiser, onglets et fiches (v29)', [path.join(__dirname, 'v29.test.js'), APP]],
   ['Alertes de plafond vues, dernière sauvegarde (v29.1)', [path.join(__dirname, 'v29_1.test.js'), APP]],
   ['Export Bitstack réel et historique de bourse (v30)', [path.join(__dirname, 'v30.test.js'), APP]],
+  ['Cartes sans chevauchement (v30.1)', [path.join(__dirname, 'v30_1.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {
