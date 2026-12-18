@@ -334,9 +334,13 @@ if(!window.Chart){window.Chart=function(){return{destroy(){},update(){},data:{da
 const $=(s,e=document)=>e.querySelector(s);
 const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2});
 const EUR0=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
-const eur=v=>EUR.format(v||0),eur0=v=>EUR0.format(v||0);
-const PCT=v=>(v>=0?'+':'')+(v*100).toFixed(2).replace('.',',')+' %';
-const PCT1=v=>(v*100).toFixed(1).replace('.',',')+' %';
+// Arrondi d'abord : jamais de « -0 € » ni de « -0,00 € » pour un montant nul une fois arrondi
+const eur=v=>EUR.format(Math.round((v||0)*100)/100||0),eur0=v=>EUR0.format(Math.round(v||0)||0);
+const tone=v=>Math.round((v||0)*100)===0?'muted':v>0?'pos':'neg';
+const sgnEur=v=>(Math.round((v||0)*100)>0?'+':'')+eur(v); // signe « + » seulement si le montant arrondi est positif
+const sgnPct=v=>{const x=Math.round((v||0)*1000)/10||0;return (x>0?'+':'')+x.toFixed(1).replace('.',',')+' %';};
+const PCT=v=>{const x=Math.round((v||0)*10000)/100||0;return (x>=0?'+':'')+x.toFixed(2).replace('.',',')+' %';};
+const PCT1=v=>((Math.round((v||0)*1000)/10)||0).toFixed(1).replace('.',',')+' %';
 const QTY=v=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:8}).format(v);
 // ---- Dates : tout en heure locale (Paris). 'AAAA-MM-JJ' est lu comme minuit local, jamais en UTC.
 const today=()=>new Date();
@@ -1425,8 +1429,8 @@ function productDetail(name){
   let top='',body='';
   if(asset){const c=assetCalc(asset),dc=dayChgHtml(asset);
     top=sheetTop(esc(name),`${esc(asset.ticker||'')} · ${esc(assetGroup(asset))}${liveAssetPair(asset)&&LIVE.status==='on'?' · <span class="pos">● direct</span>':''}`);
-    body=heroCard({label:'Valeur',value:eur(c.value),valueCls:eur(c.value).length>11?'sm':'',pill:c.inv?{t:`${c.pv>=0?'+':''}${eur(c.pv)} · ${c.pvp>=0?'+':''}${PCT1(c.pvp)}`,tone:c.pv>=0?'pos':'neg',arrow:c.pv>=0?'up':'down'}:null,
-        sub:dc?'Aujourd\'hui '+dc:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},asset.type==='Crypto'?{l:'Prix moyen',v:c.avg?eurFit(c.avg):'—',s:'Investi '+eur0(c.inv)}:{l:'Prix moyen',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur0(c.inv)}]})+feeLine(c)+bonusLine(asset,ops)+
+    body=heroCard({label:'Valeur',value:eur(c.value),valueCls:eur(c.value).length>11?'sm':'',pill:c.inv?{t:`${sgnEur(c.pv)} · ${sgnPct(c.pvp)}`,tone:tone(c.pv)==='neg'?'neg':'pos',arrow:c.pv>=0?'up':'down'}:null,
+        sub:dc?'Aujourd\'hui '+dc:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},asset.type==='Crypto'?{l:'Prix moyen',v:c.avg?eurFit(c.avg):'—',s:'Investi '+eur(c.inv)}:{l:'Prix moyen',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur(c.inv)}]})+feeLine(c)+bonusLine(asset,ops)+
       `<div class="acts"><button class="btn primary" onclick="addOpFor('${qn}','Achat')">${svgI('plus')}Achat</button><button class="btn" onclick="addOpFor('${qn}','Vente')">${svgI('down')}Vente</button><button class="btn sq" aria-label="Modifier la ligne" onclick="editAsset(${ai})">✎</button></div>`+
       (c.qty?secHead('target','Seuils de revente '+hq('seuils'),statusPill(c.st))+`<div class="lgrp rows">${rowItem({n:'Point mort',d:asset.type==='Crypto'&&c.fees?'prix de revient, frais d\'achat compris':'vous récupérez votre mise',a:eurUnit(c.pm)})}${rowItem({n:'Frais couverts',d:'frais d\'achat et de vente compris',a:eurUnit(c.fc)})}${rowItem({n:`+${(DB.settings.objNet*100).toFixed(0)} % net d'impôt`,d:'votre objectif',a:eurUnit(c.po)})}</div>`:'');}
   else if(sav){const c=savingCalc(sav);
@@ -1455,18 +1459,18 @@ function placeBourse(){const onS=modOn('stocks'),onC=modOn('crypto'),SH=DB.asset
   const keys=Object.keys(G).sort((x,y)=>{const ix=order.indexOf(x),iy=order.indexOf(y);return (ix<0?9:ix)-(iy<0?9:iy)||x.localeCompare(y);});
   if(onS&&(DB.pea&&DB.pea.open)&&!G.PEA){G.PEA=[];keys.unshift('PEA');}
   const fiche=({a,c})=>`<div class="fiche" onclick="productDetail(DB.assets[${DB.assets.indexOf(a)}].name)">
-     <div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(a.name)}</div><div class="t-sub">${esc(a.ticker||'')}${c.qty?' · '+QTY(c.qty)+' '+esc(unitOf(a)):''}${a.price?' · '+eurUnit(a.price):''}${c.divs?' · div. '+eur0(c.divs):''}</div></div>
-       <div class="fv">${eur0(c.value)}</div></div>
-     <div class="spread" style="margin-top:6px;font-size:12.5px"><span>${dayChgHtml(a)||'<span class="muted">—</span>'}</span>${c.inv?`<span class="${c.pv>=0?'pos':'neg'}"><b>${c.pv>=0?'+':''}${eur0(c.pv)}</b> · ${c.pvp>=0?'+':''}${PCT1(c.pvp)}</span>`:''}</div></div>`;
+     <div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(a.name)}</div><div class="t-sub">${esc(a.ticker||'')}${c.qty?' · '+QTY(c.qty)+' '+esc(unitOf(a)):''}${a.price?' · '+eurUnit(a.price):''}${c.divs?' · div. '+eur(c.divs):''}</div></div>
+       <div class="fv">${eur(c.value)}</div></div>
+     <div class="spread" style="margin-top:6px;font-size:12.5px"><span>${dayChgHtml(a)||'<span class="muted">—</span>'}</span>${c.inv?`<span class="${tone(c.pv)}"><b>${sgnEur(c.pv)}</b> · ${sgnPct(c.pvp)}</span>`:''}</div></div>`;
   const GS=keys.map(k=>({k,v:G[k].reduce((t,r)=>t+r.c.value,0)}));
-  $('#place-body').innerHTML=heroCard({label:onS&&onC?'Bourse et crypto':onS?'Bourse':'Crypto',labelExtra:` ${hq('bourse')} <span data-live-badge>${liveBadgeHtml()}</span>`,value:eur0(tV),
-      pill:tI?{t:`${pv>=0?'+':''}${eur0(pv)} · ${pv>=0?'+':''}${PCT1(tI?pv/tI:0)}`,tone:pv>=0?'pos':'neg',arrow:pv>=0?'up':'down'}:null,
-      sub:(tI?`de ${pv>=0?'plus':'moins'}-value depuis l'achat · ${eur0(tI)} investis`:'')+dayLine(dayStats(SH)),
-      stats:GS.slice(0,3).map(g=>({l:esc(g.k==='PEA'&&DB.pea&&DB.pea.bank?'PEA':g.k.split(' · ')[0]),v:eur0(g.v)}))})+`
+  $('#place-body').innerHTML=heroCard({label:onS&&onC?'Bourse et crypto':onS?'Bourse':'Crypto',labelExtra:` ${hq('bourse')} <span data-live-badge>${liveBadgeHtml()}</span>`,value:eur(tV),valueCls:eur(tV).length>11?'sm':'',
+      pill:tI?{t:`${sgnEur(pv)} · ${sgnPct(tI?pv/tI:0)}`,tone:tone(pv)==='neg'?'neg':'pos',arrow:pv>=0?'up':'down'}:null,
+      sub:(tI?`de ${pv>=0?'plus':'moins'}-value depuis l'achat · ${eur(tI)} investis`:'')+dayLine(dayStats(SH)),
+      stats:GS.slice(0,3).map(g=>({l:esc(g.k==='PEA'&&DB.pea&&DB.pea.bank?'PEA':g.k.split(' · ')[0]),v:eur(g.v)}))})+`
    <div class="acts"><button class="btn" onclick="refreshPrices()">${svgI('refresh')}Actualiser</button><button class="btn sq" onclick="priceDetail()" title="Détail de l'actualisation" aria-label="Détail de l'actualisation">${svgI('info')}</button><button class="btn primary" onclick="editAsset(-1)">${svgI('plus')}Actif</button></div>${pullTime()}
    ${keys.map(k=>{const L=G[k],sub=L.reduce((t,r)=>t+r.c.value,0),GD=dayStats(L.map(r=>r.a));
-     const peaLine=k==='PEA'?`<div class="gsub">${P.versed?eur0(P.versed)+' versés'+(P.real?'':' (estim.)')+' sur '+eur0(P.ceil):'versements à renseigner'}${P.open?(P.mature?' · plus de 5 ans ✓':' · 5 ans le '+pd(P.fiveYears).toLocaleDateString('fr-FR')):''}${P.real&&P.cash?' · '+eur0(P.cash)+' de liquidités':''} · <span class="lnk" onclick="editPea()">fiche PEA</span></div>`:'';
-     return `<div class="grp"><span>${esc(k==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:k)}${k==='PEA'?' '+hq('peaVers'):''}</span><b>${GD.amount!=null?`<span class="gday">${dayAmt(GD)} auj.</span> `:''}${eur0(sub)}</b></div>${peaLine}${L.length?`<div class="lgrp">${L.map(fiche).join('')}</div>`:''}`;}).join('')
+     const peaLine=k==='PEA'?`<div class="gsub">${P.versed?eur(P.versed)+' versés'+(P.real?'':' (estim.)')+' sur '+eur0(P.ceil):'versements à renseigner'}${P.open?(P.mature?' · plus de 5 ans ✓':' · 5 ans le '+pd(P.fiveYears).toLocaleDateString('fr-FR')):''}${P.real&&P.cash?' · '+eur(P.cash)+' de liquidités':''} · <span class="lnk" onclick="editPea()">fiche PEA</span></div>`:'';
+     return `<div class="grp"><span>${esc(k==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:k)}${k==='PEA'?' '+hq('peaVers'):''}</span><b>${GD.amount!=null?`<span class="gday">${dayAmt(GD)} auj.</span> `:''}${eur(sub)}</b></div>${peaLine}${L.length?`<div class="lgrp">${L.map(fiche).join('')}</div>`:''}`;}).join('')
      ||`<div class="card" style="margin-top:12px"><div class="emptybox">Aucun actif. Ajoutez ${onS&&onC?'une action, un ETF ou une crypto':onS?'une action ou un ETF':'une crypto'}.</div></div>`}
    ${rows.length?'<div class="note" style="text-align:center">Touchez une ligne pour le détail, les seuils de revente et les opérations</div>':''}`;
 }
@@ -2076,7 +2080,7 @@ function renderBudget(){
   $('#v-budget').innerHTML=heroCard({label:'Compte courant',right:nav3,value:eur0(cc?.cap||0),
       pill:inThis||totOut?{t:`${saved>=0?'+':''}${eur0(saved)} épargnés`,tone:saved>=0?'pos':'neg',arrow:saved>=0?'up':'down'}:null,
       sub:`en ${moN}, après les dépenses${cats.Investissement?` · dont ${eur0(cats.Investissement)} investis · ${eur0(totOut-cats.Investissement)} de dépenses courantes`:''}`,
-      stats:[{l:'Entrées',v:'+'+eur0(inThis),cls:'pos'},{l:'Dépenses',v:'−'+eur0(totOut),cls:'neg'},{l:'Récurrent',v:eur0(recTot),s:'par mois'}]})+`
+      stats:[{l:'Entrées',v:(Math.round(inThis)?'+':'')+eur0(inThis),cls:Math.round(inThis)?'pos':''},{l:'Dépenses',v:(Math.round(totOut)?'−':'')+eur0(totOut),cls:Math.round(totOut)?'neg':''},{l:'Récurrent',v:eur0(recTot),s:'par mois'}]})+`
    ${over.length?`<div class="lgrp rows" style="margin-top:12px">${over.map(k=>`<div class="rw" onclick="editBudgets()"><span class="ricon neg">${svgI('alert')}</span><div class="m"><div class="n">Budget ${esc(k)} dépassé</div><div class="d">${eur0(cats[k])} dépensés sur ${eur0(cb[k])} prévus</div></div><div class="r"><div class="a neg">+${eur0(cats[k]-cb[k])}</div></div></div>`).join('')}</div>`:''}
    ${B.rows.length?`<div class="grp"><span>Prévu vs réel ${hq('budgets')}</span><button class="btn sm" style="min-height:36px" onclick="editBudgets()">Budgets</button></div>
      <div class="gsub">${B.plan?`${eur0(B.real)} dépensés sur ${eur0(B.plan)} prévus · `:''}mois précédent ${eur0(B.prev)} · moyenne 3 mois ${eur0(B.avg3)}</div>
@@ -2480,7 +2484,7 @@ function cryptoAssetFor(sym){const s=(sym||'').toUpperCase();
   const C=DB.assets.filter(a=>a.type==='Crypto');if(!s)return null;
   return C.find(a=>CsvImp.normSym((a.ticker||'').split(/[-\/ ]/)[0])===s)||C.find(a=>CsvImp.normSym(a.name)===s||a.name===CRYPTO_NAMES[s])||null;}
 const CRYPTO_NAMES={BTC:'Bitcoin',ETH:'Ethereum',XRP:'XRP',SOL:'Solana',ADA:'Cardano',DOGE:'Dogecoin',DOT:'Polkadot',BNB:'BNB',LTC:'Litecoin',XLM:'Stellar',LINK:'Chainlink',AVAX:'Avalanche',TRX:'Tron',POL:'Polygon',ATOM:'Cosmos',USDC:'USDC',USDT:'Tether'};
-const CRYPTO_ENVS=['Bitstack','Kraken','Coinbase','Binance','Autre'];
+const CRYPTO_ENVS=['Bitstack','Revolut','Kraken','Coinbase','Binance','Autre'];
 // Une ligne par crypto du fichier : chacune est reliée à SON actif, ou créée (jamais versée dans le Bitcoin)
 let impSyms=[],impSymsFor='';
 const symName=s=>CRYPTO_NAMES[s||'BTC']||s;
@@ -2592,7 +2596,7 @@ function impStkRender(){const R=impStk.rows;
       <div class="two" style="margin-top:6px"><div class="field"><select aria-label="Actif" onchange="impStkT[${i}].asset=this.value;impStkMatch();impStkRender()"><option value="">+ Créer ce titre</option>${A.map(a=>`<option value="${esc(a.name)}" ${a.name===t.asset?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>${t.asset?'<div></div>':`<div class="field"><input aria-label="Symbole" value="${esc(t.sym)}" oninput="impStkT[${i}].sym=this.value" placeholder="Symbole, ex. CW8" autocapitalize="characters"></div>`}</div></div>`;}).join('')||'<div class="emptybox">Aucun titre dans ce relevé.</div>'}
     <div class="sub" style="margin:10px 0 6px">${R.length} opérations — vérifiez puis importez</div>
     <div id="stk_review" class="implist" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">${R.map((o,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis">${esc(o.name||o.raw)}</div>
-      <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.q!=null?' · '+QTY(o.q)+' × '+(o.pu!=null?eur(o.pu):'—'):''} · ${eur(o.kind0==='Achat'?r2(o.m+o.fee):o.kind0==='Vente'?r2(o.m-o.fee):o.m)}${o.fee?' dont frais '+eur(o.fee):''}${o.raw?' · '+esc(o.raw):''}</div>${impDupeTxt(o)}${o.check?'<div class="t-sub" style="color:var(--warn)">Opération non reconnue : à saisir à la main si besoin</div>':''}</div>
+      <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.q!=null?' · '+QTY(o.q)+' × '+(o.pu!=null?eurUnit(o.pu):'—'):''} · ${eur(o.kind0==='Achat'?r2(o.m+o.fee):o.kind0==='Vente'?r2(o.m-o.fee):o.m)}${o.fee?' dont frais '+eur(o.fee):''}${o.raw?' · '+esc(o.raw):''}</div>${impDupeTxt(o)}${o.check?'<div class="t-sub" style="color:var(--warn)">Opération non reconnue : à saisir à la main si besoin</div>':''}</div>
       ${o.check?'<span class="t-sub">Ignorée</span>':`<select onchange="impStk.rows[${i}].kind=this.value;impStk.rows[${i}].touched=true;impStkRender()" style="width:auto;padding:5px;font-size:11px">${(o.kind0==='Ignorer'?['Ignorer']:[o.kind0,'Ignorer']).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select>`}${impX(i)}</div>`).join('')||impNone('Aucune opération.')}</div>
     ${stkPeaNote()}`;}
 const r8=v=>Math.round(v*1e8)/1e8;
@@ -3146,7 +3150,7 @@ function liveChg(a){const d=assetDayPct(a);if(!d)return '';
   return ` · <span class="${d.pct>=0?'pos':'neg'}">${d.pct>=0?'+':''}${fin(r2(d.pct))} % ${d.k}</span>`;}
 // Variation du jour d'un ensemble de lignes (calcul pur dans Fin.portfolioDayChange)
 function dayStats(list){return Fin.portfolioDayChange((list||DB.assets).map(a=>{const d=assetDayPct(a);return {value:assetCalc(a).value,pct:d?d.pct:null};}));}
-const dayAmt=(D)=>`<span class="${D.amount>=0?'pos':'neg'}">${D.amount>=0?'+':''}${eur0(D.amount)}</span>`;
+const dayAmt=(D)=>`<span class="${tone(D.amount)}">${sgnEur(D.amount)}</span>`;
 function dayLine(D,where){if(!D||D.amount==null)return '';
   return `<div class="dayl">Variation du jour ${hq('jour')} <b>${dayAmt(D)}</b>${D.pct!=null?` <span class="${D.pct>=0?'pos':'neg'}">(${D.pct>=0?'+':''}${fin(r2(D.pct))} %)</span>`:''}${where?' '+where:''}${D.missing?` · ${D.missing} ligne${D.missing>1?'s':''} sans cours du jour`:''}</div>`;}
 function liveReportHtml(){

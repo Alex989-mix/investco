@@ -39,7 +39,7 @@ const F = {
   const load = (k) => page.evaluate((t) => { closeSheet(); openImport(); $('#imp_txt').value = t; impAnalyze(); }, F[k]);
   const rows = () => page.evaluate(() => IMP_ARR[impMode]().map((r) => r.src)), X = page.locator('#imp_body .rx');
   for (const k of Object.keys(F)) {
-    await load(k); await page.waitForTimeout(80);
+    await load(k); await page.waitForTimeout(450); // fin de l'animation d'ouverture : sinon les tailles mesurées sont réduites
     const a = await rows(), mode = await page.evaluate(() => impMode), n0 = await X.count();
     const fit = await page.evaluate(() => [...document.querySelectorAll('#imp_body .rw')].every((r) => { const x = r.querySelector('.rx').getBoundingClientRect(), n = r.querySelector('.t-name').getBoundingClientRect(); return x.right <= 390 && x.height >= 44 && n.width >= 80; }));
     if (process.env.SHOT) { await page.evaluate(() => document.querySelector('#imp_body .rw').scrollIntoView({ block: 'center' })); await page.screenshot({ path: `${process.env.SHOT}/i_${k}.png` }); }

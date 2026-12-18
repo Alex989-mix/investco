@@ -34,7 +34,7 @@ const G = {
   await page.evaluate(() => impDoOps());
   log('XRP créé avec sa quantité, son coût et ses frais ; Bitcoin intact', await st('XRP') === 'XRP-EUR,Crypto,Bitstack,30.5,36.4,0.4' && await st('Bitcoin') === BTC, [await st('XRP'), await st('Bitcoin')]);
   log('Cours XRP : direct Kraken et CoinGecko prêts ; ligne visible dans Crypto', await page.evaluate(() => livePairs().includes('XRP/EUR') && cgId('XRP-EUR') === 'ripple' && /XRP/.test(document.querySelector('#place-body').textContent)));
-  await page.evaluate(() => { DB.assets.find((a) => a.name === 'XRP').price = 1.13547; save(); });
+  await page.evaluate(() => { DB.assets.find((a) => a.name === 'XRP').price = 1.13547; save(); localStorage.setItem('investco_seen_version', self.APP_VERSION); });
   await page.reload(); await page.waitForTimeout(700);
   log('Cours enregistré sans arrondi au centime, affiché 1,1355 €', await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); productDetail('XRP'); return DB.assets.find((a) => a.name === 'XRP').price === 1.13547 && /1,1355/.test($('#sheet .h-st').textContent); }));
   if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOT + '/z2.png' }); }
@@ -59,7 +59,7 @@ const G = {
   log('Paires : XRPEUR, XTZEUR, BTCUSDT', ['XRPEUR', 'XTZEUR', 'BTCUSDT', 'XXBTZEUR'].map((x) => C.splitPair(x).join('/')).join() === 'XRP/EUR,XTZ/EUR,BTC/USDT,BTC/EUR');
   // Mêmes proportions que le cas réel : prix moyen hors frais et hors bonus, investi frais compris
   await reset(); const av = await page.evaluate(() => { DB.movements = DB.movements.filter((m) => m.p !== 'Bitcoin'); DB.movements.push({ d: '2026-01-05', p: 'Bitcoin', t: 'Achat', q: 0.02262784, pu: null, m: 1351.75, f: 24.61, n: '' }, { d: '2026-01-06', p: 'Bitcoin', t: 'Achat', q: 0.00030352, pu: null, m: 0, f: 0, n: '' }); productDetail('Bitcoin'); return $('#sheet').textContent.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' '); });
-  log('Bitcoin : prix d\'achat moyen 59 738 € comme Bitstack, investi 1 376 €, point mort 60 020,8 €', /Prix moyen 59 738 € Investi 1 376 €/.test(av) && /frais d'achat compris 60 020,8\d €/.test(av) && /hors frais 1 351,75 €/.test(av), av.slice(0, 600));
+  log('Bitcoin : prix d\'achat moyen 59 738 € comme Bitstack, investi 1 376 €, point mort 60 020,8 €', /Prix moyen 59 738 € Investi 1 376,36 €/.test(av) && /frais d'achat compris 60 020,8\d €/.test(av) && /hors frais 1 351,75 €/.test(av), av.slice(0, 600));
   const half = await page.evaluate(() => { const a = DB.assets.find((x) => x.name === 'Bitcoin'), x = assetCalc(a).avg; DB.movements.push({ d: '2026-02-01', p: 'Bitcoin', t: 'Vente', q: 0.01, pu: null, m: 400, f: 0, n: '' }); return Math.abs(assetCalc(a).avg - x); });
   log('Une vente partielle ne change pas le prix d\'achat moyen', half < 0.01, half);
   log('En-tête : la date ne passe plus sous les boutons', await page.evaluate(() => { const g = document.createRange(); g.selectNodeContents($('#asof')); return g.getBoundingClientRect().right <= document.querySelector('.top .btn.icon').getBoundingClientRect().left; }));

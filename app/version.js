@@ -3,11 +3,13 @@
    et l'appli (index.html) lisent tous les deux ce fichier. Changer APP_VERSION suffit
    pour que chaque appareil détecte la mise à jour et propose de l'installer.
    Les clés internes « investco… » (données, sauvegardes, Drive, cache) gardent leur nom : les changer ferait perdre les données. */
-self.APP_VERSION = '31.2';
+self.APP_VERSION = '31.3';
 self.APP_RELEASE = {
   date: '2026-12-17',
   notes: [
-    'Fiche d\'une ligne : la valeur et la plus-value s\'affichent avec les centimes.',
-    'Import : les avis d\'opéré PDF de BoursoBank (achat ou vente comptant) sont lus. Plusieurs avis peuvent être dans le même fichier, et un ordre déjà présent est signalé.'
+    'Bourse et crypto : valeurs, plus-values, variations du jour, totaux et liquidités du PEA s\'affichent avec les centimes.',
+    'Fini les « -0 € » et « -0,0 % » : un montant nul s\'affiche 0,00 €, sans signe ni couleur.',
+    'Nouvelle plateforme crypto : Revolut. Choisissez-la avec ✎ sur la fiche de votre XRP.',
+    'Import : le cours s\'affiche sans arrondi dans la liste à vérifier (6,284 €).'
   ]
 };

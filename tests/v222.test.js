@@ -45,12 +45,12 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
   log('Variation du jour du portefeuille = +100 − 30 + 58,82 = +128,82 € (' + (exp / prevTot * 100).toFixed(2).replace('.', ',') + ' %), TotalEnergies (cours manuel) à part', near(D.amount, exp, 0.02) && near(D.pct, Math.round(exp / prevTot * 10000) / 100, 0.011) && D.covered === 3 && D.missing === 1, { D, exp });
   await page.evaluate(() => nav('dash')); await sleep(200);
   const home = N(await page.textContent('#v-dash .hero3'));
-  log('Accueil : « Variation du jour +129 € (+0,81 %) sur la bourse et la crypto · 1 ligne sans cours du jour » sous la phrase du 1er janvier', /Variation du jour \?\s?\+129 € \(\+0,81 %\) sur la bourse et la crypto · 1 ligne sans cours du jour/.test(home), home.slice(0, 260));
+  log('Accueil : « Variation du jour +128,83 € (+0,81 %) sur la bourse et la crypto · 1 ligne sans cours du jour » sous la phrase du 1er janvier', /Variation du jour \?\s?\+128,83 € \(\+0,81 %\) sur la bourse et la crypto · 1 ligne sans cours du jour/.test(home), home.slice(0, 260));
   await page.evaluate(() => { nav('placements'); setPlace('bourse'); }); await sleep(200);
   const hb = N(await page.textContent('#place-body .hero3'));
-  log('Bourse : même variation dans la carte « Bourse et crypto »', /Variation du jour \?\s?\+129 € \(\+0,81 %\)/.test(hb), hb.slice(0, 300));
+  log('Bourse : même variation dans la carte « Bourse et crypto »', /Variation du jour \?\s?\+128,83 € \(\+0,81 %\)/.test(hb), hb.slice(0, 300));
   const grp = await page.evaluate(() => [...document.querySelectorAll('#place-body .grp')].map((g) => ((s) => String(s).replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim())(g.textContent)));
-  log('Bourse : variation de chaque enveloppe (PEA +100 €, Compte-titres −30 €, Crypto +59 €)', grp.some((g) => /^PEA · Boursorama.*\+100 € auj\. 10 400 €$/.test(g)) && grp.some((g) => /^Compte-titres.*-30 € auj\./.test(g)) && grp.some((g) => /^Crypto · Bitstack.*\+59 € auj\./.test(g)), grp);
+  log('Bourse : variation de chaque enveloppe (PEA +100 €, Compte-titres −30 €, Crypto +59 €)', grp.some((g) => /^PEA · Boursorama.*\+100,00 € auj\. 10 400,00 €$/.test(g)) && grp.some((g) => /^Compte-titres.*-30,00 € auj\./.test(g)) && grp.some((g) => /^Crypto · Bitstack.*\+58,82 € auj\./.test(g)), grp);
   const lines = await page.evaluate(() => [...document.querySelectorAll('#place-body .fiche')].map((f) => f.textContent.replace(/[  ]/g, ' ')));
   log('Lignes : +0,97 % jour (CW8), -1,14 % jour (Air Liquide), +2 % 24 h (Bitcoin, sans le direct)', lines.some((l) => l.includes('+0,97 % jour')) && lines.some((l) => l.includes('-1,14 % jour')) && lines.some((l) => l.includes('+2 % 24 h')), lines);
   // Flux Kraken en direct : sa variation 24 h prime sur celle de CoinGecko

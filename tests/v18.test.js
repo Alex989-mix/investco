@@ -42,7 +42,7 @@ const N = (s) => String(s || '').replace(/[  ]/g, ' ');
   // Exemple : PEA = 5 parts CW8 achetées 400 € (2 000 €) → liquidités 3 500 − 2 000 = 1 500
   log('PEA : 3 500 € versés (réels), liquidités 1 500 €, 5 ans le 15/11/2026', P.real && P.versed === 3500 && P.cash === 1500 && P.fiveYears === '2026-11-15' && !P.mature, P);
   const bourse = N(await page.locator('#place-body').textContent());
-  log('… groupe PEA : « Boursorama », « 5 ans le 15/11/2026 », « 1 500 € de liquidités »', bourse.includes('Boursorama') && bourse.includes('5 ans le 15/11/2026') && bourse.includes('1 500 € de liquidités'), bourse.slice(0, 400));
+  log('… groupe PEA : « Boursorama », « 5 ans le 15/11/2026 », « 1 500,00 € de liquidités »', bourse.includes('Boursorama') && bourse.includes('5 ans le 15/11/2026') && bourse.includes('1 500,00 € de liquidités'), bourse.slice(0, 400));
   // Dividende au doigt
   await page.locator('.nav a[data-v="add"]').click(); await page.waitForTimeout(100); await btn('Opération');
   await page.selectOption('#f_t', 'Dividende'); await page.fill('#f_p', 'Amundi MSCI World (CW8)'); await typeIn(page, '#f_m', '12,40');

@@ -2,6 +2,18 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "31.3",
+      "date": "2026-12-18",
+      "title": "Chaque centime compte",
+      "highlights": [
+        { "type": "improved", "text": "Bourse et crypto : valeur de chaque ligne, plus-value, variation du jour, totaux par enveloppe, versements et liquidités du PEA s'affichent avec les centimes." },
+        { "type": "fixed", "text": "Un montant ou un pourcentage nul ne s'affiche plus « -0 € » ou « -0,0 % » : il s'affiche 0,00 €, sans signe ni couleur." },
+        { "type": "new", "text": "Revolut ajouté aux plateformes crypto (fiche d'une crypto ▸ ✎, ou import d'une nouvelle crypto)." },
+        { "type": "fixed", "text": "Import : le cours d'un titre s'affiche sans arrondi dans la liste à vérifier." }
+      ],
+      "guide": false
+    },
+    {
       "version": "31.2",
       "date": "2026-12-17",
       "title": "Au centime près",
