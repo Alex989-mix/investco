@@ -2,6 +2,22 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "32.0",
+      "date": "2026-12-20",
+      "title": "Une carte par placement",
+      "highlights": [
+        { "type": "new", "text": "Bourse et crypto : chaque produit devient une carte, avec deux blocs côte à côte, « Aujourd'hui » et « Depuis l'achat ». Ils sont verts quand ça monte, rouges quand ça baisse, et une flèche le rappelle." },
+        { "type": "new", "text": "Les totaux de Bourse et crypto et ceux de chaque enveloppe suivent la même règle de couleur ; chaque enveloppe a sa pastille de couleur." },
+        { "type": "improved", "text": "Toutes les pages adoptent la même présentation en cartes : épargne, assurance-vie, PER, immobilier et crowdfunding." },
+        { "type": "new", "text": "Nom affiché : un nom court pour une ligne (ex. « Amundi Nasdaq-100 »), modifiable avec ✎ ; le nom complet reste sur la fiche." },
+        { "type": "fixed", "text": "La page ne remonte plus d'elle-même pendant la mise à jour des cours crypto en direct, ni après un enregistrement." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "05 · Bourse et crypto : nouvelle présentation (capture régénérée)"
+      ]
+    },
+    {
       "version": "31.3",
       "date": "2026-12-18",
       "title": "Chaque centime compte",

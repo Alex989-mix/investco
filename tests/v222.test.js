@@ -48,11 +48,11 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
   log('Accueil : « Variation du jour +128,83 € (+0,81 %) sur la bourse et la crypto · 1 ligne sans cours du jour » sous la phrase du 1er janvier', /Variation du jour \?\s?\+128,83 € \(\+0,81 %\) sur la bourse et la crypto · 1 ligne sans cours du jour/.test(home), home.slice(0, 260));
   await page.evaluate(() => { nav('placements'); setPlace('bourse'); }); await sleep(200);
   const hb = N(await page.textContent('#place-body .hero3'));
-  log('Bourse : même variation dans la carte « Bourse et crypto »', /Variation du jour \?\s?\+128,83 € \(\+0,81 %\)/.test(hb), hb.slice(0, 300));
-  const grp = await page.evaluate(() => [...document.querySelectorAll('#place-body .grp')].map((g) => ((s) => String(s).replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim())(g.textContent)));
-  log('Bourse : variation de chaque enveloppe (PEA +100 €, Compte-titres −30 €, Crypto +59 €)', grp.some((g) => /^PEA · Boursorama.*\+100,00 € auj\. 10 400,00 €$/.test(g)) && grp.some((g) => /^Compte-titres.*-30,00 € auj\./.test(g)) && grp.some((g) => /^Crypto · Bitstack.*\+58,82 € auj\./.test(g)), grp);
+  log('Bourse : même variation dans la carte « Bourse et crypto »', /Aujourd'hui\s*▲ \+0,81 %\s*\+128,83 €/.test(hb), hb.slice(0, 300));
+  const grp = await page.evaluate(() => [...document.querySelectorAll('#place-body .grp')].map((g) => (g.textContent + ' ' + (g.nextElementSibling && g.nextElementSibling.classList.contains('gperf') ? g.nextElementSibling.textContent : '')).replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim()));
+  log('Bourse : variation de chaque enveloppe (PEA +100 €, Compte-titres −30 €, Crypto +59 €)', grp.some((g) => /^PEA · Boursorama.*10 400,00 € Aujourd'hui ▲ \+100,00 €/.test(g)) && grp.some((g) => /^Compte-titres.*Aujourd'hui ▼ -30,00 €/.test(g)) && grp.some((g) => /^Crypto · Bitstack.*Aujourd'hui ▲ \+58,82 €/.test(g)), grp);
   const lines = await page.evaluate(() => [...document.querySelectorAll('#place-body .fiche')].map((f) => f.textContent.replace(/[  ]/g, ' ')));
-  log('Lignes : +0,97 % jour (CW8), -1,14 % jour (Air Liquide), +2 % 24 h (Bitcoin, sans le direct)', lines.some((l) => l.includes('+0,97 % jour')) && lines.some((l) => l.includes('-1,14 % jour')) && lines.some((l) => l.includes('+2 % 24 h')), lines);
+  log('Lignes : +0,97 % jour (CW8), -1,14 % jour (Air Liquide), +2 % 24 h (Bitcoin, sans le direct)', lines.some((l) => /Aujourd'hui\s*▲ \+0,97 %/.test(l)) && lines.some((l) => /Aujourd'hui\s*▼ -1,14 %/.test(l)) && lines.some((l) => /Bitcoin[^]*Aujourd'hui\s*▲ \+2,00 %/.test(l)), lines);
   // Flux Kraken en direct : sa variation 24 h prime sur celle de CoinGecko
   await page.evaluate(() => { LIVE.quotes[liveAssetPair(DB.assets[3])] = { px: 60000, chg: -1, t: Date.now() }; });
   const live = await page.evaluate(() => ({ pair: liveAssetPair(DB.assets[3]), d: assetDayPct(DB.assets[3]) }));
@@ -81,7 +81,7 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
   st = await page.evaluate(() => ({ v: document.querySelector('.view.on').id, h: !!document.querySelector('#v-analyse .hero3') }));
   log('Actualisation sur Analyse : Analyse réaffichée', st.v === 'v-analyse' && st.h, st);
   await page.evaluate(() => { nav('placements'); setPlace('bourse'); window.scrollTo(0, 0); }); await page.reload(); await sleep(900);
-  st = await page.evaluate(() => ({ v: document.querySelector('.view.on').id, p: placeTab, day: document.querySelector('#place-body .hero3').textContent.includes('Variation du jour') }));
+  st = await page.evaluate(() => ({ v: document.querySelector('.view.on').id, p: placeTab, day: /Aujourd'hui\s*[▲▼]/.test(document.querySelector('#place-body .hero3').textContent) }));
   log('Actualisation sur Bourse : Bourse réaffichée, variation du jour conservée (cours mémorisés)', st.v === 'v-placements' && st.p === 'bourse' && st.day, st);
   // Réouverture de l'appli (nouvel onglet = nouvelle session, sessionStorage vide) : on démarre sur l'Accueil
   const p2 = await page.context().newPage(); await p2.goto(page.url()); await sleep(900);

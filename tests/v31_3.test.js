@@ -29,9 +29,9 @@ const BAD = [[/(^|[^\d,])[-−]0(,0+)?\s?(€|%)/, 'moins zéro'], [/\+\s?[-−]
   log('Aucun « -0 € », « -0,0 % », NaN, undefined… ni débordement, sur tous les écrans et fiches à 320 et 390 px', pb.length === 0, [...new Set(pb)].slice(0, 15));
   await page.setViewportSize({ width: 390, height: 844 });
   const b = await page.evaluate(() => { closeSheet(); nav('placements'); setPlace('bourse'); const f = [...document.querySelectorAll('.fiche')].find((x) => /Zéro pile/.test(x.textContent)), x = [...document.querySelectorAll('.fiche')].find((x) => /XRP/.test(x.textContent)), T = (e) => e.innerText.replace(/[\u00a0\u202f]/g, ' ');
-    return { z: T(f), zc: f.querySelector('.spread:last-child span:last-child').className, x: T(x), g: [...document.querySelectorAll('#v-placements .grp')].map(T).join(' | ') }; });
-  log('Ligne au centime : 209,76 €, plus-value nulle « 0,00 € · 0,0 % » sans couleur', /209,76 €/.test(b.z) && /0,00 € · 0,0 %/.test(b.z) && !/[+-]0,00/.test(b.z) && b.zc === 'muted', b);
-  log('XRP : 22,80 €, −17,78 € · −43,8 %, groupe « Crypto · Revolut »', /22,80 €/.test(b.x) && /-17,78 € · -43,8 %/.test(b.x) && /Crypto · Revolut[^|]*22,80 €/.test(b.g), b);
+    return { z: T(f), zc: f.querySelectorAll('.pbox')[1].className.replace('pbox ', ''), x: T(x), g: [...document.querySelectorAll('#v-placements .grp')].map(T).join(' | ') }; });
+  log('Ligne au centime : 209,76 €, plus-value nulle « 0,00 € · 0,0 % » sans couleur', /209,76 €/.test(b.z) && /Depuis l'achat\s*• 0,0 %\s*0,00 €/.test(b.z) && !/[+-]0,00/.test(b.z) && b.zc === 'mut', b);
+  log('XRP : 22,80 €, −17,78 € · −43,8 %, groupe « Crypto · Revolut »', /22,80 €/.test(b.x) && /▼ -43,8 %\s*-17,78 €/.test(b.x) && /Crypto · Revolut[^|]*22,80 €/.test(b.g), b);
   log('Totaux des groupes au centime', b.g.split(' | ').every((g) => /\d,\d\d €$/.test(g)), b.g);
   log('Aucune erreur JavaScript', errors.length === 0, errors);
   await browser.close();

@@ -32,7 +32,7 @@ const AV = fs.readFileSync(path.join(__dirname, 'fixtures', 'avis_boursobank.txt
   for (const w of [320, 390]) {
     await page.setViewportSize({ width: w, height: 844 });
     const v = await page.evaluate(() => { closeSheet(); const b = DB.assets.find((x) => x.name === 'Bitcoin'); b.price = 42740.13; DB.movements = DB.movements.filter((m) => m.p !== 'Bitcoin'); DB.movements.push({ d: '2026-01-05', p: 'Bitcoin', t: 'Achat', q: 34.01768236, pu: null, m: 1390.35, f: 26.59, n: '' }); productDetail('Bitcoin');
-      const h = $('#sheet .h-v'), c = $('#sheet .hero3').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(h); return { t: h.textContent.replace(/[\u00a0\u202f]/g, ' '), p: $('#sheet .pill').textContent.replace(/[\u00a0\u202f]/g, ' '), fit: g.getBoundingClientRect().right <= c.right - 8 }; });
+      const h = $('#sheet .h-v'), c = $('#sheet .hero3').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(h); return { t: h.textContent.replace(/[\u00a0\u202f]/g, ' '), p: $('#sheet .hero3 .pbox:last-child').textContent.replace(/[\u00a0\u202f]/g, ' '), fit: g.getBoundingClientRect().right <= c.right - 8 }; });
     log(`Fiche à ${w} px : valeur et plus-value au centime, sans dépasser`, /^1 453 920,17 €$/.test(v.t) && /\+1 452 503,23 €/.test(v.p) && v.fit, v);
   }
   log('Aucune erreur JavaScript', errors.length === 0, errors);
