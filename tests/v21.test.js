@@ -135,8 +135,8 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
       { id: 'l', name: 'Lyon terminé', plat: 'Bricks', amt: 200, rate: 0.09, sub: '2024-09-08', dur: 24, day: 8, st: 'En cours', paid: [], reps: [], recv: [], hold: [], wallet: 'Portefeuille Bricks' }],
   });
   const W = () => page.evaluate(() => { const w = DB.savings.find((s) => s.type === 'Portefeuille plateforme'); return { cap: w.cap, ops: DB.movements.filter((m) => m.p === w.name && m.link).map((m) => [m.t, m.m, m.link, m.d]) }; });
-  await page.evaluate(() => nav('dash'));
-  home = N(await page.textContent('#v-dash'));
+  await page.evaluate(() => { nav('dash'); openTodo(); }); // v35 : les alertes sont dans « À faire »
+  home = N(await page.textContent('#sheet')); await page.evaluate(() => closeSheet());
   log('Alertes regroupées : « 13 versements Bricks à pointer · Tout pointer », « Local Toulouse en retard », « Capital à récupérer »', home.includes('versements Bricks à pointer') && home.includes('Tout pointer') && home.includes('« Local Toulouse » en retard : 8 versements à pointer') && home.includes('Capital à récupérer : « Lyon terminé »'), home.slice(home.indexOf('À surveiller'), home.indexOf('À surveiller') + 400));
   await page.evaluate(() => { nav('placements'); setPlace('crowd'); });
   const cf = N(await page.textContent('#place-body'));
@@ -195,7 +195,7 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
   home = N(await page.textContent('#v-dash'));
   log('Accueil : 3 chiffres — Disponible (mois de dépenses), Revenus passifs /mois, « Épargné en octobre » en euros (1 000 € ; moyenne des mois précédents (1 050 + 1 100) ÷ 2 = 1 075 €/mois)', home.includes('Disponible') && home.includes('mois de dépenses') && home.includes('Revenus passifs') && home.includes('/mois') && home.includes('Épargné en octobre') && home.includes('1 000 €') && home.includes('moyenne 1 075 €/mois') && !home.includes("Taux d'épargne"), home.slice(home.indexOf('Disponible'), home.indexOf('Disponible') + 220));
   log('Accueil : plus de « Total versé », ni de graphiques ; accès « Analyse »', !home.includes('Total versé') && !(await page.evaluate(() => !!document.querySelector('#v-dash canvas'))) && home.includes('Analyse'));
-  log('Accueil : 3 alertes au plus, puis « Voir les N alertes »', await page.evaluate(() => { const n = alertsList().length, shown = document.querySelectorAll('#v-dash .al').length; return n <= 3 ? shown === n : shown === 3 && document.querySelector('#v-dash').textContent.includes('Voir les ' + n + ' alertes'); }));
+  log('Accueil : tuile « À faire » avec le nombre d\'alertes, toutes listées en la touchant', await page.evaluate(() => { const n = alertsList().length, t = document.querySelector('#v-dash .tile.todo'); openTodo(); const shown = document.querySelectorAll('#sheet .al').length; closeSheet(); return t && +t.querySelector('.tn').textContent >= n && shown === n; }));
   log('Onglet « Accueil » (et non « Bord »)', (await page.textContent('.nav a[data-v="dash"]')).trim() === 'Accueil');
   await page.locator('#v-dash .fiche', { hasText: 'Analyse' }).click(); await sleep(300);
   const an = N(await page.textContent('#v-analyse'));

@@ -2,6 +2,37 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "35.0",
+      "date": "2026-12-21",
+      "title": "Un Accueil plus clair, des documents soignés",
+      "highlights": [
+        {
+          "type": "improved",
+          "text": "Nouvel Accueil en tuiles : votre patrimoine net et sa courbe en tête, puis la répartition (anneau et détail), le disponible, les revenus passifs, la bourse du jour, l'épargne du mois, la projection, la transmission et l'analyse. Chaque tuile ouvre son détail."
+        },
+        {
+          "type": "new",
+          "text": "La tuile « À faire » regroupe les alertes, le rappel de sauvegarde et vos objectifs : l'Accueil reste léger, rien n'est perdu."
+        },
+        {
+          "type": "improved",
+          "text": "Relevé fiscal entièrement repensé : les cases à remplir avec leur montant (en général déjà remplie ou à saisir vous-même), ce qui n'est pas à déclarer, la marche à suivre en quelques étapes et le détail par compte."
+        },
+        {
+          "type": "improved",
+          "text": "Dossier de transmission repensé pour vos proches : à qui s'adresser en premier, les étapes dans l'ordre, chaque compte expliqué en mots simples, les bénéficiaires, les contacts et l'emplacement des documents."
+        },
+        {
+          "type": "improved",
+          "text": "Les deux documents prennent le style de l'appli (sommaire sur le côté, police Inter intégrée) et le relevé fiscal ne porte plus l'ancien nom."
+        }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "09 · Accueil, analyse et sécurité : Accueil en tuiles et « À faire »"
+      ]
+    },
+    {
       "version": "34.0",
       "date": "2026-12-21",
       "title": "Courbe, projection et dossier de transmission",

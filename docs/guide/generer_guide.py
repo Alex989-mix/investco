@@ -247,7 +247,7 @@ cont('08', 'Crowdfunding', 'bricks_detail.png',
 # 16 · 09 accueil
 opener('09', 'Socle · Analyse · Achat-revente', 'Accueil, analyse<br>et sécurité', 'Votre patrimoine net, sa variation du jour et depuis le 1<sup>er</sup> janvier, en un coup d\'œil.', 'tableau.png',
   '<div style="height:26mm"></div>' + figs([('Disponible', 'Livrets et comptes, exprimés en mois de dépenses.'), ('Revenus passifs', 'Intérêts, crowdfunding et dividendes, par mois.'), ('Épargné', 'Ce mois-ci, face à votre moyenne.')])
-  + '<div class="cols"><div><h3 class="first">Où est votre argent</h3><p>Vos actifs par classe, avec une barre de couleur ; touchez une ligne pour l\'ouvrir. <b>À surveiller</b> garde les trois alertes utiles (une alerte de plafond touchée disparaît), puis vos <b>objectifs</b>.</p></div>'
+  + '<div class="cols"><div><h3 class="first">Un Accueil en tuiles</h3><p>Votre patrimoine et sa courbe en tête, puis une tuile par sujet : répartition, disponible, revenus, bourse, épargne du mois. Touchez une tuile pour le détail. <b>À faire</b> regroupe les alertes, la sauvegarde et vos <b>objectifs</b>.</p></div>'
   + '<div><h3 class="first">L\'écran Analyse</h3><p>Gains de l\'année, évolution, répartition brute ou nette de crédits, performance, cash-flow et <b>récap fiscal</b>. L\'<b>Achat-revente</b> suit le même modèle.</p></div></div>', h=0)
 # 17 · 09 suite chiffres
 cont('09', 'Accueil, analyse et sécurité', 'cashflow.png',

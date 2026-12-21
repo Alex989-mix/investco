@@ -111,18 +111,18 @@ const N = (s) => String(s || '').replace(/[  ]/g, ' ');
   log('Import : Netflix déjà présent ignoré, boulangerie ajoutée ; ré-import → doublon ignoré', imp.ajoutées === 1 && /1 opération importée · 1 doublon/.test(imp.toast) && /0 opération.*1 doublon/.test(imp.toast2), imp);
 
   // ===== 7. Objectif d'épargne au doigt =====
-  await page.evaluate(() => { nav('dash'); });
-  await page.locator('#v-dash button', { hasText: 'Objectif' }).first().click(); await page.waitForTimeout(150);
+  await page.evaluate(() => { nav('dash'); openTodo(); }); await page.waitForTimeout(400); // v35 : objectifs dans « À faire »
+  await page.locator('#sheet button', { hasText: 'Objectif' }).first().click(); await page.waitForTimeout(150);
   await page.fill('#g_name', 'Épargne de précaution'); await typeIn(page, '#g_val', '20 000'); await page.fill('#g_dl', '2027-10-22');
   await page.locator('.g_acc[value="Livret A"]').check(); await page.locator('.g_acc[value="LDDS"]').check();
   await btn('Enregistrer');
-  const go = await page.evaluate(() => { const g = DB.goals.find(x => x.name === 'Épargne de précaution'); return { cur: goalCurrent(g), P: Fin.goalProgress(g, goalCurrent(g), '2026-10-22'), txt: document.querySelector('#v-dash').textContent }; });
+  const go = await page.evaluate(() => { const g = DB.goals.find(x => x.name === 'Épargne de précaution'); return { cur: goalCurrent(g), P: Fin.goalProgress(g, goalCurrent(g), '2026-10-22'), txt: (closeSheet(), nav('dash'), openTodo(), document.querySelector('#sheet').textContent) }; });
   log('Objectif 20 000 € avec Livret A + LDDS (19 700 €) → 25 €/mois pendant 12 mois', go.cur === 19700 && go.P.monthly === 25 && go.P.months === 12 && N(go.txt).includes('25 €/mois pendant 12 mois'), { actuel: go.cur, mensuel: go.P.monthly });
 
   // ===== 8. Alerte de plafond =====
   await page.evaluate(() => { addOpFor('Livret A', 'Dépôt'); });
   await typeIn(page, '#f_m', '7 950'); await btn('Enregistrer');
-  const al = N(await page.evaluate(() => { nav('dash'); return document.querySelector('#v-dash').textContent; }));
+  const al = N(await page.evaluate(() => { nav('dash'); openTodo(); return document.querySelector('#sheet').textContent; })); await page.evaluate(() => closeSheet());
   log('Livret A à 22 950 € versés → alerte « plafond de versements atteint »', al.includes('Livret A : plafond de versements atteint (22 950 €)'));
   const ep = N(await page.evaluate(() => { nav('placements'); setPlace('epargne'); return document.querySelector('#place-body').textContent; }));
   log('Épargne : jauges « plafond 22 950 € · 100 % » (Livret A) et « 43 % » (LDDS, solde repris compté comme versé)', ep.includes('plafond 22 950 € · 100 %') && ep.includes('plafond 12 000 € · 43 %'), ep.slice(0, 400));
@@ -154,7 +154,7 @@ const N = (s) => String(s || '').replace(/[  ]/g, ' ');
   log('Les 15 nouvelles fenêtres s\'ouvrent', fails.length === 0, fails.length ? fails : undefined);
   const all = await page.evaluate(() => { let t = ''; for (const v of ['dash', 'budget', 'revente']) { nav(v); t += document.querySelector('#v-' + v).textContent; } for (const x of ['bourse', 'epargne', 'immo']) { nav('placements'); setPlace(x); t += document.querySelector('#v-placements').textContent; } return t; });
   log('Aucun « NaN », « undefined », « null » ou « Infinity » affiché', !/NaN|undefined|Infinity|\bnull\b/.test(all), (all.match(/.{30}(NaN|undefined|Infinity|\bnull\b).{30}/) || [])[0]);
-  log('Objectif en retard signalé dans les alertes', N(all).includes('Objectif « Apport » : échéance dépassée'));
+  log('Objectif en retard signalé dans les alertes (« À faire »)', N(await page.evaluate(() => { nav('dash'); openTodo(); const t = document.querySelector('#sheet').textContent; closeSheet(); return t; })).includes('Objectif « Apport » : échéance dépassée'));
 
   // Captures pour vérification visuelle
   const dir = process.env.SHOTS; if (dir) { fs.mkdirSync(dir, { recursive: true });

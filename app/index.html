@@ -281,6 +281,19 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 .lgc{padding:10px 0;border-top:1px solid var(--line)}
 @media (max-width:374px){.pjres{grid-template-columns:1fr}.pjres>div{display:flex;align-items:baseline;gap:8px}.pjres>div>span:first-child{flex:1}.pjres b{margin:0}}
 .lgrp .fiche.lg{cursor:default;padding-right:0}.lgrp .fiche.lg::after{display:none}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.tiles .tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 14px;margin:0;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:1px}
+.tiles .tile.w2{grid-column:span 2}.tiles .tile .tl{font-size:12.5px;color:var(--ink2);display:block}
+.tiles .tile .tv{font-family:'Space Grotesk','Inter',sans-serif;font-size:20px;font-weight:700;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}.tiles .tile .tv.sm{font-size:16px}.tiles .tile .tv small{font-size:12px;color:var(--ink2);font-weight:500}
+.tiles .tile .ts{font-size:12px;color:var(--ink3)}.tiles .tile .ts.pos{color:var(--pos)}.tiles .tile .ts.neg{color:var(--neg)}
+.tiles .tile .tk{display:flex;align-items:center;gap:6px;font-size:15px}.tiles .tile .tk svg{width:17px;height:17px;flex:none}
+.tiles .todo{background:var(--warnbg);border-color:rgba(231,182,80,.35)}.tiles .todo.ok{background:var(--card);border-color:var(--line)}.tiles .todo .tn{font-family:'Space Grotesk',sans-serif;font-size:22px;color:var(--warn);min-width:22px;text-align:center}.tiles .todo.ok .tn{color:var(--pos)}
+.tiles .trep{cursor:default}.trow{display:flex;align-items:center;gap:12px;margin-top:6px}.trow .tring{flex:none}
+.lgrp.mini{background:none;border:0;padding:0;flex:1;min-width:0;margin:0}.lgrp.mini .fiche{padding:5px 0;border-top:1px solid var(--line)}.lgrp.mini .fiche:first-child{border-top:0}.lgrp.mini .fiche::after{display:none}
+.lgrp.mini .t-name{display:flex;align-items:center;font-size:13px;min-width:0}.lgrp.mini .fv{font-size:13px}.lgrp.mini .t-sub{font-size:11.5px}
+.hero3 .hist.in{margin-top:6px;padding:0;background:none;border:0}.hero3 .hist.in>.spread .t-name,.hero3 .hist.in>.t-name{display:none}
+.hero3 .hist.in .hgain{font-size:13px;margin-top:0}
+@media (max-width:359px){.trow .tring{width:76px;height:76px}.tiles .tile .tv{font-size:18px}}
 @media (max-width:359px){.phead,.prow{grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px}.prow .ini{width:32px;height:32px;border-radius:10px}.prow .pc .ar{display:none}.rep{gap:12px}.rep svg{width:96px;height:96px}}
 .lgrp .fiche .spread+.spread{margin-top:3px!important;font-size:12px!important;color:var(--ink3)}
 .lgrp .fiche .t-name{font-size:14px}.lgrp .fiche .t-sub{font-size:12px}
@@ -985,42 +998,6 @@ function taxRecap(){const f=fiscalData();const S=fiscSections(f);
    <button class="btn primary wide" onclick="genFiscalPdf()">${svgI('download')} Télécharger le relevé (PDF)</button>
    <div class="note">Document indicatif : vérifiez avec l'IFU de votre banque avant de déclarer. Cet outil n'est pas un conseiller fiscal.</div>`);}
 
-function genFiscalPdf(){
-  if(!window.jspdf){toast('Librairie PDF indisponible hors-ligne',true);return;}
-  const f=fiscalData(),S=fiscSections(f);const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
-  const NAVY=[11,20,32],OR=[247,147,26],INK=[26,38,52],MUT=[95,113,131],LINE=[230,235,241],SOFT=[246,248,251],GREEN=[15,122,77];
-  const M=18,W=210,cw=W-2*M;let y=20;
-  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(...NAVY);doc.text('Relevé fiscal '+f.y,M,y);
-  doc.setFontSize(14);const bx=W-M;doc.setTextColor(...NAVY);doc.text('Invest',bx-doc.getTextWidth('.co')-doc.getTextWidth('Invest'),y,{align:'left'});
-  doc.setTextColor(...OR);doc.text('.co',bx-doc.getTextWidth('.co'),y,{align:'left'});
-  y+=4;doc.setDrawColor(...OR);doc.setFillColor(...OR);doc.rect(M,y,cw,1.1,'F');
-  y+=7;doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MUT);
-  doc.text(doc.splitTextToSize("Ce que vos placements vous ont rapporté cette année, et ce qu'il faut déclarer. Édité le "+today().toLocaleDateString('fr-FR')+".",cw),M,y);
-  y+=11;
-  doc.setFillColor(...SOFT);doc.setDrawColor(...LINE);doc.roundedRect(M,y,cw,24,2,2,'FD');
-  doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.setFont('helvetica','bold');doc.text('À DÉCLARER CETTE ANNÉE',M+6,y+7);
-  doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text(f.totalTaxable>0?('Environ '+eur0(f.totalTaxable)+' de revenus'):'Rien à déclarer cette année',M+6,y+15);
-  if(f.totalTaxable>0){doc.setFontSize(9.5);doc.setFont('helvetica','normal');doc.setTextColor(...INK);doc.text('Impôt estimé : '+eur0(f.estTax)+' (barème, prélèvements sociaux compris ; assurance-vie à ses taux propres)',M+6,y+21);}
-  y+=30;
-  S.forEach(s=>{
-    const lines=doc.splitTextToSize(s.lines.join(' '),cw-40);const caseH=s.c?5:0;
-    const bh=12+lines.length*4.6+caseH;
-    if(y+bh>280){doc.addPage();y=20;}
-    doc.setFillColor(...SOFT);doc.setDrawColor(...LINE);doc.roundedRect(M,y,cw,bh,2,2,'FD');
-    doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(...NAVY);doc.text(s.t,M+5,y+7.5);
-    doc.setFontSize(15);doc.setTextColor(...(s.pos?GREEN:NAVY));doc.text(eur0(s.a),W-M-5,y+9,{align:'right'});
-    doc.setFont('helvetica','normal');doc.setFontSize(9.3);doc.setTextColor(...INK);doc.text(lines,M+5,y+13.5);
-    if(s.c){doc.setFontSize(8);doc.setTextColor(...MUT);doc.text(doc.splitTextToSize(s.c,cw-10),M+5,y+13.5+lines.length*4.6);}
-    y+=bh+5;
-  });
-  if(y+16>285){doc.addPage();y=20;}
-  doc.setDrawColor(...LINE);doc.line(M,y,W-M,y);y+=5;
-  doc.setFontSize(8);doc.setTextColor(...MUT);
-  doc.text(doc.splitTextToSize("Ce relevé vous aide à y voir clair mais reste indicatif : avant de déclarer, vérifiez les montants avec les documents officiels de votre banque (IFU) ou demandez à un professionnel.",cw),M,y);
-  doc.save('releve-fiscal-'+f.y+'.pdf');
-  DB.settings.lastBackup=DB.settings.lastBackup;save();toast('Relevé téléchargé');
-}
-
 function maybeOnboard(force){
   if(!force&&(!isFresh||DB.settings.onboarded))return;
   openSheet(`<div style="text-align:center;padding:8px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:var(--hero);display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></div>
@@ -1139,7 +1116,7 @@ function heroCard(o){const P=o.pill;
   return `<div class="hero3"><div class="h-top"><span class="h-l">${o.label}${o.labelExtra||''}</span>${o.right||''}</div> `+
     `<div class="h-row"><span class="h-v${o.valueCls?' '+o.valueCls:''}"${o.valueId?` id="${o.valueId}"`:''}>${o.value}</span> ${P?`<span class="pill ${P.tone||'pos'}">${P.arrow?svgI(P.arrow):''}${P.t}</span>`:''}</div> `+
     (o.sub?`<div class="h-s">${o.sub}</div> `:'')+(o.boxes?pboxes(o.boxes):'')+
-    (o.stats&&o.stats.length?`<div class="h-sep"></div><div class="h-st">${o.stats.map(x=>`<div${x.on?` onclick="${x.on}" role="button" tabindex="0"`:''}><span class="l">${x.l}</span> <span class="v ${x.cls||''}">${x.v}</span> ${x.s?`<span class="s">${x.s}</span>`:''}</div>`).join(' ')}</div>`:'')+`</div>`;}
+    (o.after||'')+(o.stats&&o.stats.length?`<div class="h-sep"></div><div class="h-st">${o.stats.map(x=>`<div${x.on?` onclick="${x.on}" role="button" tabindex="0"`:''}><span class="l">${x.l}</span> <span class="v ${x.cls||''}">${x.v}</span> ${x.s?`<span class="s">${x.s}</span>`:''}</div>`).join(' ')}</div>`:'')+`</div>`;}
 // ---- Accueil (v22) : patrimoine et 3 chiffres dans la carte, répartition par classe, alertes, objectifs, Analyse
 // ======== v34 : courbe du patrimoine ========
 // Une photo par jour (patrimoine net et détail par classe), prise à l'ouverture et après « Actualiser ».
@@ -1192,10 +1169,10 @@ async function rebuildHistory(force){if(histBusy||(!force&&DB.settings.histBuilt
   }finally{histBusy=false;}}
 let histPer='1A',HIST_PTS=[];
 function setHistPer(p){histPer=p;keepScroll(()=>renderDash());}
-function histCard(){const all=(DB.history||[]).filter(h=>h.net!=null);if(!all.length)return '';
+function histCard(inl){const W0=inl?'hist in':'card hist';const all=(DB.history||[]).filter(h=>h.net!=null);if(!all.length)return '';
   const t=ymd(today()),L=Fin.historyWindow(all,histPer,t);
   const tabs=`<div class="ptabs hper" role="tablist" aria-label="Période">${['1M','6M','1A','Tout'].map(p=>`<button type="button" role="tab" aria-selected="${histPer===p}" class="ptab${histPer===p?' on':''}" onclick="setHistPer('${p}')">${p}</button>`).join('')}</div>`;
-  if(L.length<2)return `<div class="card hist"><div class="t-name">Évolution du patrimoine</div><div class="t-sub" style="margin-top:6px">${histBusy||!DB.settings.histBuilt?'Reconstitution de votre historique en cours…':'La courbe se construit : un point est ajouté chaque jour.'}</div>${tabs}</div>`;
+  if(L.length<2)return `<div class="${W0}"><div class="t-name">Évolution du patrimoine</div><div class="t-sub" style="margin-top:6px">${histBusy||!DB.settings.histBuilt?'Reconstitution de votre historique en cours…':'La courbe se construit : un point est ajouté chaque jour.'}</div>${tabs}</div>`;
   const W=320,H=140,t0=pd(L[0].d).getTime(),t1=pd(L[L.length-1].d).getTime()||t0+1,vs=L.map(h=>+h.net),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*0.12||Math.max(1,Math.abs(hi)*0.02);
   const X=d=>((pd(d).getTime()-t0)/Math.max(1,t1-t0))*W,Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H;
   HIST_PTS=L.map(h=>({d:h.d,v:+h.net,x:X(h.d),y:Y(+h.net),r:!!h.r}));
@@ -1205,7 +1182,7 @@ function histCard(){const all=(DB.history||[]).filter(h=>h.net!=null);if(!all.le
   const last=HIST_PTS[HIST_PTS.length-1],g=last.v-HIST_PTS[0].v,pc=HIST_PTS[0].v?g/Math.abs(HIST_PTS[0].v):null,tn=tone(g);
   const area=path(HIST_PTS)+` L${last.x.toFixed(1)},${H} L${HIST_PTS[0].x.toFixed(1)},${H} Z`;
   const dl=d=>pd(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
-  return `<div class="card hist"><div class="spread" style="align-items:flex-start"><div><div class="t-name">Évolution du patrimoine</div>
+  return `<div class="${W0}"><div class="spread" style="align-items:flex-start"><div><div class="t-name">Évolution du patrimoine</div>
       <div class="hgain ${tn}">${tn==='pos'?'▲ ':tn==='neg'?'▼ ':''}${pc!=null?sgnPct(pc)+' · ':''}${sgnEur(g)} <span class="muted">sur la période</span></div></div></div>
     <svg class="hsvg" viewBox="0 -4 ${W} ${H+8}" role="img" aria-label="Évolution du patrimoine net" onpointerdown="histTouch(event)" onpointermove="histTouch(event)">
       <defs><linearGradient id="hga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7931A" stop-opacity=".28"/><stop offset="1" stop-color="#F7931A" stop-opacity="0"/></linearGradient></defs>
@@ -1248,12 +1225,12 @@ function projRender(){const inf=PJ.real?(param('proj.inflation')||0):0,S=projRat
 // Ce qu'un proche doit savoir. Jamais de mot de passe, de code ni de phrase de récupération : Fin.looksSecret les refuse.
 function legacyData(){DB.legacy=DB.legacy||{};const L=DB.legacy;L.benef=L.benef||{};L.contacts=L.contacts||[];L.docs=L.docs||'';L.notes=L.notes||'';return L;}
 function legacyAccounts(){const out=[];
-  DB.savings.forEach(s=>out.push({n:s.name,b:s.bank||s.type,v:+s.cap||0,benef:s.type==='Assurance-vie'||s.type==='PER'}));
+  DB.savings.forEach(s=>{const k=savingCalc(s).cat;out.push({n:s.name,b:s.bank||s.type,v:+s.cap||0,type:s.type,k:k==='Assurance-vie'||k==='PER'?'av':'ep',benef:s.type==='Assurance-vie'||s.type==='PER'});});
   const G={};DB.assets.forEach(a=>{const g=assetGroup(a);G[g]=(G[g]||0)+assetCalc(a).value;});
-  Object.entries(G).forEach(([g,v])=>out.push({n:g==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:g,b:g.startsWith('Crypto')?'cryptos':'titres',v}));
-  const cr=DB.crowd.filter(crowdActive);if(cr.length)out.push({n:'Crowdfunding',b:[...new Set(cr.map(c=>c.plat||'plateforme'))].join(', '),v:cr.reduce((a,c)=>a+crowdCalc(c).capital,0)});
-  (DB.properties||[]).forEach(p=>out.push({n:p.name,b:'bien immobilier',v:Fin.propertyValue(p,ymd(today()))}));
-  (DB.loans||[]).forEach(l=>out.push({n:l.name||'Crédit',b:'crédit, capital restant dû',v:-Fin.loanStatus(l,ymd(today())).crd}));
+  Object.entries(G).forEach(([g,v])=>out.push({n:g==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:g,b:g.startsWith('Crypto')?g.replace('Crypto · ','')+' (application)':g==='PEA'?(DB.pea&&DB.pea.bank)||'banque':'titres',v,k:'bo'}));
+  const cr=DB.crowd.filter(crowdActive);if(cr.length)out.push({n:cr.length+' projet'+(cr.length>1?'s':'')+' de crowdfunding',b:[...new Set(cr.map(c=>c.plat||'plateforme'))].join(', '),v:cr.reduce((a,c)=>a+crowdCalc(c).capital,0),k:'cf'});
+  (DB.properties||[]).forEach(p=>out.push({n:p.name,b:'bien immobilier',v:Fin.propertyValue(p,ymd(today())),k:'im'}));
+  (DB.loans||[]).forEach(l=>out.push({n:l.name||'Crédit',b:'crédit, capital restant dû',v:-Fin.loanStatus(l,ymd(today())).crd,k:'dt'}));
   return out;}
 function legacyProgress(){const L=legacyData(),A=legacyAccounts(),need=A.filter(a=>a.benef);
   const items=[A.length>0,need.every(a=>(L.benef[a.n]||'').trim()),L.contacts.some(c=>(c.name||'').trim()),!!L.docs.trim(),!!L.notes.trim()];
@@ -1285,17 +1262,161 @@ function legacySave(quiet){const N=legacyRead();
   const L=legacyData();Object.keys(L.benef).forEach(k=>{if(!(k in N.benef)&&document.querySelector(`#sheet [data-benef="${CSS.escape(k)}"]`))delete L.benef[k];});
   Object.assign(L.benef,N.benef);L.contacts=N.contacts;L.docs=N.docs.trim();L.notes=N.notes.trim();L.upd=ymd(today());save();
   if(!quiet){toast('Dossier enregistré');openLegacy();}return true;}
-function legacyPdf(){if(!legacySave(true))return;if(!window.jspdf){toast('Librairie PDF indisponible hors-ligne',true);return;}
-  const L=legacyData(),A=legacyAccounts(),{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});let y=20;
-  const nl=(h)=>{if(y+h>282){doc.addPage();y=20;}};
-  const txt=(t,size,bold,gap)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.splitTextToSize(String(t).replace(/\u202f|\u00a0/g,' '),170).forEach(l=>{nl(size*0.45);doc.text(l,20,y);y+=size*0.45;});y+=gap||2;};
-  txt('Dossier de transmission',20,true,2);txt('Patrimeo · établi le '+today().toLocaleDateString('fr-FR'),10,false,6);
-  txt('Ce document ne contient aucun mot de passe ni code. Il indique où trouver les informations.',10,false,6);
-  txt('Comptes et contrats',14,true,2);A.forEach(a=>{txt(`${a.n} (${a.b}) : ${eur0(a.v)}`,11,false,0);if(a.benef)txt('Bénéficiaires : '+((L.benef[a.n]||'').trim()||'non renseigné'),10,false,0);y+=1.5;});y+=4;
-  txt('Contacts utiles',14,true,2);(L.contacts.length?L.contacts:[{name:'non renseigné'}]).forEach(c=>txt([c.role,c.name,c.tel].filter(Boolean).join(' · '),11,false,1));y+=4;
-  txt('Où sont mes documents',14,true,2);txt(L.docs||'non renseigné',11,false,6);
-  txt('Mes consignes',14,true,2);txt(L.notes||'non renseigné',11,false,6);
-  doc.save('Patrimeo - Dossier de transmission.pdf');toast('PDF créé');}
+// ======== v35 : documents PDF au style de l'appli (sommaire latéral sombre, police Inter intégrée) ========
+let PDF_FONTS=null;
+async function pdfFonts(){if(PDF_FONTS!==null)return PDF_FONTS;
+  const b64=(buf)=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+  try{const F={};for(const [k,f] of [['normal','Inter-400Regular.ttf'],['semibold','Inter-600SemiBold.ttf'],['bold','Inter-700Bold.ttf']]){const r=await fetch('fonts/'+f);if(!r.ok)throw new Error(f);F[k]=b64(await r.arrayBuffer());}PDF_FONTS=F;}
+  catch(e){PDF_FONTS=false;} // hors ligne sans cache : Helvetica, intégrée au générateur
+  return PDF_FONTS;}
+async function pdfKit(meta){const F=await pdfFonts(),{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});let fam='helvetica';
+  if(F){['normal','semibold','bold'].forEach(k=>{doc.addFileToVFS('Inter-'+k+'.ttf',F[k]);doc.addFont('Inter-'+k+'.ttf','Inter',k);});fam='Inter';}
+  const C={bg:[11,20,32],card:[22,32,46],hero:[9,17,32],line2:[40,55,74],or:[247,147,26],ink:[15,27,42],mu:[91,107,126],ln:[227,232,240],soft:[245,247,250],sky:[238,242,255],blu:[63,99,200],pos:[15,157,107],neg:[192,54,44],w:[230,237,245],mu2:[141,160,181],mu3:[99,120,138],box:[27,38,54],gbox:[16,56,46],gtx:[61,209,160],warnbg:[255,246,234],warn:[179,95,0],red:[142,31,31],redbg:[251,233,231]};
+  const SB=53,X=64,R=199,BW=R-X,TOP=16,BOT=279;let y=TOP,page=1,cur=0;const act={1:new Set()};
+  const font=(w,sz,col)=>{doc.setFont(fam,fam==='helvetica'?(w==='normal'?'normal':'bold'):w);doc.setFontSize(sz);doc.setTextColor(...(col||C.ink));};
+  const T=(s)=>{s=String(s==null?'':s);return fam==='helvetica'?s.replace(/[\u202f\u00a0]/g,' ').replace(/▲/g,'+').replace(/▼/g,'-').replace(/[^\x00-\xff€]/g,''):s.replace(/\u202f/g,'\u00a0');};
+  const wrap=(s,w,sz,wt)=>{font(wt||'normal',sz);return doc.splitTextToSize(T(s),w);};
+  const lh=(sz)=>sz*0.42;
+  const rgb=(c)=>typeof c==='string'?hexRgb(c):c,fill=(c)=>doc.setFillColor(...rgb(c)),stroke=(c)=>doc.setDrawColor(...rgb(c));
+  const need=(h)=>{if(y+h>BOT){doc.addPage();page++;act[page]=new Set(cur?[cur]:[]);y=TOP;return true;}return false;};
+  const txt=(s,x,yy,o)=>doc.text(T(s),x,yy,o||{});
+  const K={C,X,BW,doc,T,wrap,font,
+    title(n,kicker,t){need(24);act[page].add(n);cur=n;font('bold',7,C.or);txt(kicker.toUpperCase(),X,y+3);font('bold',19,C.ink);txt(t,X,y+11);y+=16;},
+    para(s,sz){const L=wrap(s,BW,sz||9.5);need(L.length*lh(sz||9.5)+2);font('normal',sz||9.5,C.ink);L.forEach(l=>{txt(l,X,y+3);y+=lh(sz||9.5)+0.6;});y+=2;},
+    h2(n,t){need(14);act[page].add(n);cur=n;y+=4;fill(C.or);doc.roundedRect(X,y,2.8,2.8,0.6,0.6,'F');font('bold',12,C.ink);txt(t,X+5,y+2.6);y+=7;},
+    hero(o){const nb=o.boxes.length,bw=(BW-8-(nb-1)*3)/nb,h=o.boxes.length?40:24;need(h+4);
+      fill(C.or);doc.roundedRect(X,y,BW,h,4,4,'F');fill(C.hero);doc.roundedRect(X,y+1.4,BW,h-1.4,4,4,'F');doc.rect(X,y+1.4,BW,4,'F');
+      font('normal',8,C.mu2);txt(o.lab,X+4,y+7);font('bold',20,C.w);txt(o.value,X+4,y+15);font('normal',7.5,C.mu2);txt(o.sub,X+4,y+19.5);
+      o.boxes.forEach((b,i)=>{const bx=X+4+i*(bw+3),by=y+23;fill(b.g?C.gbox:C.box);doc.roundedRect(bx,by,bw,13,2,2,'F');font('normal',6.5,C.mu2);txt(b.l,bx+2.5,by+3.8);font('bold',9.5,b.g?C.gtx:C.w);txt(b.v,bx+2.5,by+8.3);font('normal',6.5,b.g?C.gtx:C.mu2);txt(b.s,bx+2.5,by+11.4);});
+      y+=h+3;},
+    ring(o){const h=34;need(h+4);fill(C.or);doc.roundedRect(X,y,BW,h,4,4,'F');fill(C.hero);doc.roundedRect(X,y+1.4,BW,h-1.4,4,4,'F');doc.rect(X,y+1.4,BW,4,'F');
+      const cx=X+17,cy=y+18,r=11,tot=o.parts.reduce((a,p)=>a+Math.max(0,p.v),0)||1;let a0=-Math.PI/2;
+      o.parts.filter(p=>p.v>0).forEach(p=>{const a1=a0+p.v/tot*Math.PI*2,n=Math.max(2,Math.ceil((a1-a0)/0.06)),pts=[[cx,cy]];
+        for(let k=0;k<=n;k++){const t=a0+(a1-a0)*k/n;pts.push([cx+(r+2)*Math.cos(t),cy+(r+2)*Math.sin(t)]);}
+        const rel=pts.slice(1).map((q,i)=>[q[0]-pts[i][0],q[1]-pts[i][1]]);fill(p.c);doc.lines(rel,cx,cy,[1,1],'F',true);a0=a1;});
+      fill(C.hero);doc.circle(cx,cy,r-2.2,'F');font('normal',8,C.mu2);txt(o.lab,X+36,y+8);font('bold',17,C.w);txt(o.value,X+36,y+15);
+      o.parts.slice(0,5).forEach((p,i)=>{const ly=y+20.5+i*3.6;fill(p.c);doc.circle(X+37.5,ly-1,0.9,'F');font('normal',7.5,C.w);txt(p.l,X+40,ly);font('bold',7.5,C.w);txt(p.s,R-4,ly,{align:'right'});});
+      y+=h+3;},
+    callout(o){const L=wrap(o.d,BW-50,8);const h=Math.max(16,9+L.length*3.6);need(h+3);fill(C.warnbg);stroke(C.or);doc.setLineWidth(0.4);doc.roundedRect(X,y,BW,h,3,3,'FD');doc.setLineWidth(0.2);
+      font('bold',6.5,C.warn);txt(o.k.toUpperCase(),X+4,y+5);font('bold',11,C.ink);txt(o.t,X+4,y+10);font('normal',8,C.mu);L.forEach((l,i)=>txt(l,X+4,y+14+i*3.6));
+      if(o.r){font('bold',11,C.blu);txt(o.r,R-4,y+10,{align:'right'});}y+=h+3;},
+    table(o){const ws=o.w.map(f=>f*(BW-6)),xs=[];let acc=X+3;ws.forEach(w=>{xs.push(acc);acc+=w;});
+      const cellH=(c,j)=>{if(c&&c.pill)return 6;const t=typeof c==='object'&&c?c:{t:c};const L=wrap(t.t,ws[j]-(t.dot?5:2),8.5,t.b?'semibold':'normal'),S=t.s?wrap(t.s,ws[j]-(t.dot?5:2),7.5):[];return L.length*3.7+S.length*3.3+2.6;};
+      const rows=o.rows.map(r=>({r,h:Math.max(...r.map(cellH))+1}));let i=0;
+      const head=()=>{font('bold',6.5,C.mu);o.cols.forEach((c,j)=>txt(c.toUpperCase(),o.al[j]==='right'?xs[j]+ws[j]-1:o.al[j]==='center'?xs[j]+ws[j]/2:xs[j]+1,y+5,{align:o.al[j]}));y+=7;};
+      while(i<rows.length){need(18);const y0=y;head();
+        while(i<rows.length&&y+rows[i].h<=BOT-(o.tot&&i===rows.length-1?8:0)){const {r,h}=rows[i];stroke(C.ln);doc.line(X+3,y,R-3,y);
+          r.forEach((c,j)=>{const t=typeof c==='object'&&c?c:{t:c};let xx=o.al[j]==='right'?xs[j]+ws[j]-1:o.al[j]==='center'?xs[j]+ws[j]/2:xs[j]+1;
+            if(t.pill){font('bold',7.5,C.blu);const tw=doc.getTextWidth(T(t.pill))+4;const px=o.al[j]==='center'?xx-tw/2:xx;fill(C.sky);doc.roundedRect(px,y+1.6,tw,4.4,2.2,2.2,'F');txt(t.pill,px+2,y+4.7);return;}
+            if(t.dot){fill(t.dot);doc.circle(xx+1,y+3.6,1,'F');xx+=3.5;}
+            const L=wrap(t.t,ws[j]-(t.dot?5:2),8.5,t.b?'semibold':'normal');font(t.b?'semibold':'normal',8.5,t.col||C.ink);L.forEach((l,k)=>txt(l,xx,y+4.4+k*3.7,{align:o.al[j]}));
+            if(t.s){const S=wrap(t.s,ws[j]-(t.dot?5:2),7.5);font('normal',7.5,t.scol||C.mu);S.forEach((l,k)=>txt(l,xx,y+4.4+L.length*3.7+k*3.3,{align:o.al[j]}));}});
+          y+=h;i++;}
+        if(o.tot&&i===rows.length){stroke(C.ink);doc.setLineWidth(0.5);doc.line(X+3,y,R-3,y);doc.setLineWidth(0.2);font('bold',8.5,C.ink);o.tot.forEach((c,j)=>{if(c)txt(c,o.al[j]==='right'?xs[j]+ws[j]-1:xs[j]+1,y+4.8,{align:o.al[j]});});y+=7;}
+        stroke(C.ln);doc.roundedRect(X,y0,BW,y-y0+1.5,3,3,'S');y+=4;}},
+    steps(L){const H=L.map(s=>3.9+wrap(s.d,BW-18,8).length*3.4+3);const tot=H.reduce((a,b)=>a+b,0)+3;need(Math.min(tot,60));let y0=y;y+=2;
+      L.forEach((s,i)=>{if(need(H[i])){y0=y;}if(i)  {stroke(C.ln);doc.line(X+4,y,R-4,y);}fill(C.or);doc.roundedRect(X+4,y+1.6,5.4,5.4,1.4,1.4,'F');font('bold',8,C.bg);txt(String(i+1),X+6.7,y+5.4,{align:'center'});
+        font('semibold',9,C.ink);txt(s.t,X+12,y+4.6);font('normal',8,C.mu);wrap(s.d,BW-18,8).forEach((l,k)=>txt(l,X+12,y+8.3+k*3.4));y+=H[i];});
+      stroke(C.ln);doc.roundedRect(X,y0,BW,y-y0+1,3,3,'S');y+=4;},
+    note(label,t,bg,col){const L=wrap(t,BW-8,8);const h=L.length*3.5+8.5;need(h+3);fill(bg||C.sky);doc.roundedRect(X,y,BW,h,3,3,'F');
+      font('bold',8,col||C.blu);txt(label,X+4,y+5);font('normal',8,C.ink);L.forEach((l,k)=>txt(l,X+4,y+8.6+k*3.5));y+=h+3;},
+    lines2(L){const H=L.map(x=>wrap(x.t,BW-8,8.5,'semibold').length*3.7+(x.s?wrap(x.s,BW-8,8).length*3.4:0)+3.4);need(H.reduce((a,b)=>a+b,0)+4);const y0=y;y+=1.5;
+      L.forEach((x,i)=>{if(i){stroke(C.ln);doc.line(X+4,y,R-4,y);}font('semibold',8.5,C.ink);const a=wrap(x.t,BW-8,8.5,'semibold');a.forEach((l,k)=>txt(l,X+4,y+4.4+k*3.7));if(x.s){font('normal',8,x.scol||C.mu);wrap(x.s,BW-8,8).forEach((l,k)=>txt(l,X+4,y+4.4+a.length*3.7+k*3.4));}y+=H[i];});
+      stroke(C.ln);doc.roundedRect(X,y0,BW,y-y0+1,3,3,'S');y+=4;},
+    finish(name){const N=doc.getNumberOfPages();
+      for(let p=1;p<=N;p++){doc.setPage(p);fill(C.bg);doc.rect(0,0,SB,297,'F');fill(C.or);doc.rect(SB,0,1.4,297,'F');
+        fill(C.hero);stroke(C.line2);doc.roundedRect(6,9,9,9,2,2,'FD');stroke(C.or);doc.setLineWidth(0.7);doc.lines([[2,-2],[1.2,1.2],[2.4,-2.8]],8,15.4);doc.setLineWidth(0.2);
+        font('bold',11,C.w);txt('Patrimeo',17.5,15.4);
+        const tl=wrap(meta.doc,SB-16,10.5,'bold'),sl=wrap(meta.sub,SB-16,7);const ch=6+tl.length*4.2+sl.length*3;fill(C.card);stroke([30,42,58]);doc.roundedRect(6,24,SB-12,ch,2.5,2.5,'FD');
+        font('bold',10.5,C.w);tl.forEach((l,k)=>txt(l,9,29.5+k*4.2));font('normal',7,C.mu2);sl.forEach((l,k)=>txt(l,9,29.5+tl.length*4.2+k*3));
+        let yy=24+ch+9;font('bold',6.5,C.mu3);txt('SOMMAIRE',6,yy);yy+=4;
+        meta.items.forEach((it,i)=>{const on=(act[p]||new Set()).has(i+1),L=wrap(it,SB-22,8,on?'bold':'normal'),h=Math.max(7,L.length*3.4+3.4);
+          if(on){fill([45,38,30]);doc.roundedRect(5,yy,SB-10,h,2,2,'F');}fill(on?C.or:[30,42,58]);doc.roundedRect(7.5,yy+(h-4.6)/2,4.6,4.6,1.2,1.2,'F');
+          font('bold',7,on?C.bg:C.mu2);txt(String(i+1),9.8,yy+(h-4.6)/2+3.3,{align:'center'});font(on?'bold':'normal',8,on?C.w:C.mu2);L.forEach((l,k)=>txt(l,14.5,yy+(h-L.length*3.4)/2+2.7+k*3.4));yy+=h+1.5;});
+        font('normal',6.8,C.mu3);txt('Établi le '+today().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),6,286);txt('Page '+p+' / '+N,6,289.5);
+        stroke(C.ln);doc.line(X,284,R,284);font('normal',6.8,C.mu);wrap(meta.foot,BW,6.8).slice(0,2).forEach((l,k)=>txt(l,X,288+k*3));}
+      doc.save(name);}};
+  return K;}
+// ---- Relevé fiscal : contenu (cases à vérifier ou à saisir, rien à déclarer, marche à suivre, détail par compte)
+function fiscalDocData(f){const cases=[],none=[],det=[];const y=f.y;
+  const ori=[];if(f.bricks>0)ori.push('projets Bricks');if(f.pelInt>0)ori.push('PEL');if(f.livretBancaireInt>0)ori.push('livrets bancaires');if(f.celInt>0)ori.push('CEL');
+  if(f.interestsTotal>0)cases.push({c:'2TR',t:'Intérêts imposables',s:ori.join(', '),h:'En général déjà remplie : vérifiez le montant.',v:f.interestsTotal,pre:true});
+  if(f.pvStock>0)cases.push({c:'3VG',t:'Plus-values de bourse (compte-titres)',s:'ventes de '+y,h:'En général déjà remplie : vérifiez le montant.',v:f.pvStock,pre:true});
+  if(f.pvCrypto>0)cases.push({c:'3AN',t:'Plus-values sur cryptomonnaies',s:eur(f.cx.cessions)+' de ventes',h:'À saisir vous-même, avec le formulaire 2086.',v:f.pvCrypto,pre:false});
+  if(f.revBase>0)cases.push({c:'5KO',t:'Ventes d\'objets (micro-BIC)',s:f.revCount+' article'+(f.revCount>1?'s':'')+' vendu'+(f.revCount>1?'s':''),h:'À saisir vous-même : montant total des ventes.',v:f.revRevenue,pre:false});
+  if(f.avTaxable>0)cases.push({c:'IFU',t:'Gains de rachat d\'assurance-vie',s:f.av.lines.map(l=>l.name).join(', '),h:'Reportez les cases indiquées sur l\'IFU de l\'assureur (en général déjà remplies).',v:f.av.lines.reduce((a,l)=>a+(+l.gain||0),0),pre:true});
+  if(f.per&&f.per.deducted>0)cases.push({c:'6NS',t:'Versements sur un PER',s:perContracts().map(x=>x.s.name).join(', '),h:'Jamais remplie : à saisir vous-même.',v:f.per.deducted,pre:false});
+  const exoT=['Livret A','LDDS','LEP','Livret Jeune'];const exo=DB.savings.filter(s=>exoT.includes(s.type)).reduce((a,s)=>a+savingCalc(s).brut,0);
+  if(f.hasExo)none.push({t:'Intérêts des '+[...new Set(DB.savings.filter(s=>exoT.includes(s.type)).map(s=>s.type))].join(', '),v:eur(exo),c:'#3DD1A0'});
+  const dp=DB.assets.filter(a=>a.env==='PEA').reduce((t,a)=>t+assetCalc(a).divsY,0),dv=DB.assets.filter(a=>a.env!=='PEA').reduce((t,a)=>t+assetCalc(a).divsY,0);
+  if(dp>0)none.push({t:'Dividendes reçus dans le PEA',v:eur(dp),c:'#7FA7D9'});
+  if(dv>0)none.push({t:'Dividendes hors PEA : déjà imposés à la source',v:eur(dv),c:'#7FA7D9'});
+  if(DB.savings.some(s=>s.type==='Assurance-vie')&&f.avRachat<=0)none.push({t:'Assurance-vie : aucun retrait',v:'—',c:'#7FA7D9'});
+  if(f.pvStock<=0&&!f.cx.lines.length)none.push({t:'Bourse et cryptomonnaies : aucune vente',v:'—',c:'#F7931A'});
+  else if(f.cx.lines.length&&f.cx.exempt)none.push({t:'Cryptomonnaies : ventes sous le seuil de '+eur0(param('crypto.seuil.cessions')),v:eur(f.cx.cessions),c:'#F7931A'});
+  DB.savings.forEach(s=>{const k=savingCalc(s);if(s.life||!(k.brut>0))return;const taxable=['PEL','CEL','Livret bancaire'].includes(s.type);det.push([{t:s.name,s:s.bank||s.type,dot:'#3DD1A0',b:true},eur(k.brut),taxable?eur(k.brut):'—']);});
+  if(f.bricks>0){const n=DB.crowd.filter(c=>crowdYearInterest(c,y)>0).length;det.push([{t:'Projets de crowdfunding',s:n+' projet'+(n>1?'s':''),dot:'#E7B650',b:true},eur(f.bricks),eur(f.bricks)]);}
+  if(dp>0)det.push([{t:'PEA',s:'dividendes',dot:'#F7931A',b:true},eur(dp),'—']);
+  if(dv>0)det.push([{t:'Compte-titres',s:'dividendes, imposés à la source',dot:'#F7931A',b:true},eur(dv),'—']);
+  if(f.pvStock>0)det.push([{t:'Compte-titres',s:'plus-values de cession',dot:'#F7931A',b:true},eur(f.pvStock),eur(f.pvStock)]);
+  if(f.pvCrypto>0)det.push([{t:'Cryptomonnaies',s:'plus-values (formulaire 2086)',dot:'#F7931A',b:true},eur(f.pvCrypto),eur(f.pvCrypto)]);
+  if(f.per&&f.per.versed>0)det.push([{t:'PER',s:'versements de l\'année',dot:'#7FA7D9',b:true},eur(f.per.versed),eur(f.per.deducted)+' déductibles']);
+  return {cases,none,det};}
+async function genFiscalPdf(){
+  if(!window.jspdf){toast('Librairie PDF indisponible hors-ligne',true);return;}
+  const f=fiscalData(),D=fiscalDocData(f),y=f.y,pv=Math.max(0,f.pvStock)+Math.max(0,f.pvCrypto);
+  const K=await pdfKit({doc:'Relevé fiscal '+y,sub:'Revenus '+y+' · déclaration '+(y+1),items:['Votre déclaration','Cases à remplir','Rien à déclarer','Marche à suivre','Détail par compte'],
+    foot:'Relevé indicatif établi par Patrimeo à partir de vos données. Les montants officiels sont ceux des IFU envoyés par vos établissements.'});
+  K.title(1,'1 · Votre déclaration','Ce que vous devez déclarer');
+  K.para(`Ce relevé reprend les revenus ${y} de vos placements et indique les cases de la déclaration ${y+1} à vérifier ou à remplir.`);
+  K.hero({lab:'Revenus imposables '+y,value:eur(f.totalTaxable),sub:f.totalTaxable>0?D.cases.filter(c=>c.c!=='6NS').map(c=>c.t.toLowerCase()).join(', '):'aucun revenu imposable',
+    boxes:[{l:'Impôt estimé',v:eur(f.estTax),s:f.totalTaxable>0?'estimation':'—'},{l:'Versements PER',v:f.per&&f.per.deducted>0?eur(f.per.deducted):'—',s:f.per&&f.per.deducted>0?'à déduire':'aucun',g:!!(f.per&&f.per.deducted>0)},{l:'Plus-values',v:eur(pv),s:pv>0?'ventes de '+y:'aucune vente'}]});
+  K.h2(2,'Cases à remplir');
+  if(D.cases.length)K.table({cols:['Case','Ce que vous reportez','Montant'],al:['center','left','right'],w:[0.17,0.58,0.25],rows:D.cases.map(c=>[{pill:c.c},{t:c.t+(c.s?' · '+c.s:''),s:c.h,b:true},eur(c.v)])});
+  else K.para('Aucune case à remplir pour vos placements cette année.');
+  if(D.none.length){K.h2(3,'Rien à déclarer');K.table({cols:['Revenu','Montant '+y],al:['left','right'],w:[0.72,0.28],rows:D.none.map(n=>[{t:n.t,dot:n.c},n.v])});}
+  K.note('À vérifier','Les montants préremplis par l\'administration font foi. En cas d\'écart avec ce relevé, reportez celui de l\'IFU de l\'établissement.');
+  K.title(4,'4 · Marche à suivre','Déclarer en '+(3+(D.cases.some(c=>c.pre)?1:0)+(D.cases.some(c=>!c.pre)?1:0))+' étapes');
+  const st=[{t:'Se connecter',d:'impots.gouv.fr, espace particulier, au printemps '+(y+1)+'.'}];
+  if(D.cases.some(c=>c.pre))st.push({t:'Vérifier les cases déjà remplies',d:D.cases.filter(c=>c.pre).map(c=>(c.c==='IFU'?'cases de l\'IFU de l\'assureur':'case '+c.c)+' : '+eur(c.v)).join(' · ')+'.'});
+  if(D.cases.some(c=>!c.pre))st.push({t:'Ajouter les cases à saisir',d:D.cases.filter(c=>!c.pre).map(c=>'case '+c.c+' : '+eur(c.v)+(c.c==='6NS'?' (charges déductibles)':c.c==='3AN'?' (formulaire 2086)':c.c==='5KO'?' (déclaration complémentaire 2042-C-PRO)':'')).join(' · ')+'.'});
+  st.push({t:'Valider la déclaration',d:'Signer en ligne et télécharger l\'accusé de réception.'},{t:'Conserver les justificatifs',d:'Ce relevé et les IFU de vos établissements, pendant 3 ans.'});
+  K.steps(st);
+  if(D.det.length){K.h2(5,'Détail par compte');K.table({cols:['Compte','Revenus '+y,'Imposable'],al:['left','right','right'],w:[0.5,0.25,0.25],rows:D.det,tot:['Total imposable','',eur(f.totalTaxable)]});}
+  if(ymd(today())<y+'-12-31')K.note('Remarque',`Montants calculés au ${today().toLocaleDateString('fr-FR')}. Les intérêts des livrets sont versés en fin d'année : ils peuvent encore changer légèrement.`,K.C.soft,K.C.ink);
+  K.finish('Patrimeo - Relevé fiscal '+y+'.pdf');toast('Relevé téléchargé');}
+// ---- Dossier de transmission : écrit pour des proches qui ne connaissent pas la finance (voix neutre)
+const LG_CAT={ep:['Épargne','#3DD1A0'],av:['Assurance-vie et PER','#7FA7D9'],bo:['Bourse et crypto','#F7931A'],cf:['Crowdfunding','#E7B650'],im:['Immobilier','#F28C6B'],dt:['Crédits','#E86C64']};
+function legacyDesc(a){const t=a.type||'';
+  if(a.k==='ep')return t==='Compte courant'?'Compte de tous les jours':['PEL','CEL'].includes(t)?'Épargne logement':'Épargne disponible';
+  if(a.k==='av')return t==='PER'?'Épargne retraite, hors succession':'Hors succession, versée aux bénéficiaires';
+  if(a.k==='bo')return /Crypto/.test(a.n)?'Cryptomonnaies':a.n.startsWith('PEA')?'Actions et fonds en bourse (PEA)':'Actions et fonds en bourse';
+  if(a.k==='cf')return 'Prêts remboursés chaque mois';if(a.k==='im')return 'Bien immobilier';if(a.k==='dt')return 'Capital restant à rembourser';return '';}
+async function legacyPdf(){if(!legacySave(true))return;if(!window.jspdf){toast('Librairie PDF indisponible hors-ligne',true);return;}
+  const L=legacyData(),A=legacyAccounts(),pos=A.filter(a=>a.k!=='dt'),tot=pos.reduce((s,a)=>s+a.v,0),cats=Object.keys(LG_CAT).filter(k=>k!=='dt'&&A.some(a=>a.k===k));
+  const notary=L.contacts.find(c=>/notaire/i.test(c.role||''))||null,first=notary||L.contacts[0]||null,ins=A.filter(a=>a.benef),hasCrypto=DB.assets.some(a=>a.type==='Crypto'),loans=A.filter(a=>a.k==='dt');
+  const who=(DB.settings.ownerName||'').trim();
+  const K=await pdfKit({doc:'Dossier de transmission',sub:who?'Comptes de '+who:'Document personnel',items:['À lire en premier','Les étapes','Les comptes','Les bénéficiaires','Contacts et documents'],
+    foot:'Inventaire indicatif établi par Patrimeo. Ce document ne remplace pas un testament et ne contient aucun mot de passe.'});
+  K.title(1,'1 · À lire en premier','Dossier de transmission');
+  K.para('Ce dossier recense les comptes et placements'+(who?' de '+who:'')+' et indique les démarches à suivre. Aucune décision n\'est urgente : les étapes peuvent se faire sur plusieurs semaines.');
+  if(first)K.callout({k:'À contacter en premier',t:[first.name,first.role].filter(Boolean).join(', '),d:notary?'Le notaire ouvre la succession et prévient les banques.':'Cette personne connaît la situation et peut orienter vers un notaire.',r:first.tel||''});
+  K.ring({lab:'Valeur totale des comptes',value:eur(tot),parts:cats.map(k=>{const v=A.filter(a=>a.k===k).reduce((s,a)=>s+a.v,0);return {l:LG_CAT[k][0],c:K.C&&hexRgb(LG_CAT[k][1]),v,s:eur(v)};})});
+  const st=[{t:notary?'Contacter le notaire':'Choisir un notaire',d:notary?[notary.name,notary.tel].filter(Boolean).join(', ')+'. Il se charge ensuite des banques.':'Le notaire ouvre la succession et prévient les banques. Tout notaire peut s\'en charger.'},
+    {t:'Réunir les papiers',d:L.docs?L.docs:'Contrats et relevés des comptes listés en partie 3.'}];
+  if(ins.length)st.push({t:'Prévenir '+[...new Set(ins.map(a=>a.b))].join(', '),d:'L\'assurance-vie et le PER ne passent pas par la succession : l\'argent est versé directement aux bénéficiaires (partie 4).'});
+  if(DB.assets.length)st.push({t:'Ne rien vendre dans l\'urgence',d:'Les placements peuvent rester en l\'état pendant toute la succession.'});
+  if(hasCrypto)st.push({t:'Récupérer les cryptomonnaies',d:'Elles ne s\'ouvrent qu\'avec une phrase de récupération. Son emplacement est indiqué en partie 5.'});
+  if(loans.length)st.push({t:'Prévenir la banque du crédit',d:'Une assurance emprunteur peut rembourser tout ou partie du crédit restant.'});
+  K.h2(2,'Les étapes');K.steps(st);
+  K.title(3,'3 · Les comptes','Où se trouve l\'argent');
+  K.table({cols:['Compte','Ce que c\'est','Valeur'],al:['left','left','right'],w:[0.44,0.33,0.23],rows:A.map(a=>[{t:a.n,s:a.b,dot:LG_CAT[a.k][1],b:true},legacyDesc(a),eur(a.v)]),tot:['Total'+(loans.length?' (crédits déduits)':''),'',eur(A.reduce((s,a)=>s+a.v,0))]});
+  if(ins.length){K.h2(4,'Les bénéficiaires');K.lines2(ins.map(a=>({t:a.n+' · '+a.b,s:(L.benef[a.n]||'').trim()||'Non renseigné : voir la clause du contrat auprès de l\'assureur.',scol:(L.benef[a.n]||'').trim()?K.C.blu:K.C.mu})));}
+  K.h2(5,'Contacts et documents');
+  if(L.contacts.length)K.lines2(L.contacts.map(c=>({t:[c.name,c.role].filter(Boolean).join(' · '),s:c.tel||'',scol:K.C.blu})));
+  K.lines2([{t:'Où sont les documents',s:L.docs||'Non renseigné.'},{t:'Consignes',s:L.notes||'Aucune consigne particulière.'}]);
+  K.finish('Patrimeo - Dossier de transmission.pdf');toast('PDF créé');}
+function hexRgb(h){const m=String(h).replace('#','');return [0,2,4].map(i=>parseInt(m.slice(i,i+2),16));}
 function renderDash(){
   const H=homeStats(),c=H.c,R=c.ref,delta=R&&R.value!=null?r2(c.net-R.value):null,mo=today().toLocaleDateString('fr-FR',{month:'long'});
   const gainTxt=c.yearGain==null?'':(c.yearGain>=0?`+${eur0(c.yearGain)} de gains`:`${eur0(c.yearGain)} de pertes`);
@@ -1317,26 +1438,37 @@ function renderDash(){
     shown=x=>x[2]==='bourse'&&!x[7]?(modOn('stocks')||modOn('crypto')):modOn(mOf(x)),CLh=CL0.filter(x=>!shown(x)),CL=CL0.filter(shown);
   if(CLh.length)CL.push(['Modules masqués',CLh.reduce((a,x)=>a+x[1],0),'','var(--ink3)',CLh.map(x=>x[0]).join(', '),'comptés dans le total','openModules()']);
   const tot=CL.reduce((a,x)=>a+x[1],0)||1;
+  // v35 : Accueil en tuiles. Tout est résumé, chaque tuile mène au détail.
+  const D=dayStats(),todo=todoItems(A),G=DB.goals||[],gl=G.length?G.map(g=>{const P=Fin.goalProgress(g,goalCurrent(g),ymd(today()));return esc(g.name)+' '+PCT1(P.ratio);}).slice(0,2).join(' · '):'';
+  const perf=c.yearPerf!=null?`<b class="${tone(c.yearPerf)}">${tone(c.yearPerf)==='pos'?'▲ ':tone(c.yearPerf)==='neg'?'▼ ':''}${sgnPct(c.yearPerf)}</b>`:'';
+  const ring=(()=>{const R=40,C=2*Math.PI*R;let off=0;return `<svg class="tring" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="${R}" fill="none" style="stroke:var(--line)" stroke-width="12"/>${CL.map(x=>{const f=x[1]/tot,d=Math.max(f*C-(CL.length>1?1.5:0),0.5),o=`<circle cx="48" cy="48" r="${R}" fill="none" style="stroke:${x[3]}" stroke-width="12" stroke-dasharray="${d.toFixed(2)} ${(C-d).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 48 48)"/>`;off+=f*C;return o;}).join('')}</svg>`;})();
+  const tile=(cls,on,inner)=>`<div class="tile fiche ${cls}" role="button" tabindex="0" onclick="${on}">${inner}</div>`;
+  const T=[];
+  if(CL.length)T.push(`<div class="tile w2 trep"><div class="spread"><span class="tl">Où est votre argent ${hq('repart')}</span><b class="tl">${eur0(c.value)}</b></div><div class="trow">${ring}<div class="lgrp mini">${CL.map(x=>`<div class="fiche" onclick="${x[6]||`nav('placements');setPlace('${x[2]}')`}"><div class="spread"><div class="t-name"><span class="sw" style="background:${x[3]}"></span>${x[0]}</div><div class="fv">${eur0(x[1])}</div></div><div class="t-sub">${x[4]} · ${PCT1(x[1]/tot)}${x[5]?' · '+x[5]:''}</div></div>`).join('')}</div></div></div>`);
+  const half=[];
+  half.push(tile('',modOn('savings')?"nav('placements');setPlace('epargne')":'',`<span class="tl">Disponible</span><div class="tv">${eur0(c.dispo)}</div><span class="ts">${H.months!=null?(H.months>24?'plus de 2 ans de dépenses':fin(Math.round(H.months*10)/10)+' mois de dépenses'):'livrets et comptes courants'}</span>`));
+  half.push(tile('',modOn('analyse')?"nav('analyse')":'',`<span class="tl">Revenus passifs</span><div class="tv">${eur0(H.passive)}<small>/mois</small></div><span class="ts">intérêts, Bricks, dividendes</span>`));
+  if((modOn('stocks')||modOn('crypto'))&&DB.assets.length)half.push(tile('',"nav('placements');setPlace('bourse')",`<span class="tl">${modOn('stocks')&&modOn('crypto')?'Bourse et crypto':modOn('stocks')?'Bourse':'Crypto'}</span><div class="tv">${eur0(c.bV)}</div><span class="ts ${D.amount!=null?tone(D.amount):''}">${D.amount!=null?(tone(D.amount)==='pos'?'▲ ':tone(D.amount)==='neg'?'▼ ':'')+sgnEur(D.amount)+' aujourd\'hui':'pas encore coté aujourd\'hui'}</span>${c.bI?`<span class="ts ${tone(c.bV-c.bI)}">${sgnEur(c.bV-c.bI)} depuis l'achat</span>`:''}`));
+  if(modOn('budget'))half.push(tile('',"nav('budget')",`<span class="tl">Épargné en ${mo}</span><div class="tv ${H.m.income||H.m.spent?tone(H.m.saved):''}">${H.m.income||H.m.spent?sgnEur(H.m.saved).replace(',00',''):'—'}</div><span class="ts">${H.avgSaved!=null?'moyenne '+eur0(H.avgSaved)+'/mois':'revenus − dépenses'}</span>`));
+  if(half.length%2)half[half.length-1]=half[half.length-1].replace('class="tile fiche ','class="tile fiche w2 ');
+  T.push(...half);
+  T.push(tile('w2 todo'+(todo.n?'':' ok'),'openTodo()',`<div class="row" style="gap:12px"><b class="tn">${todo.n||'✓'}</b><div style="flex:1;min-width:0"><div class="t-name">${todo.n?'À faire':'Rien à faire'}</div><div class="t-sub">${todo.txt}${gl?' · objectifs : '+gl:''}</div></div></div>`));
+  T.push(tile('',"openProjection()",`<b class="tk" style="color:var(--orange)">${svgI('up')}Projection</b><span class="ts">Et dans 20 ans ?</span>`));
+  T.push(tile('',"openLegacy()",`<b class="tk" style="color:#7FA7D9">${svgI('shield')}Transmission</b><span class="ts">${legacySummary().replace(/ · .*/,'')}</span>`));
+  if(modOn('analyse'))T.push(tile('w2',"nav('analyse')",`<div class="row" style="gap:12px"><span class="ricon">${svgI('pie')}</span><div style="flex:1;min-width:0"><div class="t-name">Analyse</div><div class="t-sub">Évolution, performance ${Y}${perf?' '+perf:''}, cash-flow, fiscalité</div></div></div>`));
   $('#v-dash').innerHTML=heroCard({label:'Patrimoine net',value:eur0(c.net),valueId:'heroval',
       pill:delta!=null?{t:`${delta>=0?'+':''}${eur0(delta)}`,tone:delta>=0?'pos':'neg',arrow:delta>=0?'up':'down'}:null,
-      sub:(delta!=null?`depuis le 1<sup>er</sup> janvier ${hq('ref')} · dont ${eur0(Math.max(0,c.apports))} épargnés et ${gainTxt}${R.approx.length?' · estimation':''}`:'')+dayLine(dayStats(),'sur la bourse et la crypto')+(c.debt>0?`<div style="margin-top:2px">Actifs ${eur0(c.value)} − crédits ${eur0(c.debt)}</div>`:''),
-      stats:[{l:'Disponible',v:eur0(c.dispo),s:H.months!=null?(H.months>24?'plus de 2 ans de dépenses':fin(Math.round(H.months*10)/10)+' mois de dépenses'):'livrets + courant',on:modOn('savings')?"nav('placements');setPlace('epargne')":''},
-        {l:'Revenus passifs',v:eur0(H.passive)+'<span style="font-size:11px;font-weight:500">/mois</span>',s:'intérêts, Bricks, dividendes',on:modOn('analyse')?"nav('analyse')":''},
-        {l:'Épargné en '+mo,v:H.m.income||H.m.spent?eur0(H.m.saved):'—',cls:H.m.saved>=0?'pos':'neg',s:H.avgSaved!=null?'moyenne '+eur0(H.avgSaved)+'/mois':'revenus − dépenses',on:modOn('budget')?"nav('budget')":''}]})+`
-   ${histCard()}
-   ${CL.length?`<div class="grp"><span>Où est votre argent ${hq('repart')}</span><b>${eur0(c.value)}</b></div>
-   <div class="lgrp"><div class="stack" aria-hidden="true">${CL.map(x=>`<span style="flex:${Math.max(x[1]/tot,0.012)};background:${x[3]}"></span>`).join('')}</div>
-     ${CL.map(x=>`<div class="fiche" onclick="${x[6]||`nav('placements');setPlace('${x[2]}')`}"><div class="spread"><div class="t-name" style="display:flex;align-items:center"><span class="sw" style="background:${x[3]}"></span>${x[0]}</div><div class="fv">${eur0(x[1])}</div></div>
-       <div class="spread"><span>${x[4]} · ${PCT1(x[1]/tot)}</span><span>${x[5]}</span></div></div>`).join('')}</div>`:''}
-   ${A.length?`<div class="grp"><span>À surveiller</span></div><div class="lgrp">${A.slice(0,3).map(alertRow).join('')}
-     ${A.length>3?`<div class="t-sub" style="padding:12px 0;cursor:pointer" onclick="allAlerts()">Voir les ${A.length} alertes ›</div>`:''}</div>`:''}
-   ${goalHtml()}
-   <div class="lgrp" style="margin-top:14px"><div class="fiche" onclick="openProjection()"><div class="row" style="gap:12px"><span class="ricon">${svgI('up')}</span><div><div class="t-name">Projection</div><div class="t-sub">Et dans 20 ans ? Testez vos versements</div></div></div></div>
-     <div class="fiche" onclick="openLegacy()"><div class="row" style="gap:12px"><span class="ricon">${svgI('shield')}</span><div><div class="t-name">Dossier de transmission</div><div class="t-sub">${legacySummary()}</div></div></div></div></div>
-   ${modOn('analyse')?`<div class="lgrp" style="margin-top:14px"><div class="fiche" onclick="nav('analyse')"><div class="row" style="gap:12px"><span class="ricon">${svgI('pie')}</span><div><div class="t-name">Analyse</div><div class="t-sub">Évolution, performance, répartition, cash-flow, fiscalité</div></div></div></div></div>`:''}
-   ${backupHtml()}`;
+      sub:(delta!=null?`depuis le 1<sup>er</sup> janvier ${hq('ref')} · dont ${eur0(Math.max(0,c.apports))} épargnés et ${gainTxt}${R.approx.length?' · estimation':''}`:'')+dayLine(D,'sur la bourse et la crypto')+(c.debt>0?`<div style="margin-top:2px">Actifs ${eur0(c.value)} − crédits ${eur0(c.debt)}</div>`:''),
+      after:histCard(true)})+`<div class="tiles">${T.join('')}</div>`;
   if(!dashAnimated){countUp($('#heroval'),c.net);dashAnimated=true;}
 }
+function todoItems(A){const bk=daysSince(DB.settings.lastBackup)>=14,n=A.length+(bk?1:0)+((DB.goals||[]).length?0:0);
+  const first=A[0]?A[0].txt:(bk?(DB.settings.lastBackup?'Sauvegarde à refaire':'Aucune sauvegarde encore'):'');
+  return {n,bk,txt:n?esc(String(first).replace(/\.\s*$/,''))+(n>1?` · et ${n-1} autre${n>2?'s':''}`:''):'Alertes, sauvegarde et objectifs à jour'};}
+function openTodo(){const A=alertsList();
+  openSheet(`<div class="spread"><h2>À faire</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
+   ${A.length?`<div class="grp"><span>À surveiller</span></div><div class="lgrp">${A.map(a=>alertRow(Object.assign({},a,{act:'closeSheet();'+(a.act||a.go)}))).join('')}</div>`:'<div class="emptybox" style="margin-top:10px">Aucune alerte.</div>'}
+   ${backupHtml()}<div style="margin-top:14px">${goalHtml()}</div>`);}
 function alertRow(a){return `<div class="al"><span style="color:${a.lvl==='neg'?'var(--neg)':'var(--ink)'}">${esc(a.txt)}</span><button class="chip ${a.lvl==='neg'?'neg':'warn'}" onclick="${alertGo(a,a.act||a.go)}">${a.btn||'Voir'}</button></div>`;}
 function allAlerts(){const A=alertsList();openSheet(`<div class="spread"><h2>À surveiller (${A.length})</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>${A.map(a=>alertRow(Object.assign({},a,{act:'closeSheet();'+(a.act||a.go)}))).join('')||'<div class="emptybox">Plus rien à surveiller.</div>'}`);}
 // ---- Analyse : évolution, répartition (brute / nette), performance, cash-flow, fiscalité

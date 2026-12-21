@@ -5,7 +5,8 @@ const CACHE = 'investco-' + self.APP_VERSION;
 const ASSETS = [
   './', './index.html', './version.js', './js/finance.js', './js/csvimport.js', './js/modules.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-180.png',
-  './Inter.woff2', './SpaceGrotesk.woff2'
+  './Inter.woff2', './SpaceGrotesk.woff2',
+  './fonts/Inter-400Regular.ttf', './fonts/Inter-600SemiBold.ttf', './fonts/Inter-700Bold.ttf' // v35 : police des documents PDF
 ];
 // Librairies externes (graphiques, PDF, CSV) : mises en cache pour fonctionner hors ligne
 const LIBS = [

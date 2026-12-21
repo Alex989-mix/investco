@@ -24,12 +24,12 @@ const TU = /(?<!\p{L})(tu|ton|ta|tes|toi|t'as|t'a|t'ont|Ajoute|Touche|Coche|Sais
 
   // ===== 1. Accueil =====
   const home = N(await page.textContent('#v-dash'));
-  log('Accueil : carte patrimoine avec les 3 chiffres (Disponible, Revenus passifs, Épargné en octobre)', await page.evaluate(() => !!document.querySelector('#v-dash .hero3 .h-st')) && home.includes('Disponible') && home.includes('Revenus passifs') && home.includes('Épargné en octobre'), home.slice(0, 300));
+  log('Accueil : tuiles Disponible, Revenus passifs et Épargné du mois', await page.evaluate(() => document.querySelectorAll('#v-dash .tiles .tile').length >= 5) && home.includes('Disponible') && home.includes('Revenus passifs') && /Épargné en/.test(home), home.slice(0, 200));
   const classes = await page.evaluate(() => [...document.querySelectorAll('#v-dash .lgrp .fiche .t-name')].map((x) => x.textContent.trim()));
   log('Accueil : « Où est votre argent » liste les classes (Immobilier, Épargne, Bourse et crypto, Crowdfunding)', home.includes('Où est votre argent') && ['Immobilier', 'Épargne', 'Bourse et crypto', 'Crowdfunding'].every((c) => classes.includes(c)), classes);
   const sumOk = await page.evaluate(() => { const c = consolidate(); return Math.abs(c.reValue + c.sV + c.bV + c.iV - c.value) < 0.02; });
   log('Accueil : la somme des classes égale le total des actifs', sumOk);
-  log('Accueil : barre de répartition affichée', await page.evaluate(() => document.querySelectorAll('#v-dash .stack > span').length >= 4));
+  log('Accueil : anneau de répartition affiché', await page.evaluate(() => document.querySelectorAll('#v-dash .tring circle[stroke-dasharray]').length >= 4));
   await page.locator('#v-dash .lgrp .fiche', { hasText: 'Épargne' }).first().click(); await sleep(250);
   log('Toucher « Épargne » ouvre Placements ▸ Épargne', await page.evaluate(() => document.querySelector('#v-placements').classList.contains('on') && placeTab === 'epargne'));
 

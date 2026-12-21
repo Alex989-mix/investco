@@ -52,7 +52,7 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   // ===== Courbe sur l'Accueil =====
   await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); DB.settings.onboarded = true; renderAll(); nav('dash'); });
   await page.waitForTimeout(200);
-  const cv = await page.evaluate(() => { const c = document.querySelector('#v-dash .hist'); return c && { t: c.innerText.replace(/[\u00a0\u202f]/g, ' '), tabs: [...c.querySelectorAll('.ptab')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')).join(), dash: !!c.querySelector('.hdash'), line: !!c.querySelector('.hline') }; });
+  const cv = await page.evaluate(() => { const c = document.querySelector('#v-dash .hist'); return c && { t: c.textContent.replace(/[\u00a0\u202f]/g, ' '), tabs: [...c.querySelectorAll('.ptab')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')).join(), dash: !!c.querySelector('.hdash'), line: !!c.querySelector('.hline') }; });
   log('Accueil : carte « Évolution du patrimoine », périodes 1M · 6M · 1A* · Tout, pointillés du passé reconstitué', cv && /Évolution du patrimoine/.test(cv.t) && cv.tabs === '1M,6M,1A*,Tout' && cv.dash && cv.line && /Reconstitué/.test(cv.t), cv);
   const g1 = await page.evaluate(() => document.querySelector('.hist .hgain').textContent);
   await page.locator('.hist .ptab', { hasText: 'Tout' }).click(); await page.waitForTimeout(100);
@@ -79,7 +79,7 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   // ===== Dossier de transmission =====
   await page.evaluate(() => { DB.savings.push({ name: 'Mon AV', type: 'Assurance-vie', bank: 'Linxea', cap: 0 }); save(); renderAll(); openLegacy(); }); await page.waitForTimeout(450);
   const lg = await page.evaluate(() => ({ t: document.querySelector('#sheet').innerText.replace(/[\u00a0\u202f]/g, ' '), benef: document.querySelectorAll('#sheet [data-benef]').length, avs: DB.savings.filter((s) => s.type === 'Assurance-vie' || s.type === 'PER').length }));
-  log('Dossier : comptes repris automatiquement, champ bénéficiaires pour chaque assurance-vie et PER', /Livret A/.test(lg.t) && /Crowdfunding/.test(lg.t) && lg.benef === lg.avs && /Jamais de mot de passe ici/.test(lg.t) && /Complet à \d+ %/.test(lg.t), lg);
+  log('Dossier : comptes repris automatiquement, champ bénéficiaires pour chaque assurance-vie et PER', /Livret A/.test(lg.t) && /crowdfunding/i.test(lg.t) && lg.benef === lg.avs && /Jamais de mot de passe ici/.test(lg.t) && /Complet à \d+ %/.test(lg.t), lg);
   await page.fill('#lg_docs', 'mot de passe : Azerty123'); await page.locator('#sheet button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(150);
   log('Un mot de passe est refusé et rien n\'est enregistré', await page.evaluate(() => !/Azerty/.test(JSON.stringify(DB.legacy)) && /Refusé/.test(document.querySelector('#toast').textContent)));
   await page.evaluate(() => document.querySelectorAll('#sheet [data-benef]').forEach((i) => { i.value = 'Mon conjoint, à défaut mes enfants'; }));
@@ -88,9 +88,10 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   await page.locator('#sheet button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(450);
   const sv = await page.evaluate(() => ({ L: DB.legacy, pct: legacyProgress().pct, stored: JSON.parse(localStorage.getItem('investco_v1')).legacy.docs }));
   log('Dossier enregistré (bénéficiaires, contact, documents, consignes) : complet à 100 %', sv.pct === 100 && sv.L.contacts[0].name === 'Maître Dupont' && sv.L.benef['Mon AV'] && /Classeur bleu/.test(sv.stored), sv);
-  const pdf = await page.evaluate(() => { const T = []; let saved = null; window.jspdf = { jsPDF: function () { return { setFont() {}, setFontSize() {}, splitTextToSize: (t) => [t], text: (t) => T.push(t), addPage() {}, save: (n) => { saved = n; } }; } };
-    legacyPdf(); return { saved, t: T.join(' | ') }; });
-  log('PDF créé sur le téléphone : comptes, bénéficiaires, contacts, documents, consignes, sans secret', pdf.saved === 'Patrimeo - Dossier de transmission.pdf' && /Mon AV/.test(pdf.t) && /Bénéficiaires : Mon conjoint/.test(pdf.t) && /Maître Dupont/.test(pdf.t) && /Classeur bleu/.test(pdf.t) && /aucun mot de passe/.test(pdf.t), pdf);
+  const pdf = await page.evaluate(async () => { const T = []; let saved = null;
+    window.jspdf = { jsPDF: function () { let pages = 1; return new Proxy({}, { get: (o, k) => k === 'splitTextToSize' ? (t) => [t] : k === 'text' ? (t) => { T.push(t); } : k === 'save' ? (n) => { saved = n; } : k === 'getTextWidth' ? (t) => String(t).length * 1.6 : k === 'getNumberOfPages' ? () => pages : k === 'addPage' ? () => { pages++; } : () => {} }); } };
+    await legacyPdf(); return { saved, t: T.join(' | ') }; });
+  log('PDF créé sur le téléphone : comptes, bénéficiaires, contacts, documents, consignes, sans secret', pdf.saved === 'Patrimeo - Dossier de transmission.pdf' && /Mon AV/.test(pdf.t) && /Mon conjoint/.test(pdf.t) && /Maître Dupont/.test(pdf.t) && /Classeur bleu/.test(pdf.t) && /aucun mot de passe/i.test(pdf.t), pdf);
   await page.evaluate(() => { closeSheet(); openSettings(); }); await page.waitForTimeout(400);
   log('Réglages : ligne « Dossier de transmission » avec son avancement', /Dossier de transmission\s*Complet à 100 %/.test(N(await page.textContent('#sheet'))));
   // ===== Rien ne déborde =====

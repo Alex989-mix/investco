@@ -45,6 +45,7 @@ for (const [name, args] of [
   ['Modèle B et défilement stable (v32)', [path.join(__dirname, 'v32.test.js'), APP]],
   ['Le mélange : anneau, onglets, lignes par enveloppe, logos (v33)', [path.join(__dirname, 'v33.test.js'), APP]],
   ['Courbe, projection, dossier de transmission (v34)', [path.join(__dirname, 'v34.test.js'), APP]],
+  ['Accueil en tuiles, documents PDF (v35)', [path.join(__dirname, 'v35.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {
