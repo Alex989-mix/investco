@@ -1500,12 +1500,21 @@ const iniOf=a=>{const t=(a.ticker||'').split(/[-.\/ ]/)[0].toUpperCase();return 
 // ---- v33 : logos des produits. Brandfetch par ISIN (identifiant client dans Réglages) ; CoinGecko pour les cryptos.
 // Seuls l'ISIN ou l'identifiant de la crypto sont envoyés, jamais un montant. En cas d'échec, les initiales restent visibles.
 let LOGOS=(()=>{try{return JSON.parse(localStorage.getItem('investco_logos')||'{}')||{};}catch(e){return {};}})();
-function logoUrl(a){
-  if(a.type==='Crypto'){const id=cgId(a.ticker);return id&&LOGOS[id]?LOGOS[id]:null;}
-  const k=(DB.settings&&DB.settings.brandfetchId||'').trim();
-  return k&&a.isin&&Fin.isinValid(a.isin)?`https://cdn.brandfetch.io/isin/${a.isin}/w/80/h/80/fallback/lettermark?c=${encodeURIComponent(k)}`:null;}
-function logoHtml(a){const u=logoUrl(a);
-  return `<span class="ini" style="background:${grpColor(assetGroup(a))}">${esc(iniOf(a))}${u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`;}
+// v33.1 : émetteur d'un ETF lu dans son nom → domaine de sa marque (repli quand Brandfetch ne connaît pas l'ISIN du fonds)
+const ISSUERS=[[/^AM[.\s]|\bAMUNDI\b/i,'amundi.com'],[/\bISHARES\b/i,'ishares.com'],[/\bLYXOR\b/i,'lyxor.com'],[/\bBNP\s?P|\bBNPP\b/i,'bnpparibas.com'],
+  [/\bXTRACKERS\b|\bDB X-?TR/i,'xtrackers.com'],[/\bVANGUARD\b/i,'vanguard.com'],[/\bSPDR\b/i,'ssga.com'],[/\bINVESCO\b/i,'invesco.com'],[/\bHSBC\b/i,'hsbc.com'],[/\bWISDOMTREE\b/i,'wisdomtree.com']];
+function issuerDomain(a){if(!a||a.type==='Crypto')return null; /* une action d'émetteur (ex. Amundi SA) a de toute façon ce logo */const n=(a.name||'')+' '+(a.short||'');const f=ISSUERS.find(([re])=>re.test(n));return f?f[1]:null;}
+function logoUrls(a){
+  if(a.type==='Crypto'){const id=cgId(a.ticker);return id&&LOGOS[id]?[LOGOS[id]]:[];}
+  const k=(DB.settings&&DB.settings.brandfetchId||'').trim();if(!k)return [];
+  const end=`/w/80/h/80/fallback/404?c=${encodeURIComponent(k)}`,L=[];
+  if(a.isin&&Fin.isinValid(a.isin))L.push(`https://cdn.brandfetch.io/isin/${a.isin}${end}`);
+  const d=issuerDomain(a);if(d)L.push(`https://cdn.brandfetch.io/domain/${d}${end}`);
+  return L;}
+const logoUrl=a=>logoUrls(a)[0]||null;
+// Image du logo ; si elle échoue, essai de l'adresse suivante (émetteur), puis retour aux initiales
+function logoHtml(a){const L=logoUrls(a);
+  return `<span class="ini" style="background:${grpColor(assetGroup(a))}">${esc(iniOf(a))}${L.length?`<img src="${esc(L[0])}"${L[1]?` data-alt="${esc(L[1])}"`:''} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()">`:''}</span>`;}
 let logoTried=false;
 async function loadCryptoLogos(){if(logoTried)return;logoTried=true;
   const ids=[...new Set(DB.assets.filter(a=>a.type==='Crypto').map(a=>cgId(a.ticker)).filter(id=>id&&!LOGOS[id]))];if(!ids.length)return;

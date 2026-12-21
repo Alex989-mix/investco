@@ -51,8 +51,10 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   await page.fill('#set_bf', '  idTEST123 '); await page.evaluate(() => saveSettings()); await page.waitForTimeout(200);
   await page.evaluate(() => { closeSheet(); nav('placements'); setPlace('bourse'); }); await page.waitForTimeout(300);
   const bf = { id: await page.evaluate(() => DB.settings.brandfetchId), src: calls.filter((u) => /brandfetch/.test(u)).join(' ') };
-  log('Identifiant Brandfetch enregistré ; seul l\'ISIN part dans l\'adresse', bf.id === 'idTEST123' && /cdn\.brandfetch\.io\/isin\/FR0013412038\/w\/80\/h\/80\/fallback\/lettermark\?c=idTEST123/.test(bf.src), bf);
+  log('Identifiant Brandfetch enregistré ; seul l\'ISIN part dans l\'adresse', bf.id === 'idTEST123' && /cdn\.brandfetch\.io\/isin\/FR0013412038\/w\/80\/h\/80\/fallback\/404\?c=idTEST123/.test(bf.src), bf);
   await page.waitForTimeout(300);
+  log('ISIN inconnu : repli sur le logo de l\'émetteur (Amundi), puis initiales', calls.some((u) => /cdn\.brandfetch\.io\/domain\/amundi\.com\/w\/80\/h\/80\/fallback\/404\?c=idTEST123/.test(u)), calls);
+  log('Émetteur lu dans le nom : AM./Amundi, iShares, Lyxor ; rien pour une action ou une crypto', await page.evaluate(() => issuerDomain({ name: 'AM.PEA MSCI EMERG.ESG', type: 'ETF' }) === 'amundi.com' && issuerDomain({ name: 'iShares Core MSCI World', type: 'ETF' }) === 'ishares.com' && issuerDomain({ name: 'LYXOR PEA NASDAQ', type: 'ETF' }) === 'lyxor.com' && issuerDomain({ name: 'Apple', type: 'Action' }) === null && issuerDomain({ name: 'XRP', type: 'Crypto' }) === null));
   log('Logo introuvable (404) : l\'image disparaît, les initiales restent', await page.evaluate(() => { const r = [...document.querySelectorAll('.prow')].find((x) => /Nasdaq/.test(x.textContent)); return !r.querySelector('img') && r.querySelector('.ini').textContent === 'PN'; }));
   log('CSP : images Brandfetch et CoinGecko autorisées', await page.evaluate(() => /img-src[^;]*cdn\.brandfetch\.io[^;]*coin-images\.coingecko\.com/.test(document.querySelector('meta[http-equiv="Content-Security-Policy"]').content)));
   // ===== Rien ne dépasse, à 320 et 390 px =====

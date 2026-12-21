@@ -2,6 +2,16 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "33.1",
+      "date": "2026-12-21",
+      "title": "Logos plus nets",
+      "highlights": [
+        { "type": "improved", "text": "Logos des ETF : quand Brandfetch ne connaît pas le fonds par son ISIN, Patrimeo affiche le logo de son émetteur, lu dans le nom (Amundi, iShares, Lyxor, BNP Paribas, Xtrackers, Vanguard, SPDR, Invesco, HSBC, WisdomTree)." },
+        { "type": "fixed", "text": "Quand aucun logo n'est trouvé, la ligne affiche ses initiales colorées au lieu d'un carré blanc marqué d'une lettre." }
+      ],
+      "guide": false
+    },
+    {
       "version": "33.0",
       "date": "2026-12-21",
       "title": "Bourse et crypto, nouvelle présentation",
