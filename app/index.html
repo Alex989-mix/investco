@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Sécurité : l'appli ne peut contacter QUE ces adresses (cours, librairies, Google Drive, Kraken).
      Toute autre destination est bloquée par le navigateur, même en cas de code injecté. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.coingecko.com https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://api.twelvedata.com https://www.googleapis.com https://accounts.google.com/gsi/ wss://ws.kraken.com; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://cdn.brandfetch.io https://coin-images.coingecko.com https://assets.coingecko.com; font-src 'self' data:; connect-src 'self' https://api.coingecko.com https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://api.twelvedata.com https://www.googleapis.com https://accounts.google.com/gsi/ wss://ws.kraken.com; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Patrimeo</title>
@@ -242,6 +242,35 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 .lgrp .fiche{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:0 0 10px;padding:14px 30px 14px 14px;position:relative}
 .lgrp .fiche:last-child{margin-bottom:0}
 .lgrp .fiche::after{content:'';position:absolute;right:13px;top:26px;width:7px;height:7px;border-right:2px solid var(--ink3);border-top:2px solid var(--ink3);transform:translateY(-50%) rotate(45deg)}
+/* v33 « le mélange » : les lignes d'un même groupe sont réunies dans une seule carte, séparées par un trait */
+.lgrp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 14px;overflow:hidden}
+.lgrp .fiche{background:none;border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:14px 22px 14px 0}
+.lgrp .fiche:first-child{border-top:0}
+.lgrp .fiche::after{right:2px}
+.lgrp>.stack{margin:14px 0 4px}
+.rep{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:10px}
+.rep svg{flex:none}
+.rep .rl{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.rep .ri{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
+.rep .ri .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rep .ri small{display:block;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.rep .ri b{font-variant-numeric:tabular-nums}
+.rep .sw{width:10px;height:10px;border-radius:50%;flex:none}
+.ptabs{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto}
+.ptab{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink2);white-space:nowrap;cursor:pointer}
+.ptab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 14px;margin-bottom:8px}
+.phead,.prow{display:grid;grid-template-columns:minmax(0,1fr) 74px 74px;gap:8px}
+.phead{padding:10px 0 4px;font-size:11.5px;font-weight:700;color:var(--ink3)}.phead span+span{text-align:right}
+.prow{align-items:center;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.prow .pn{display:flex;align-items:center;gap:10px;min-width:0}
+.prow .pn .tx{min-width:0}.prow .pn b{display:block;font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pn .pv2{display:block;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prow .pc{text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
+.prow .pc small{display:block;font-size:11.5px;font-weight:600}
+.prow .pc.muted{font-weight:500}
+.ini{position:relative;overflow:hidden}
+.ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:5px}
+@media (max-width:359px){.phead,.prow{grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px}.prow .ini{width:32px;height:32px;border-radius:10px}.prow .pc .ar{display:none}.rep{gap:12px}.rep svg{width:96px;height:96px}}
 .lgrp .fiche .spread+.spread{margin-top:3px!important;font-size:12px!important;color:var(--ink3)}
 .lgrp .fiche .t-name{font-size:14px}.lgrp .fiche .t-sub{font-size:12px}
 .lgrp .fiche .fv{font-size:15px}
@@ -1468,6 +1497,36 @@ function productDetail(name){
 const GRP_COL={PEA:'#7FA7D9','Compte-titres':'#5EC2B7','Crypto · Bitstack':'#F7931A','Crypto · Revolut':'#B794F6','Crypto · Kraken':'#8F7CF8','Crypto · Coinbase':'#5B8DEF','Crypto · Binance':'#F0C419'};
 const grpColor=k=>GRP_COL[k]||'#E7B650';
 const iniOf=a=>{const t=(a.ticker||'').split(/[-.\/ ]/)[0].toUpperCase();return (t||(a.short||a.name).replace(/[^A-Za-z0-9]/g,'').toUpperCase()).slice(0,2);};
+// ---- v33 : logos des produits. Brandfetch par ISIN (identifiant client dans Réglages) ; CoinGecko pour les cryptos.
+// Seuls l'ISIN ou l'identifiant de la crypto sont envoyés, jamais un montant. En cas d'échec, les initiales restent visibles.
+let LOGOS=(()=>{try{return JSON.parse(localStorage.getItem('investco_logos')||'{}')||{};}catch(e){return {};}})();
+function logoUrl(a){
+  if(a.type==='Crypto'){const id=cgId(a.ticker);return id&&LOGOS[id]?LOGOS[id]:null;}
+  const k=(DB.settings&&DB.settings.brandfetchId||'').trim();
+  return k&&a.isin&&Fin.isinValid(a.isin)?`https://cdn.brandfetch.io/isin/${a.isin}/w/80/h/80/fallback/lettermark?c=${encodeURIComponent(k)}`:null;}
+function logoHtml(a){const u=logoUrl(a);
+  return `<span class="ini" style="background:${grpColor(assetGroup(a))}">${esc(iniOf(a))}${u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`;}
+let logoTried=false;
+async function loadCryptoLogos(){if(logoTried)return;logoTried=true;
+  const ids=[...new Set(DB.assets.filter(a=>a.type==='Crypto').map(a=>cgId(a.ticker)).filter(id=>id&&!LOGOS[id]))];if(!ids.length)return;
+  try{const r=await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&ids=${ids.join(',')}`);if(!r.ok)return;const L=await r.json();let n=0;
+    (Array.isArray(L)?L:[]).forEach(c=>{if(c&&c.id&&typeof c.image==='string'&&/^https:\/\/(coin-images|assets)\.coingecko\.com\//.test(c.image)){LOGOS[c.id]=c.image;n++;}});
+    if(n){try{localStorage.setItem('investco_logos',JSON.stringify(LOGOS));}catch(e){}renderAll();}}catch(e){}}
+// Anneau de répartition (SVG) + légende : items [{l, v (euros), c (couleur)}]
+function repCard(items,fmt){const it=(items||[]).filter(x=>x.v>0),tot=it.reduce((a,x)=>a+x.v,0);if(!tot)return '';
+  const R=48,C=2*Math.PI*R;let off=0;
+  const arcs=it.map(x=>{const f=x.v/tot,d=Math.max(f*C-(it.length>1?2:0),0.5),o=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${x.c}" stroke-width="16" stroke-dasharray="${d.toFixed(2)} ${(C-d).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"></circle>`;off+=f*C;return o;}).join('');
+  const pc=v=>{const x=Math.round(v/tot*100);return (x<1&&v>0?'< 1':x)+' %';};
+  return `<div class="rep" aria-label="Répartition"><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"></circle>${arcs}</svg>
+    <div class="rl">${it.map(x=>`<div class="ri"><span class="sw" style="background:${x.c}"></span><span class="n">${x.l}<small>${(fmt||eur)(x.v)}</small></span><b>${pc(x.v)}</b></div>`).join('')}</div></div>`;}
+// Ligne « mélange » : logo, nom, valeur ; colonnes Jour et Total (pourcentage + montant)
+function posCell(amt,pct,pf){if(amt==null)return `<span class="pc muted">—<small>pas coté</small></span>`;const t=tone(amt),ar=t==='pos'?'▲ ':t==='neg'?'▼ ':'';
+  return `<span class="pc ${t}"><span class="ar">${ar}</span>${pct!=null?pf(pct):''}<small>${sgnEur(amt)}</small></span>`;}
+function posRow(a){const c=assetCalc(a),D=dayStats([a]);
+  return `<div class="prow" role="button" tabindex="0" onclick="productDetail(DB.assets[${DB.assets.indexOf(a)}].name)"><span class="pn">${logoHtml(a)}<span class="tx"><b class="t-name">${esc(a.short||a.name)}</b><span class="pv2">${eur(c.value)}</span></span></span>
+    ${posCell(D.amount,D.pct!=null?D.pct/100:null,sgnPct2)}${c.inv?posCell(c.pv,c.pvp,sgnPct):'<span class="pc muted">—<small>aucun achat</small></span>'}</div>`;}
+let bourseTab='all';
+function setBourseTab(t){bourseTab=t;keepScroll(()=>placeBourse());}
 function assetGroup(a){return a.env==='PEA'?'PEA':a.type==='Crypto'?'Crypto · '+(a.env||'plateforme'):(a.env==='CTO'||!a.env?'Compte-titres':a.env);}
 const unitOf=(a)=>a.type==='Crypto'?((a.ticker||'').split('-')[0]||''):a.type==='ETF'?'parts':'actions';
 // v27 : une ligne de Bourse s'affiche si son module (Bourse ou Crypto) est actif ; ses montants restent dans le patrimoine
@@ -1478,28 +1537,23 @@ function placeBourse(){const onS=modOn('stocks'),onC=modOn('crypto'),SH=DB.asset
   const order=['PEA','Compte-titres'],G={};rows.forEach(r=>{const g=assetGroup(r.a);(G[g]=G[g]||[]).push(r);});
   const keys=Object.keys(G).sort((x,y)=>{const ix=order.indexOf(x),iy=order.indexOf(y);return (ix<0?9:ix)-(iy<0?9:iy)||x.localeCompare(y);});
   if(onS&&(DB.pea&&DB.pea.open)&&!G.PEA){G.PEA=[];keys.unshift('PEA');}
-  const fiche=({a,c})=>{const D=dayStats([a]);return `<div class="fiche" onclick="productDetail(DB.assets[${DB.assets.indexOf(a)}].name)">
-     <div style="display:flex;align-items:center;gap:12px"><span class="ini" style="background:${grpColor(assetGroup(a))}">${esc(iniOf(a))}</span>
-       <div style="flex:1;min-width:0"><div class="t-name">${esc(a.short||a.name)}</div><div class="t-sub">${c.qty?QTY(c.qty)+' '+esc(unitOf(a)):esc(a.ticker||'')}${a.price?' × '+eurUnit(a.price):''}${c.divs?' · div. '+eur(c.divs):''}</div></div>
-       <div class="fv" style="white-space:nowrap">${eur(c.value)}</div></div>
-     ${pboxes([pbox('Aujourd\'hui',D.amount,D.pct!=null?D.pct/100:null,D.missing?'Pas encore coté':null),c.inv?pbox('Depuis l\'achat',c.pv,c.pvp):pbox('Depuis l\'achat',null,null,'Aucun achat')])}</div>`;};
-  const fiche0=({a,c})=>`<div class="fiche" onclick="productDetail(DB.assets[${DB.assets.indexOf(a)}].name)">
-     <div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(a.name)}</div><div class="t-sub">${esc(a.ticker||'')}${c.qty?' · '+QTY(c.qty)+' '+esc(unitOf(a)):''}${a.price?' · '+eurUnit(a.price):''}${c.divs?' · div. '+eur(c.divs):''}</div></div>
-       <div class="fv">${eur(c.value)}</div></div>
-     <div class="spread" style="margin-top:6px;font-size:12.5px"><span>${dayChgHtml(a)||'<span class="muted">—</span>'}</span>${c.inv?`<span class="${tone(c.pv)}"><b>${sgnEur(c.pv)}</b> · ${sgnPct(c.pvp)}</span>`:''}</div></div>`;
+  const gName=k=>k==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:k;
+  // v33 : onglets Tout / Actions et ETF / Crypto (seulement si les deux familles sont présentes)
+  const hasC=rows.some(r=>r.a.type==='Crypto'),hasS=rows.some(r=>r.a.type!=='Crypto'),tabs=hasC&&hasS;
+  const tab=tabs?bourseTab:'all',keep=k=>tab==='all'||(tab==='crypto')===k.startsWith('Crypto');
   const GS=keys.map(k=>({k,v:G[k].reduce((t,r)=>t+r.c.value,0)}));
   $('#place-body').innerHTML=heroCard({label:onS&&onC?'Bourse et crypto':onS?'Bourse':'Crypto',labelExtra:` ${hq('bourse')} <span data-live-badge>${liveBadgeHtml()}</span>`,value:eur(tV),valueCls:eur(tV).length>11?'sm':'',
       pill:null,
-      sub:(tI?`${eur(tI)} investis · ${SH.length} ligne${SH.length>1?'s':''}`:''),boxes:(()=>{const D=dayStats(SH);return [pbox('Aujourd\'hui',D.amount,D.pct!=null?D.pct/100:null,D.missing&&D.amount==null?'Pas encore coté':null),tI?pbox('Depuis l\'achat',pv,pv/tI):pbox('Depuis l\'achat',null,null,'Aucun achat')];})(),
-      stats:GS.slice(0,3).map(g=>({l:esc(g.k==='PEA'&&DB.pea&&DB.pea.bank?'PEA':g.k.split(' · ')[0]),v:eur(g.v)}))})+`
+      sub:(tI?`${eur(tI)} investis · ${SH.length} ligne${SH.length>1?'s':''}`:''),boxes:(()=>{const D=dayStats(SH);return [pbox('Aujourd\'hui',D.amount,D.pct!=null?D.pct/100:null,D.missing&&D.amount==null?'Pas encore coté':null),tI?pbox('Depuis l\'achat',pv,pv/tI):pbox('Depuis l\'achat',null,null,'Aucun achat')];})()})+
+   (GS.filter(g=>g.v>0).length>1?repCard(GS.map(g=>({l:esc(g.k==='PEA'?'PEA':g.k.replace(/^Crypto · /,'')),v:g.v,c:grpColor(g.k)}))):'')+`
    <div class="acts"><button class="btn" onclick="refreshPrices()">${svgI('refresh')}Actualiser</button><button class="btn sq" onclick="priceDetail()" title="Détail de l'actualisation" aria-label="Détail de l'actualisation">${svgI('info')}</button><button class="btn primary" onclick="editAsset(-1)">${svgI('plus')}Actif</button></div>${pullTime()}
-   ${keys.map(k=>{const L=G[k],sub=L.reduce((t,r)=>t+r.c.value,0),GD=dayStats(L.map(r=>r.a));
+   ${tabs?`<div class="ptabs" role="tablist">${[['all','Tout'],['stocks','Actions et ETF'],['crypto','Crypto']].map(([v,l])=>`<button type="button" role="tab" aria-selected="${tab===v}" class="ptab${tab===v?' on':''}" onclick="setBourseTab('${v}')">${l}</button>`).join('')}</div>`:''}
+   ${keys.filter(keep).map(k=>{const L=G[k],sub=L.reduce((t,r)=>t+r.c.value,0);
      const peaLine=k==='PEA'?`<div class="gsub">${P.versed?eur(P.versed)+' versés'+(P.real?'':' (estim.)')+' sur '+eur0(P.ceil):'versements à renseigner'}${P.open?(P.mature?' · plus de 5 ans ✓':' · 5 ans le '+pd(P.fiveYears).toLocaleDateString('fr-FR')):''}${P.real&&P.cash?' · '+eur(P.cash)+' de liquidités':''} · <span class="lnk" onclick="editPea()">fiche PEA</span></div>`:'';
-     const gI=L.reduce((t,r)=>t+r.c.inv,0),gP=sub-gI,arr=v=>tone(v)==='pos'?'▲ ':tone(v)==='neg'?'▼ ':'';
-     const perf=L.length?`<div class="gperf">Aujourd'hui <b class="${GD.amount!=null?tone(GD.amount):'muted'}">${GD.amount!=null?arr(GD.amount)+sgnEur(GD.amount):'pas encore coté'}</b>${gI?` · depuis l'achat <b class="${tone(gP)}">${arr(gP)}${sgnEur(gP)}</b>`:''}</div>`:'';
-     return `<div class="grp hasdot"><span><i class="gdot" style="background:${grpColor(k)}"></i>${esc(k==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:k)}${k==='PEA'?' '+hq('peaVers'):''}</span><b>${eur(sub)}</b></div>${perf}${peaLine}${L.length?`<div class="lgrp">${L.map(fiche).join('')}</div>`:''}`;}).join('')
+     return `<div class="grp hasdot"><span><i class="gdot" style="background:${grpColor(k)}"></i>${esc(gName(k))}${k==='PEA'?' '+hq('peaVers'):''}</span><b>${eur(sub)}</b></div>${peaLine}${L.length?`<div class="pcard"><div class="phead" aria-hidden="true"><span>Position</span><span>Jour</span><span>Total</span></div>${L.map(r=>posRow(r.a)).join('')}</div>`:''}`;}).join('')
      ||`<div class="card" style="margin-top:12px"><div class="emptybox">Aucun actif. Ajoutez ${onS&&onC?'une action, un ETF ou une crypto':onS?'une action ou un ETF':'une crypto'}.</div></div>`}
    ${rows.length?'<div class="note" style="text-align:center">Touchez une ligne pour le détail, les seuils de revente et les opérations</div>':''}`;
+  loadCryptoLogos();
 }
 function dayChgHtml(a){const h=liveChg(a);return h?h.replace(/^ · /,''):'';}
 // Ligne concrète sous chaque produit : à partir de quand un versement rapporte, et comment les intérêts sont calculés
@@ -1556,6 +1610,7 @@ const HELP={
     <p>L'argent que vous possédiez déjà avant de l'enregistrer (« Reprise d'existant ») n'est compté ni comme épargne ni comme gain.</p>
     <p>${R.manual?'Une valeur saisie à la main est utilisée (Réglages ▸ Avancé).':'Vous pouvez imposer une autre valeur dans Réglages ▸ Avancé.'}</p>`;}],
   reprise:['Argent déjà détenu',()=>`<p>Cochez cette case quand vous enregistrez un compte qui existait déjà : son solde est une <b>reprise d'existant</b>. Il entre dans votre patrimoine sans être compté comme une épargne nouvelle de l'année, ni comme un gain.</p><p>Décochez-la seulement si vous venez réellement de verser cet argent.</p>`],
+  logos:['Logos des produits',()=>`<p>Les cryptos affichent leur logo officiel, fourni par CoinGecko.</p><p>Pour les actions et les ETF, Patrimeo utilise <b>Brandfetch</b>, qui retrouve le logo à partir de l'<b>ISIN</b>. Créez un compte gratuit sur brandfetch.com, ouvrez la page développeur et copiez votre <b>identifiant client</b> (Client ID) ici.</p><p>Seul l'ISIN est envoyé, jamais vos quantités ni vos montants. Sans identifiant, ou si un logo est introuvable, les initiales du produit s'affichent.</p>`],
   repart:['Répartition',()=>`<p><b>Brute</b> : part de chaque classe d'actifs dans la valeur totale de vos actifs.</p><p><b>Nette de crédits</b> : l'immobilier est diminué du capital restant dû, pour voir ce qui vous appartient réellement.</p>`],
   perf:['Performance des placements',()=>`<p>Calculée sur vos <b>placements financiers</b> : bourse, crypto, épargne et crowdfunding. Le compte courant, l'immobilier et les crédits n'en font pas partie.</p>
     <p><b>Rendement (TRI)</b> : tient compte de la date et du montant de chaque versement. Affiché après 3 mois de recul ; annualisé seulement au-delà d'un an.</p>
@@ -1588,6 +1643,7 @@ const HELP={
 function showHelp(k){const h=HELP[k];if(!h)return;$('#hlp-t').textContent=h[0];$('#hlp-b').innerHTML=h[1]();$('#hlp').classList.add('on');}
 function hideHelp(){$('#hlp').classList.remove('on');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#hlp').classList.contains('on'))hideHelp();});
+const SAV_COL={'Épargne réglementée':'#3DD1A0','Assurance-vie':'#7FA7D9','Liquidités':'#E7B650'};
 function placeEpargne(){
   const rows=DB.savings.map((s,i)=>({s,c:savingCalc(s),i})).filter(r=>!r.s.life); // v28 : les contrats complets ont leur onglet Assurance-vie
   const tCap=rows.reduce((a,r)=>a+(r.s.cap||0),0),tNet=rows.reduce((a,r)=>a+r.c.net,0),Y=today().getFullYear();
@@ -1601,9 +1657,9 @@ function placeEpargne(){
        ${QUINZ.has(s.type)?`<div class="t-sub" style="margin-top:4px" onclick="event.stopPropagation()">Versé ce jour : intérêts dès le ${pd(Fin.quinzStart(ymd(today()))).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} ${hq('quinz')}</div>`:''}</div>`;};
   $('#place-body').innerHTML=heroCard({label:'Épargne et liquidités',labelExtra:' '+hq('epargne'),value:eur0(tCap),
       pill:tNet?{t:`${eur0(tNet)} d'intérêts`,tone:'pos',arrow:'up'}:null,sub:`intérêts ${Y} estimés, nets de prélèvements`,
-      stats:keys.slice(0,3).map(k=>({l:LBL[k]||esc(k),v:eur0(sumOf(k))}))})+`
+      stats:keys.length>1?[]:keys.slice(0,3).map(k=>({l:LBL[k]||esc(k),v:eur0(sumOf(k))}))})+(keys.length>1?repCard(keys.map(k=>({l:LBL[k]||esc(k),v:sumOf(k),c:SAV_COL[k]||'#8DA0B5'})),eur0):'')+`
    <div class="acts"><button class="btn" onclick="openImport()">${svgI('upload')}Importer un relevé</button><button class="btn primary" onclick="editSaving(-1)">${svgI('plus')}Produit</button></div>
-   ${keys.map(k=>`<div class="grp"><span>${LBL[k]||esc(k)}</span><b>${eur0(sumOf(k))}</b></div><div class="lgrp">${G[k].map(fiche).join('')}</div>`).join('')
+   ${keys.map(k=>`<div class="grp hasdot"><span><i class="gdot" style="background:${SAV_COL[k]||'#8DA0B5'}"></i>${LBL[k]||esc(k)}</span><b>${eur0(sumOf(k))}</b></div><div class="lgrp">${G[k].map(fiche).join('')}</div>`).join('')
      ||`<div class="card" style="margin-top:12px"><div class="emptybox">Aucun produit d'épargne.</div></div>`}
    ${tmi()===0?`<div class="memo">${svgI('info')}<div><div class="t">Vous êtes non imposable (TMI 0 %)</div>
      <div class="d">L'option pour le barème (case 2OP) vous fait payer ${fin(r2(taxBareme()*100))} % au lieu de ${fin(r2(taxPFU()*100))} % (PFU) sur les intérêts et plus-values. LEP ${fin(r2((param('rate.LEP')||0)*100))} % net, plafond ${eur0(param('ceil.LEP'))} ; Livret A ${fin(r2((param('rate.Livret A')||0)*100))} %, plafond ${eur0(param('ceil.Livret A'))}. Taux et plafonds à jour dans Réglages ▸ Paramètres réglementaires.</div></div></div>`:''}`;
@@ -1626,7 +1682,7 @@ function placeLife(){
     vers=L.reduce((a,x)=>a+x.c.versed,0),g=r2(tot-vers),t=ymd(today());
   $('#place-body').innerHTML=heroCard({label:'Assurance-vie',labelExtra:' '+hq('life'),value:eur0(tot),
       pill:L.length&&vers?{t:`${g>=0?'+':''}${eur0(g)}`,tone:g>=0?'pos':'neg',arrow:g>=0?'up':'down'}:null,sub:L.length?`depuis l'ouverture, pour ${eur0(vers)} versés nets`:'',
-      stats:L.length?[{l:'Fonds en euros',v:eur0(eu)},{l:'Unités de compte',v:eur0(uc),s:tot?PCT1(uc/tot)+' du total':''},{l:'Contrats',v:String(L.length)}]:[]})+`
+      stats:L.length?[{l:'Fonds en euros',v:eur0(eu)},{l:'Unités de compte',v:eur0(uc),s:tot?PCT1(uc/tot)+' du total':''},{l:'Contrats',v:String(L.length)}]:[]})+(eu>0&&uc>0?repCard([{l:'Fonds en euros',v:eu,c:'#7FA7D9'},{l:'Unités de compte',v:uc,c:'#F7931A'}],eur0):'')+`
    <div class="acts">${modOn('import')?`<button class="btn" onclick="openImport()">${svgI('upload')}Relevé</button>`:''}<button class="btn" onclick="lifeRefresh()">${svgI('refresh')}Cours</button><button class="btn primary" onclick="editLife(-1)">${svgI('plus')}Contrat</button></div>
    ${L.length?`<div class="grp"><span>Mes contrats</span><b>${eur0(tot)}</b></div><div class="lgrp">${L.map(({s,i,c})=>{const d8=Fin.life8(s.open),pg=c.life.total-c.versed;
      return `<div class="fiche" onclick="lifeDetail(${i})"><div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(s.name)}</div>
@@ -2917,6 +2973,7 @@ function openSettings(){const s=DB.settings,y=today().getFullYear();
    <div class="lgrp" style="margin:10px 0 14px"><div class="fiche" onclick="openModules()"><div class="row" style="gap:12px"><span class="ricon">${svgI('grid')}</span><div><div class="t-name">Modules</div><div class="t-sub">${na} actif${na>1?'s':''} sur ${MA.length} · choisissez ce que l'appli affiche</div></div></div></div>
      <div class="fiche" onclick="openTaxSettings()"><div class="row" style="gap:12px"><span class="ricon">${svgI('receipt')}</span><div><div class="t-name sh-h">Ma situation fiscale</div><div class="t-sub">${taxSummary()}</div></div></div></div>
      <div class="fiche" onclick="openDrive()"><div class="row" style="gap:12px"><span class="ricon">${svgI('cloud')}</span><div><div class="t-name sh-h">Synchronisation Google Drive</div><div class="t-sub">${driveSummary()}</div></div></div></div></div>
+   <div class="field"><label>Logos des actions et ETF (Brandfetch)</label><input id="set_bf" value="${esc(s.brandfetchId||'')}" placeholder="Identifiant client" autocomplete="off" spellcheck="false"><div class="hint">Facultatif. Seul l'ISIN est envoyé à Brandfetch, jamais vos montants ${hq('logos')}</div></div>
    <div class="field"><label>Thème</label><select id="set_theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Sombre</option><option value="light" ${s.theme==='light'?'selected':''}>Clair</option></select></div>
    <div class="field"><button class="btn" style="width:100%;justify-content:center" onclick="enableNotif()">${s.notif?svgI('bell')+' Rappels activés':svgI('bellOff')+' Activer les rappels'}</button><div class="hint">Ce qui déclenche une alerte ${hq('notif')}</div></div>
    <details class="field" style="border-top:1px solid var(--line);padding-top:12px"><summary style="cursor:pointer;color:var(--ink2);font-size:13px">Avancé : sources des cours et indices</summary>
@@ -2989,7 +3046,7 @@ function saveSettings(doSync){const y=today().getFullYear(),s=DB.settings;
   // On lit et valide tous les nombres AVANT de modifier quoi que ce soit
   const snap=num('set_snap'),vObj=$('#set_obj')?num('set_obj'):null;
   s.refManual=s.refManual||{};if(snap==null)delete s.refManual[y];else s.refManual[y]=snap;
-  s.theme=$('#set_theme').value;s.stockKey=$('#set_key').value.trim();if($('#set_obj'))s.objNet=(vObj||0)/100;
+  s.theme=$('#set_theme').value;if($('#set_bf')){const bf=$('#set_bf').value.trim();if(bf!==(s.brandfetchId||'')){s.brandfetchId=bf||undefined;}}s.stockKey=$('#set_key').value.trim();if($('#set_obj'))s.objNet=(vObj||0)/100;
   if($('#set_tmi')){s.tmi=+$('#set_tmi').value;s.cryptoRegime=$('#set_crypto').value;s.crowdTax=$('#set_crowdtax').value;s.resaleRegime=$('#set_resale').value;}if($('#set_foyer'))s.foyer=$('#set_foyer').value;
   s.gdriveClientId=($('#set_gid')?$('#set_gid').value.trim():s.gdriveClientId)||'';
   if($('#set_auto'))s.autoSync=$('#set_auto').checked;if($('#set_live'))s.liveCrypto=$('#set_live').checked;

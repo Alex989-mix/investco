@@ -39,12 +39,13 @@ for (const [name, args] of [
   ['Valeur au centime, avis d\'opéré PDF (v31.2)', [path.join(__dirname, 'v31_2.test.js'), APP]],
   ['Centimes et chasse aux défauts d\'affichage (v31.3)', [path.join(__dirname, 'v31_3.test.js'), APP]],
   ['Modèle B et défilement stable (v32)', [path.join(__dirname, 'v32.test.js'), APP]],
+  ['Le mélange : anneau, onglets, lignes par enveloppe, logos (v33)', [path.join(__dirname, 'v33.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {
   console.log('\n=== ' + name);
   try { process.stdout.write(execFileSync('node', args, { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(l => /^(OK|BUG|INFO)/.test(l)).join('\n') + '\n'); }
-  catch (e) { failed++; process.stdout.write(String(e.stdout || '').split('\n').filter(l => /^(OK|BUG|INFO)/.test(l)).join('\n') + '\n'); }
+  catch (e) { failed++; console.log('ÉCHEC (code ' + e.status + ')'); process.stdout.write(String(e.stdout || '').split('\n').filter(l => /^(OK|BUG|INFO)/.test(l)).join('\n') + '\n'); }
 }
 console.log(failed ? `\n✗ ${failed} série(s) en échec : ne pas publier.` : '\n✓ Tous les tests passent.');
 process.exitCode = failed ? 1 : 0;

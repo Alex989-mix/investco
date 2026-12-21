@@ -50,9 +50,9 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
   const hb = N(await page.textContent('#place-body .hero3'));
   log('Bourse : même variation dans la carte « Bourse et crypto »', /Aujourd'hui\s*▲ \+0,81 %\s*\+128,83 €/.test(hb), hb.slice(0, 300));
   const grp = await page.evaluate(() => [...document.querySelectorAll('#place-body .grp')].map((g) => (g.textContent + ' ' + (g.nextElementSibling && g.nextElementSibling.classList.contains('gperf') ? g.nextElementSibling.textContent : '')).replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim()));
-  log('Bourse : variation de chaque enveloppe (PEA +100 €, Compte-titres −30 €, Crypto +59 €)', grp.some((g) => /^PEA · Boursorama.*10 400,00 € Aujourd'hui ▲ \+100,00 €/.test(g)) && grp.some((g) => /^Compte-titres.*Aujourd'hui ▼ -30,00 €/.test(g)) && grp.some((g) => /^Crypto · Bitstack.*Aujourd'hui ▲ \+58,82 €/.test(g)), grp);
-  const lines = await page.evaluate(() => [...document.querySelectorAll('#place-body .fiche')].map((f) => f.textContent.replace(/[  ]/g, ' ')));
-  log('Lignes : +0,97 % jour (CW8), -1,14 % jour (Air Liquide), +2 % 24 h (Bitcoin, sans le direct)', lines.some((l) => /Aujourd'hui\s*▲ \+0,97 %/.test(l)) && lines.some((l) => /Aujourd'hui\s*▼ -1,14 %/.test(l)) && lines.some((l) => /Bitcoin[^]*Aujourd'hui\s*▲ \+2,00 %/.test(l)), lines);
+  log('Bourse : sous-total de chaque enveloppe (PEA, Compte-titres, Crypto)', grp.some((g) => /^PEA · Boursorama.*10 400,00 €/.test(g)) && grp.some((g) => /^Compte-titres.*3 210,00 €/.test(g)) && grp.some((g) => /^Crypto · Bitstack.*3 000,00 €/.test(g)), grp); // v33 : la variation du jour est sur chaque ligne
+  const lines = await page.evaluate(() => [...document.querySelectorAll('#place-body :is(.fiche,.prow)')].map((f) => f.textContent.replace(/[  ]/g, ' ')));
+  log('Lignes : +0,97 % jour (CW8), -1,14 % jour (Air Liquide), +2 % 24 h (Bitcoin, sans le direct)', lines.some((l) => /CW8[^]*▲ \+0,97 %/.test(l)) && lines.some((l) => /Air Liquide[^]*▼ -1,14 %/.test(l)) && lines.some((l) => /Bitcoin[^]*▲ \+2,00 %/.test(l)), lines);
   // Flux Kraken en direct : sa variation 24 h prime sur celle de CoinGecko
   await page.evaluate(() => { LIVE.quotes[liveAssetPair(DB.assets[3])] = { px: 60000, chg: -1, t: Date.now() }; });
   const live = await page.evaluate(() => ({ pair: liveAssetPair(DB.assets[3]), d: assetDayPct(DB.assets[3]) }));

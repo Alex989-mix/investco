@@ -14,10 +14,10 @@ const sheetOpen = (page) => page.evaluate(() => document.querySelector('#ov').cl
   await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); });
   const click = async (sel) => { await page.locator(sel).first().click(); await page.waitForTimeout(150); };
   // v21 : l'épargne s'affiche en fiches (nom, solde, taux, intérêts de l'année) ; intérêts perçus dans le détail
-  const cellOf = async (name) => page.evaluate((n) => { const f = [...document.querySelectorAll('#place-body .fiche')].find((x) => x.querySelector('.t-name').textContent.trim() === n); if (!f) return null;
+  const cellOf = async (name) => page.evaluate((n) => { const f = [...document.querySelectorAll('#place-body :is(.fiche,.prow)')].find((x) => x.querySelector('.t-name').textContent.trim() === n); if (!f) return null;
     const N = (t) => t.replace(/[\u202f\u00a0]/g, ' ').trim(), sp = [...f.querySelectorAll(':scope > .spread')[1].children].map((x) => N(x.textContent)), sv = DB.savings.find((x) => x.name === n);
     return [N(f.querySelector('.t-name').textContent), N(f.querySelector('.fv').textContent), sp[0], sp[1].replace(/^Intérêts \d{4} : /, ''), sv && savingCalc(sv).received ? 'perçus' : '—']; }, name);
-  const openEdit = async (name) => { await page.locator('#place-body .fiche', { hasText: name }).first().click(); await page.waitForTimeout(150); await page.locator('#sheet button', { hasText: 'Modifier le produit' }).click(); await page.waitForTimeout(150); };
+  const openEdit = async (name) => { await page.locator('#place-body :is(.fiche,.prow)', { hasText: name }).first().click(); await page.waitForTimeout(150); await page.locator('#sheet button', { hasText: 'Modifier le produit' }).click(); await page.waitForTimeout(150); };
 
   // ===== 1. Livret A : supprimer toutes ses opérations, au doigt =====
   await click('.nav a[data-v="placements"]');
@@ -25,7 +25,7 @@ const sheetOpen = (page) => page.evaluate(() => document.querySelector('#ov').cl
   log('Données d\'exemple : Livret A à 14 520 € (inchangé par la migration)', (await cellOf('Livret A'))?.[1] === '14 520 €', await cellOf('Livret A'));
   for (let k = 0; k < 10; k++) {
     await page.evaluate(() => setPlace('epargne'));
-    await page.locator('#place-body .fiche', { hasText: 'Livret A' }).first().click(); await page.waitForTimeout(150);
+    await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'Livret A' }).first().click(); await page.waitForTimeout(150);
     const edit = page.locator('#sheet .rows .rw[onclick^="editMov"]'); // v29 : opérations en lignes, on touche la ligne
     if (await edit.count() === 0) { await page.evaluate(() => closeSheet()); break; }
     await edit.first().click(); await page.waitForTimeout(150);
@@ -87,7 +87,7 @@ const sheetOpen = (page) => page.evaluate(() => document.querySelector('#ov').cl
   await page.fill('#c_sub', '2026-10-08'); await typeIn(page, '#c_dur', '24'); await typeIn(page, '#c_day', '8');
   await page.locator('#sheet button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(250);
   // v21 : fiche compacte, échéancier en liste dans le détail du projet
-  await page.locator('#place-body .fiche', { hasText: 'lalala' }).first().click(); await page.waitForTimeout(200);
+  await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'lalala' }).first().click(); await page.waitForTimeout(200);
   const det = (await page.textContent('#sheet')).replace(/[\u202f\u00a0]/g, ' ');
   log('Nouveau projet « lalala » : 24 échéances, la première à venir le 08/11/2026', /0\/24 versements/.test(det) && det.includes('08/11/2026') && det.includes('à venir'), det.slice(0, 300));
   const li = await page.evaluate(() => DB.crowd.findIndex((c) => c.name === 'lalala'));

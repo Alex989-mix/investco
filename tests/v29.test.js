@@ -134,7 +134,7 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
     DB.loans = [{ id: 'l1', name: 'Crédit studio', capital: 120000, rate: 0.0385, months: 240, start: '2023-06-01', insurance: 18, propertyId: 'p1' }]; save(); renderAll(); nav('placements'); setPlace('immo'); });
   const im = await page.evaluate(() => ({ fiches: [...document.querySelectorAll('#place-body .lgrp .fiche .t-name')].map((x) => x.textContent), cards: document.querySelectorAll('#place-body .card.pad').length }));
   log('Onglet Immobilier : bien et crédit en fiches compactes', im.fiches.join() === 'Studio Lyon 7e,Crédit studio' && im.cards === 0, im);
-  await page.locator('#place-body .fiche', { hasText: 'Studio Lyon 7e' }).click(); await sleep(150);
+  await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'Studio Lyon 7e' }).click(); await sleep(150);
   const pdx = N(await page.textContent('#sheet'));
   log('Fiche du bien : valeur, plus-value, rendements, loyers, charges, cash-flow, crédit lié', /Valeur estimée/.test(pdx) && /Rendement brut/.test(pdx) && /Rendement net/.test(pdx) && /Cash-flow/.test(pdx) && /Crédit studio/.test(pdx), pdx.slice(0, 400));
   await page.locator('#sheet .rw', { hasText: 'Crédit studio' }).click(); await sleep(150);

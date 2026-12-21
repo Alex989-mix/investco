@@ -34,7 +34,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ===== 1. Tableau Épargne =====
   await page.evaluate(() => { nav('placements'); setPlace('epargne'); });
   // v21 : fiches (solde, taux, intérêts de l'année) ; versé net et intérêts perçus dans le détail du produit
-  const fi = N(await page.evaluate(() => [...document.querySelectorAll('#place-body .fiche')].find((f) => f.textContent.includes('Livret A')).textContent));
+  const fi = N(await page.evaluate(() => [...document.querySelectorAll('#place-body :is(.fiche,.prow)')].find((f) => f.textContent.includes('Livret A')).textContent));
   log('Fiche épargne : solde, taux, « Intérêts 2026 », plus de « Versé net » ni de « Gains » sur la page', fi.includes('14 520 €') && fi.includes('1,7 %') && fi.includes('Intérêts 2026') && !N(await page.textContent('#place-body')).includes('Versé net') && !N(await page.textContent('#place-body')).includes('Gains'), fi);
   await page.evaluate(() => { DB.movements.push({ d: '2025-12-31', p: 'LDDS', t: 'Intérêts', q: null, pu: null, m: 85.4, f: 0, n: '' }, { d: '2026-02-01', p: 'LDDS', t: 'Ajustement', q: null, pu: null, m: 50, f: 0, n: '' }); save(); renderAll(); nav('placements'); setPlace('epargne'); });
   const ldds = N(await page.evaluate(() => { productDetail('LDDS'); return document.querySelector('#sheet').textContent; }));
@@ -43,10 +43,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.evaluate(() => closeSheet());
 
   // ===== 2. Quinzaines =====
-  const la = N(await page.evaluate(() => [...document.querySelectorAll('#place-body .fiche')].find((r) => r.textContent.includes('Livret A')).textContent));
+  const la = N(await page.evaluate(() => [...document.querySelectorAll('#place-body :is(.fiche,.prow)')].find((r) => r.textContent.includes('Livret A')).textContent));
   log('Livret A : « Versé ce jour : intérêts dès le 1 nov. » (aujourd\'hui 29/10)', la.includes('Versé ce jour : intérêts dès le 1 nov.'), la);
   log('Ancienne note technique sur les quinzaines retirée de la page', !N(await page.textContent('#place-body')).includes('1er/16 suivant'));
-  await page.locator('#place-body .fiche', { hasText: 'Livret A' }).first().locator('.hq').click(); await sleep(150);
+  await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'Livret A' }).first().locator('.hq').click(); await sleep(150);
   const hq = N(await page.textContent('#hlp'));
   log('« ? » du Livret A : explication avec exemples (versé le 10 mars → dès le 16 mars ; retiré le 20 mars → plus depuis le 16 mars ; 31 décembre)',
     await page.evaluate(() => document.querySelector('#hlp').classList.contains('on')) && hq.includes('Versé le 10 mars → intérêts dès le 16 mars') && hq.includes('Retiré le 20 mars → plus d\'intérêts depuis le 16 mars') && hq.includes('31 décembre'), hq.slice(0, 300));

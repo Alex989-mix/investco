@@ -23,13 +23,13 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   await page.evaluate(() => nav('budget')); log('Changer d\'écran ramène toujours en haut', await page.evaluate(() => window.scrollY) === 0);
   await page.evaluate(() => { nav('placements'); setPlace('bourse'); });
   // ===== Modèle B =====
-  const card = (re) => page.evaluate((re) => { const f = [...document.querySelectorAll('#place-body .fiche')].find((x) => new RegExp(re).test(x.textContent)); return f && { t: f.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' '), b: [...f.querySelectorAll('.pbox')].map((x) => x.className.replace('pbox ', '')), ini: f.querySelector('.ini').textContent }; }, re);
+  const card = (re) => page.evaluate((re) => { const f = [...document.querySelectorAll('#place-body :is(.fiche,.prow)')].find((x) => new RegExp(re).test(x.textContent)); return f && { t: f.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' '), b: [...f.querySelectorAll('.pc')].map((x) => x.className.replace('pc ', '')), ini: f.querySelector('.ini').textContent }; }, re);
   const n = await card('PNAS|NAS');
-  log('Carte ETF : initiales, quantité × cours, « Aujourd\'hui ▲ +4,93 % +10,05 € » vert, « Depuis l\'achat ▲ +1,4 % +2,93 € » vert', n && n.ini === 'PN' && /32 parts × 6,683 €/.test(n.t) && /Aujourd'hui ▲ \+4,93 % \+10,05 €/.test(n.t) && /Depuis l'achat ▲ \+1,4 % \+2,93 €/.test(n.t) && n.b.join() === 'pos,pos', n);
+  log('Ligne ETF : initiales, valeur, Jour ▲ +4,93 % +10,05 € et Total ▲ +1,4 % +2,93 € en vert', n && n.ini === 'PN' && /213,86 €/.test(n.t) && /▲ \+4,93 % \+10,05 €/.test(n.t) && /▲ \+1,4 % \+2,93 €/.test(n.t) && n.b.join() === 'pos,pos', n);
   const x = await card('XRP');
-  log('Carte XRP : deux blocs rouges, ▼ −0,15 % et ▼ −43,8 %', x && /Aujourd'hui ▼ -0,15 % -0,03 €/.test(x.t) && /Depuis l'achat ▼ -43,8 % -17,78 €/.test(x.t) && x.b.join() === 'neg,neg', x);
+  log('Ligne XRP : deux colonnes rouges, ▼ −0,15 % et ▼ −43,8 %', x && /▼ -0,15 % -0,03 €/.test(x.t) && /▼ -43,8 % -17,78 €/.test(x.t) && x.b.join() === 'neg,neg', x);
   const h = await page.evaluate(() => ({ t: document.querySelector('#place-body .hero3').innerText.replace(/[\u00a0\u202f]/g, ' '), b: [...document.querySelectorAll('#place-body .hero3 .pbox')].map((x) => x.className), g: [...document.querySelectorAll('#place-body .gperf')].map((x) => x.innerText.replace(/[\u00a0\u202f]/g, ' ')) }));
-  log('Totaux globaux colorés selon le sens, totaux d\'enveloppe aussi', h.b.length === 2 && h.b.every((c) => /pos|neg|mut/.test(c)) && h.g.some((g) => /depuis l'achat ▼ -17,78 €/.test(g)), h);
+  log('Totaux globaux colorés selon le sens, totaux d\'enveloppe aussi', h.b.length === 2 && h.b.every((c) => /pos|neg|mut/.test(c)) && h.g.length === 0, h); // v33 : plus de ligne de performance sous l'enveloppe
   log('Pastille de couleur par enveloppe', await page.evaluate(() => [...document.querySelectorAll('#place-body .gdot')].map((d) => d.style.background).filter(Boolean).length >= 3));
   // ===== Nom affiché, sans perdre de champ =====
   await page.evaluate(() => editAsset(DB.assets.findIndex((a) => a.ticker === 'PNAS'))); await page.fill('#a_short', 'Amundi Nasdaq-100');
@@ -41,7 +41,7 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   // ===== Toutes les pages en cartes, en sombre et en clair =====
   for (const th of ['dark', 'light']) {
     await page.evaluate((th) => { closeSheet(); document.documentElement.dataset.theme = th; }, th);
-    const tabs = await page.evaluate(() => { const R = {}; ['bourse', 'epargne', 'life', 'per', 'immo', 'crowd'].forEach((t) => { setPlace(t); const f = document.querySelector('#place-body .lgrp .fiche'); R[t] = f ? getComputedStyle(f).borderRadius : 'aucune'; }); return R; });
+    const tabs = await page.evaluate(() => { const R = {}; ['bourse', 'epargne', 'life', 'per', 'immo', 'crowd'].forEach((t) => { setPlace(t); const f = document.querySelector('#place-body .lgrp, #place-body .pcard'); R[t] = f ? getComputedStyle(f).borderRadius : 'aucune'; }); return R; });
     log(`Thème ${th} : les listes de chaque onglet sont des cartes arrondies`, Object.values(tabs).every((r) => r === '18px' || r === 'aucune'), tabs);
   }
   log('Aucune erreur JavaScript', errors.length === 0, errors);

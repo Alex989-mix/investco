@@ -69,8 +69,8 @@ const N = (s) => String(s || '').replace(/[  ]/g, ' ');
   await typeIn(page, '#pr_tf', '1 200'); await typeIn(page, '#pr_copro', '80'); await typeIn(page, '#pr_pno', '150'); await typeIn(page, '#pr_maint', '300');
   await typeIn(page, '#pr_val', '215 000'); await page.fill('#pr_vald', '2026-06-01');
   await btn('Enregistrer');
-  const tile = N(await page.locator('#place-body .fiche', { hasText: 'T2 Montpellier' }).first().textContent());
-  await page.locator('#place-body .fiche', { hasText: 'T2 Montpellier' }).first().click(); await page.waitForTimeout(150); // v29 : fiche du bien
+  const tile = N(await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'T2 Montpellier' }).first().textContent());
+  await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'T2 Montpellier' }).first().click(); await page.waitForTimeout(150); // v29 : fiche du bien
   const card = N(await page.textContent('#sheet')); await page.evaluate(() => closeSheet());
   log('Bien : « Appartement · 42 m² · Location nue », coût 200 000 €, plus-value +15 000 € (+7,5 %)', card.includes('Appartement · 42 m² · Location nue') && card.includes('coût de 200 000 €') && card.includes('+15 000 €') && card.includes('7,5 %') && tile.includes('Rendement brut 5,4 % · net 3,3 %'), card.slice(0, 300));
   log('… rendement brut 5,4 %, net 3,3 %, loyers 9 900 €/an (vacance 1 mois), charges 3 303 €/an, cash-flow +549,75 €', /Rendement brut [^0-9]*5,4 %/.test(card) && /Rendement net [^0-9]*3,3 %/.test(card) && /vacance 1 mois 9 900 €\/an/.test(card) && card.includes('3 303 €/an') && card.includes('+549,75 €'), card.slice(0, 500));

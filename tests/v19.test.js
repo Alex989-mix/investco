@@ -18,6 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const btc = () => page.evaluate(() => DB.assets.find((a) => a.ticker === 'BTC-EUR').price);
   const stored = () => page.evaluate(() => { const d = Fin.deserialize(JSON.parse(localStorage.getItem('investco_v1'))); return { btc: d.assets.find((a) => a.ticker === 'BTC-EUR').price, upd: d.meta.updatedAt }; });
   const setVis = (v) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+  const bval = (t = 'BTC-EUR') => page.evaluate((t) => eur(assetCalc(DB.assets.find((a) => a.ticker === t)).value), t); // v33 : la ligne montre la valeur, le cours est sur la fiche
   const view = () => page.evaluate(() => document.querySelector('#v-placements').textContent);
 
   // ===== 1. Connexion et données envoyées =====
@@ -35,7 +36,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await send({ channel: 'ticker', type: 'snapshot', data: [{ symbol: 'BTC/EUR', last: 61234.5, change_pct: 1.8 }, { symbol: 'ETH/EUR', last: 2950.1, change_pct: -0.42 }] });
   await sleep(3000);
   let v = N(await view());
-  log('Cours direct affiché dans Bourse (61 234,50 €), variation 24 h, badge « direct »', /61.234,50.€/.test(v) && /Aujourd'hui\s*▲.\+1,80.%/.test(v) && /Aujourd'hui\s*▼.[-−]0,42.%/.test(v) && v.includes('● direct'), v.slice(v.indexOf("Actions"), v.indexOf("Actions") + 700));
+  log('Cours direct affiché dans Bourse (61 234,50 €), variation 24 h, badge « direct »', (await btc()) === 61234.5 && v.includes(N(await bval())) && /▲.\+1,80.%/.test(v) && /▼.[-−]0,42.%/.test(v) && v.includes('● direct'), v.slice(v.indexOf("Actions"), v.indexOf("Actions") + 700));
   log('Valeur de la ligne Bitcoin recalculée avec le cours direct', await page.evaluate(() => { const a = DB.assets.find((x) => x.ticker === 'BTC-EUR'); return Math.abs(assetCalc(a).value - assetCalc(a).qty * 61234.5) < 0.01; }));
   const st1 = await stored();
   log('Pas d\'écriture à chaque cours : stockage et date de mise à jour inchangés (pas de synchro Drive déclenchée)', st1.btc === before.btc && st1.upd === before.upd, { before, st1 });
@@ -72,7 +73,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.evaluate(() => closeSheet());
   await send({ channel: 'ticker', data: [{ symbol: 'BTC/EUR', last: 61450 }] });
   await sleep(3000);
-  log('Fenêtre fermée : le tableau se met à jour (61 450,00 €)', /61.450,00.€/.test(N(await view())), [await btc(), (N(await view()).match(/Bitcoin ›[^]{80}/)||[])[0]]);
+  log('Fenêtre fermée : le tableau se met à jour (61 450,00 €)', (await btc()) === 61450 && N(await view()).includes(N(await bval())), [await btc(), (N(await view()).match(/Bitcoin ›[^]{80}/)||[])[0]]);
 
   // ===== 5. Arrière-plan =====
   await setVis('hidden');
@@ -133,8 +134,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.evaluate(async () => { nav('placements'); setPlace('bourse'); await refreshPrices(); });
   await sleep(300);
   v = N(await view());
-  log('↻ Cours : variation du jour affichée pour l\'ETF (-0,96 % jour) et l\'action (+0,88 % jour)', /CW8[^]{0,140}Aujourd'hui\s*▼ [-−]0,96 %/.test(v) && /(AAPL|Apple)[^]{0,140}Aujourd'hui\s*▲ \+0,88 %/.test(v), (v.match(/CW8[^]{0,160}/) || [])[0]);
-  log('Cours de l\'ETF mis à jour (706,12 €) et variation conservée après enregistrement', /706,12.€/.test(v) && (await page.evaluate(() => { const d = Fin.deserialize(JSON.parse(localStorage.getItem('investco_v1'))); return Math.round(d.assets.find((a) => a.ticker === 'CW8').chg * 100) / 100; })) === -0.96);
+  log('↻ Cours : variation du jour affichée pour l\'ETF (-0,96 % jour) et l\'action (+0,88 % jour)', /CW8[^]{0,140}▼ [-−]0,96 %/.test(v) && /(AAPL|Apple)[^]{0,140}▲ \+0,88 %/.test(v), (v.match(/CW8[^]{0,160}/) || [])[0]);
+  log('Cours de l\'ETF mis à jour (706,12 €) et variation conservée après enregistrement', (await page.evaluate(() => DB.assets.find((a) => a.ticker === 'CW8').price)) === 706.12 && v.includes(N(await bval('CW8'))) && (await page.evaluate(() => { const d = Fin.deserialize(JSON.parse(localStorage.getItem('investco_v1'))); return Math.round(d.assets.find((a) => a.ticker === 'CW8').chg * 100) / 100; })) === -0.96);
   Q = { 'CW8.PA': { price: 707, cur: 'EUR' }, AAPL: { price: 230, prev: 'n/a', cur: 'USD' }, 'EURUSD=X': { price: 1.08, cur: 'USD' } };
   await page.evaluate(async () => { await refreshPrices(); }); await sleep(300);
   v = N(await view());

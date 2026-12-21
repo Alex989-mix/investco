@@ -42,10 +42,10 @@ const TU = /(?<!\p{L})(tu|ton|ta|tes|toi|t'as|t'a|t'ont|Ajoute|Touche|Coche|Sais
   await page.evaluate(() => setPlace('epargne')); await sleep(150);
   const grp = await page.evaluate(() => [...document.querySelectorAll('#place-body .grp > span')].map((g) => g.textContent.trim()));
   log('Épargne : comptes groupés (Épargne réglementée, Assurance-vie, Liquidités)', JSON.stringify(grp) === '["Épargne réglementée","Assurance-vie","Liquidités"]', grp);
-  const la = N(await page.locator('#place-body .fiche', { hasText: 'Livret A' }).first().textContent());
+  const la = N(await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'Livret A' }).first().textContent());
   log('Livret A : solde, taux, plafond et intérêts de l\'année sur la ligne', /14 520 €/.test(la) && la.includes('1,7 %') && la.includes('plafond 22 950 €') && /Intérêts 2026 : \d/.test(la), la);
   await page.evaluate(() => setPlace('bourse')); await sleep(150);
-  log('Bourse : sous-totaux PEA, Compte-titres, Crypto dans la carte hero', N(await page.textContent('#place-body .hero3 .h-st')).match(/PEA.*Compte-titres.*Crypto/) !== null, N(await page.textContent('#place-body .hero3')));
+  log('Bourse : répartition PEA, Compte-titres, Bitstack dans l\'anneau', N(await page.textContent('#place-body .rep')).match(/PEA.*Compte-titres.*Bitstack/) !== null, N(await page.textContent('#place-body .hero3')));
 
   // ===== 3. Budget en lignes =====
   await page.evaluate(() => { nav('budget'); budMonth = 0; renderBudget(); }); await sleep(200);

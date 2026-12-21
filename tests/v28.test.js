@@ -78,7 +78,7 @@ const near = (a, b) => Math.abs(a - b) < 0.005;
 
   // ===== 6. Écrans =====
   const ui = await page.evaluate(() => { nav('placements'); setPlace('life'); const hero = document.querySelector('#place-body .h-v').textContent;
-    const cap = findSaving('Assurance-vie').cap; setPlace('epargne'); const ep = [...document.querySelectorAll('#place-body .fiche .t-name')].map((x) => x.textContent);
+    const cap = findSaving('Assurance-vie').cap; setPlace('epargne'); const ep = [...document.querySelectorAll('#place-body :is(.fiche,.prow) .t-name')].map((x) => x.textContent);
     nav('dash'); const home = [...document.querySelectorAll('#v-dash .lgrp .fiche .t-name')].map((x) => x.textContent.trim()); return { hero, cap, ep, home }; });
   log('Onglet Assurance-vie : total du contrat ; l\'onglet Épargne ne le montre plus ; accueil : ligne « Assurance-vie »', ui.hero.replace(/\D/g, '') === String(Math.round(ui.cap)) && !ui.ep.includes('Assurance-vie') && ui.home.includes('Assurance-vie'), ui);
   await page.evaluate(() => lifeDetail(DB.savings.findIndex((s) => s.name === 'Assurance-vie')));

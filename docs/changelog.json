@@ -2,6 +2,22 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "33.0",
+      "date": "2026-12-21",
+      "title": "Bourse et crypto, nouvelle présentation",
+      "highlights": [
+        { "type": "new", "text": "Un anneau de répartition montre d'un coup d'œil la part de chaque enveloppe (PEA, Compte-titres, Bitstack, Revolut…), avec son montant et son pourcentage." },
+        { "type": "new", "text": "Onglets Tout, Actions et ETF, Crypto : filtrez la liste sans perdre de vue votre total." },
+        { "type": "improved", "text": "Chaque enveloppe réunit ses lignes dans une seule carte : logo, nom, valeur, puis deux colonnes alignées « Jour » et « Total », en pourcentage et en euros, vertes ou rouges selon le sens." },
+        { "type": "new", "text": "Vrais logos : les cryptos affichent le leur ; pour les actions et ETF, collez votre identifiant Brandfetch gratuit dans Réglages. Seul l'ISIN est envoyé, jamais vos montants." },
+        { "type": "improved", "text": "Épargne et Assurance-vie ont aussi leur anneau de répartition, et toutes les listes passent en cartes groupées avec séparateurs." }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "05 · Bourse et crypto : lire la page (anneau, onglets, colonnes Jour et Total) et logos"
+      ]
+    },
+    {
       "version": "32.0",
       "date": "2026-12-20",
       "title": "Une carte par placement",

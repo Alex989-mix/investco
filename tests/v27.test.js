@@ -17,7 +17,7 @@ const J = (x) => JSON.stringify(x);
   log('Données d\'exemple : des cryptos et des titres de bourse', ref.crypto.length > 0 && ref.others.length > 0, ref);
   const view = () => page.evaluate(() => { renderAll(); nav('placements'); setPlace('bourse');
     return { tabs: [...document.querySelectorAll('#v-placements .subtab')].map((t) => t.textContent.trim()), hero: document.querySelector('#place-body .hero3 .h-l').textContent.replace(/\?/g, '').trim(),
-      names: [...document.querySelectorAll('#place-body .fiche .t-name')].map((x) => x.textContent), groups: [...document.querySelectorAll('#place-body .grp > span:first-child')].map((x) => x.textContent.replace(/\?/g, '').trim()),
+      names: [...document.querySelectorAll('#place-body :is(.fiche,.prow) .t-name')].map((x) => x.textContent), groups: [...document.querySelectorAll('#place-body .grp > span:first-child')].map((x) => x.textContent.replace(/\?/g, '').trim()),
       heroV: document.querySelector('#place-body .h-v').textContent, home: (nav('dash'), [...document.querySelectorAll('#v-dash .lgrp .fiche .t-name')].map((x) => x.textContent.trim())),
       net: consolidate().net, tax: fiscalData().totalTaxable }; });
 
