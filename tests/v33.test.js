@@ -31,13 +31,13 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   log('Lignes regroupées par enveloppe avec leur total', g.length === 2 && /PEA.*213,86 €/.test(g[0]) && /Crypto · Revolut 22,80 €/.test(g[1]), g);
   log('En-têtes de colonnes Position / Jour / Total', await page.evaluate(() => document.querySelectorAll('#place-body .pcard .phead').length === 2 && /Position\s*Jour\s*Total/.test(document.querySelector('.phead').innerText)));
   // ===== Onglets =====
-  await page.locator('.ptab', { hasText: 'Crypto' }).click(); await page.waitForTimeout(100);
+  await page.locator('#place-body .ptab', { hasText: 'Crypto' }).click(); await page.waitForTimeout(100);
   const onlyC = await page.evaluate(() => [...document.querySelectorAll('#place-body .prow b')].map((e) => e.textContent));
-  await page.locator('.ptab', { hasText: 'Actions et ETF' }).click(); await page.waitForTimeout(100);
+  await page.locator('#place-body .ptab', { hasText: 'Actions et ETF' }).click(); await page.waitForTimeout(100);
   const onlyS = await page.evaluate(() => [...document.querySelectorAll('#place-body .prow b')].map((e) => e.textContent));
   const tot = await page.evaluate(() => document.querySelector('#place-body .hero3 .h-v').textContent.replace(/[\u00a0\u202f]/g, ' '));
   log('Onglets : Crypto ne montre que XRP, Actions et ETF que l\'ETF, le total reste global', onlyC.join() === 'XRP' && onlyS.join() === 'Amundi Nasdaq-100' && tot === '236,66 €', { onlyC, onlyS, tot });
-  await page.locator('.ptab', { hasText: 'Tout' }).click();
+  await page.locator('#place-body .ptab', { hasText: 'Tout' }).click();
   // ===== Ligne → fiche =====
   await page.locator('.prow', { hasText: 'XRP' }).click(); await page.waitForTimeout(450);
   log('Toucher une ligne ouvre sa fiche', await page.evaluate(() => /XRP/.test(document.querySelector('#sheet h2')?.textContent || '')));

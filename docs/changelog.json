@@ -2,25 +2,63 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
-      "version": "33.1",
+      "version": "34.0",
       "date": "2026-12-21",
-      "title": "Logos plus nets",
+      "title": "Courbe, projection et dossier de transmission",
       "highlights": [
-        { "type": "improved", "text": "Logos des ETF : quand Brandfetch ne connaît pas le fonds par son ISIN, Patrimeo affiche le logo de son émetteur, lu dans le nom (Amundi, iShares, Lyxor, BNP Paribas, Xtrackers, Vanguard, SPDR, Invesco, HSBC, WisdomTree)." },
-        { "type": "fixed", "text": "Quand aucun logo n'est trouvé, la ligne affiche ses initiales colorées au lieu d'un carré blanc marqué d'une lettre." }
+        {
+          "type": "new",
+          "text": "Courbe du patrimoine en tête de l'Accueil, sur 1 mois, 6 mois, 1 an ou depuis le début. Votre historique est reconstitué une fois à partir de vos opérations et des cours de fin de mois (en pointillés), puis une photo de votre patrimoine est prise chaque jour. Touchez la courbe pour lire une date."
+        },
+        {
+          "type": "new",
+          "text": "Projection : réglez votre versement mensuel et la durée, et comparez trois scénarios (prudent 2 %, central 4 %, dynamique 6 % par an, modifiables) en partant de votre patrimoine actuel, avec l'option « en euros d'aujourd'hui »."
+        },
+        {
+          "type": "new",
+          "text": "Dossier de transmission : vos comptes et contrats repris automatiquement, les bénéficiaires de vos assurances-vie et PER, vos contacts utiles, l'emplacement de vos documents et vos consignes, puis un PDF créé sur votre téléphone. Mots de passe, codes et phrases de récupération sont refusés."
+        },
+        {
+          "type": "improved",
+          "text": "Logos des ETF : quand Brandfetch ne connaît pas le fonds par son ISIN, Patrimeo affiche le logo de son émetteur, lu dans le nom (Amundi, iShares, Lyxor, BNP Paribas, Xtrackers, Vanguard, SPDR, Invesco, HSBC, WisdomTree)."
+        },
+        {
+          "type": "fixed",
+          "text": "Quand aucun logo n'est trouvé, la ligne affiche ses initiales colorées au lieu d'un carré blanc marqué d'une lettre."
+        }
       ],
-      "guide": false
+      "guide": true,
+      "guideChanges": [
+        "09 · Accueil, analyse et sécurité : nouvelle page « Courbe, projection, dossier de transmission »",
+        "Sommaire : chapitres 10 et 11 décalés d'une page"
+      ],
+      "migration": "Les données passent au schéma 12 : vos relevés mensuels deviennent les premiers points de la courbe. Une copie de sécurité est faite avant."
     },
     {
       "version": "33.0",
       "date": "2026-12-21",
       "title": "Bourse et crypto, nouvelle présentation",
       "highlights": [
-        { "type": "new", "text": "Un anneau de répartition montre d'un coup d'œil la part de chaque enveloppe (PEA, Compte-titres, Bitstack, Revolut…), avec son montant et son pourcentage." },
-        { "type": "new", "text": "Onglets Tout, Actions et ETF, Crypto : filtrez la liste sans perdre de vue votre total." },
-        { "type": "improved", "text": "Chaque enveloppe réunit ses lignes dans une seule carte : logo, nom, valeur, puis deux colonnes alignées « Jour » et « Total », en pourcentage et en euros, vertes ou rouges selon le sens." },
-        { "type": "new", "text": "Vrais logos : les cryptos affichent le leur ; pour les actions et ETF, collez votre identifiant Brandfetch gratuit dans Réglages. Seul l'ISIN est envoyé, jamais vos montants." },
-        { "type": "improved", "text": "Épargne et Assurance-vie ont aussi leur anneau de répartition, et toutes les listes passent en cartes groupées avec séparateurs." }
+        {
+          "type": "new",
+          "text": "Un anneau de répartition montre d'un coup d'œil la part de chaque enveloppe (PEA, Compte-titres, Bitstack, Revolut…), avec son montant et son pourcentage."
+        },
+        {
+          "type": "new",
+          "text": "Onglets Tout, Actions et ETF, Crypto : filtrez la liste sans perdre de vue votre total."
+        },
+        {
+          "type": "improved",
+          "text": "Chaque enveloppe réunit ses lignes dans une seule carte : logo, nom, valeur, puis deux colonnes alignées « Jour » et « Total », en pourcentage et en euros, vertes ou rouges selon le sens."
+        },
+        {
+          "type": "new",
+          "text": "Vrais logos : les cryptos affichent le leur ; pour les actions et ETF, collez votre identifiant Brandfetch gratuit dans Réglages. Seul l'ISIN est envoyé, jamais vos montants."
+        },
+        {
+          "type": "improved",
+          "text": "Épargne et Assurance-vie ont aussi leur anneau de répartition, et toutes les listes passent en cartes groupées avec séparateurs."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -32,11 +70,26 @@
       "date": "2026-12-20",
       "title": "Une carte par placement",
       "highlights": [
-        { "type": "new", "text": "Bourse et crypto : chaque produit devient une carte, avec deux blocs côte à côte, « Aujourd'hui » et « Depuis l'achat ». Ils sont verts quand ça monte, rouges quand ça baisse, et une flèche le rappelle." },
-        { "type": "new", "text": "Les totaux de Bourse et crypto et ceux de chaque enveloppe suivent la même règle de couleur ; chaque enveloppe a sa pastille de couleur." },
-        { "type": "improved", "text": "Toutes les pages adoptent la même présentation en cartes : épargne, assurance-vie, PER, immobilier et crowdfunding." },
-        { "type": "new", "text": "Nom affiché : un nom court pour une ligne (ex. « Amundi Nasdaq-100 »), modifiable avec ✎ ; le nom complet reste sur la fiche." },
-        { "type": "fixed", "text": "La page ne remonte plus d'elle-même pendant la mise à jour des cours crypto en direct, ni après un enregistrement." }
+        {
+          "type": "new",
+          "text": "Bourse et crypto : chaque produit devient une carte, avec deux blocs côte à côte, « Aujourd'hui » et « Depuis l'achat ». Ils sont verts quand ça monte, rouges quand ça baisse, et une flèche le rappelle."
+        },
+        {
+          "type": "new",
+          "text": "Les totaux de Bourse et crypto et ceux de chaque enveloppe suivent la même règle de couleur ; chaque enveloppe a sa pastille de couleur."
+        },
+        {
+          "type": "improved",
+          "text": "Toutes les pages adoptent la même présentation en cartes : épargne, assurance-vie, PER, immobilier et crowdfunding."
+        },
+        {
+          "type": "new",
+          "text": "Nom affiché : un nom court pour une ligne (ex. « Amundi Nasdaq-100 »), modifiable avec ✎ ; le nom complet reste sur la fiche."
+        },
+        {
+          "type": "fixed",
+          "text": "La page ne remonte plus d'elle-même pendant la mise à jour des cours crypto en direct, ni après un enregistrement."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -48,10 +101,22 @@
       "date": "2026-12-18",
       "title": "Chaque centime compte",
       "highlights": [
-        { "type": "improved", "text": "Bourse et crypto : valeur de chaque ligne, plus-value, variation du jour, totaux par enveloppe, versements et liquidités du PEA s'affichent avec les centimes." },
-        { "type": "fixed", "text": "Un montant ou un pourcentage nul ne s'affiche plus « -0 € » ou « -0,0 % » : il s'affiche 0,00 €, sans signe ni couleur." },
-        { "type": "new", "text": "Revolut ajouté aux plateformes crypto (fiche d'une crypto ▸ ✎, ou import d'une nouvelle crypto)." },
-        { "type": "fixed", "text": "Import : le cours d'un titre s'affiche sans arrondi dans la liste à vérifier." }
+        {
+          "type": "improved",
+          "text": "Bourse et crypto : valeur de chaque ligne, plus-value, variation du jour, totaux par enveloppe, versements et liquidités du PEA s'affichent avec les centimes."
+        },
+        {
+          "type": "fixed",
+          "text": "Un montant ou un pourcentage nul ne s'affiche plus « -0 € » ou « -0,0 % » : il s'affiche 0,00 €, sans signe ni couleur."
+        },
+        {
+          "type": "new",
+          "text": "Revolut ajouté aux plateformes crypto (fiche d'une crypto ▸ ✎, ou import d'une nouvelle crypto)."
+        },
+        {
+          "type": "fixed",
+          "text": "Import : le cours d'un titre s'affiche sans arrondi dans la liste à vérifier."
+        }
       ],
       "guide": false
     },
@@ -60,8 +125,14 @@
       "date": "2026-12-17",
       "title": "Au centime près",
       "highlights": [
-        { "type": "improved", "text": "Fiche d'une action, d'un ETF ou d'une crypto : la valeur et la plus-value s'affichent avec les centimes." },
-        { "type": "new", "text": "Avis d'opéré PDF : chargez le PDF envoyé par BoursoBank après un ordre (achat ou vente comptant). Titre, code ISIN, quantité, cours, frais et enveloppe sont lus ; plusieurs avis peuvent être dans le même fichier. Un ordre déjà présent, par exemple via l'historique CSV, est signalé." }
+        {
+          "type": "improved",
+          "text": "Fiche d'une action, d'un ETF ou d'une crypto : la valeur et la plus-value s'affichent avec les centimes."
+        },
+        {
+          "type": "new",
+          "text": "Avis d'opéré PDF : chargez le PDF envoyé par BoursoBank après un ordre (achat ou vente comptant). Titre, code ISIN, quantité, cours, frais et enveloppe sont lus ; plusieurs avis peuvent être dans le même fichier. Un ordre déjà présent, par exemple via l'historique CSV, est signalé."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -73,11 +144,26 @@
       "date": "2026-12-17",
       "title": "À chaque crypto sa ligne",
       "highlights": [
-        { "type": "fixed", "text": "Import crypto : une crypto autre que le Bitcoin (XRP, Ethereum, Solana…) n'est plus ajoutée au Bitcoin. Chaque crypto du fichier a sa propre ligne, créée si besoin avec son cours en direct." },
-        { "type": "fixed", "text": "Réparation : importez de nouveau le même fichier. L'opération rangée au mauvais endroit est repérée, et « Corriger » la déplace vers la bonne crypto, après votre vérification." },
-        { "type": "new", "text": "Exports Kraken (trades et ledgers) reconnus, avec le choix de la plateforme pour une nouvelle crypto." },
-        { "type": "improved", "text": "Fiche d'une crypto : « Prix moyen » affiche votre prix d'achat moyen, hors frais et hors bonus, comme sur Bitstack. La somme investie et les seuils de revente restent frais compris." },
-        { "type": "improved", "text": "Cryptos à faible prix : cours et seuils de revente affichés avec 4 décimales, et enregistrés sans arrondi au centime." }
+        {
+          "type": "fixed",
+          "text": "Import crypto : une crypto autre que le Bitcoin (XRP, Ethereum, Solana…) n'est plus ajoutée au Bitcoin. Chaque crypto du fichier a sa propre ligne, créée si besoin avec son cours en direct."
+        },
+        {
+          "type": "fixed",
+          "text": "Réparation : importez de nouveau le même fichier. L'opération rangée au mauvais endroit est repérée, et « Corriger » la déplace vers la bonne crypto, après votre vérification."
+        },
+        {
+          "type": "new",
+          "text": "Exports Kraken (trades et ledgers) reconnus, avec le choix de la plateforme pour une nouvelle crypto."
+        },
+        {
+          "type": "improved",
+          "text": "Fiche d'une crypto : « Prix moyen » affiche votre prix d'achat moyen, hors frais et hors bonus, comme sur Bitstack. La somme investie et les seuils de revente restent frais compris."
+        },
+        {
+          "type": "improved",
+          "text": "Cryptos à faible prix : cours et seuils de revente affichés avec 4 décimales, et enregistrés sans arrondi au centime."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -89,9 +175,18 @@
       "date": "2026-12-17",
       "title": "Invest.co devient Patrimeo",
       "highlights": [
-        { "type": "new", "text": "Nouveau nom : Invest.co s'appelle désormais Patrimeo. Vos données, vos sauvegardes, votre code et votre synchronisation Google Drive restent en place. Le nom sous l'icône de l'écran d'accueil peut mettre quelques jours à changer : ne désinstallez pas l'application." },
-        { "type": "new", "text": "Import : une croix retire une ligne de la liste avant d'importer (banque, épargne, crypto, actions et ETF, assurance-vie). Les totaux se recalculent aussitôt, et « Annuler » s'affiche pendant 7 secondes. Rien n'est supprimé dans l'application." },
-        { "type": "improved", "text": "Fiche d'une action, d'un ETF ou d'une crypto : les frais d'achat sont indiqués, avec la somme investie hors frais, pour comparer avec votre plateforme." }
+        {
+          "type": "new",
+          "text": "Nouveau nom : Invest.co s'appelle désormais Patrimeo. Vos données, vos sauvegardes, votre code et votre synchronisation Google Drive restent en place. Le nom sous l'icône de l'écran d'accueil peut mettre quelques jours à changer : ne désinstallez pas l'application."
+        },
+        {
+          "type": "new",
+          "text": "Import : une croix retire une ligne de la liste avant d'importer (banque, épargne, crypto, actions et ETF, assurance-vie). Les totaux se recalculent aussitôt, et « Annuler » s'affiche pendant 7 secondes. Rien n'est supprimé dans l'application."
+        },
+        {
+          "type": "improved",
+          "text": "Fiche d'une action, d'un ETF ou d'une crypto : les frais d'achat sont indiqués, avec la somme investie hors frais, pour comparer avec votre plateforme."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -105,8 +200,14 @@
       "date": "2026-12-17",
       "title": "Supprimer d'un geste",
       "highlights": [
-        { "type": "new", "text": "Opérations : une croix à droite de chaque ligne la supprime aussitôt (bourse, crypto, épargne, assurance-vie, PER). La liste reste à sa place." },
-        { "type": "new", "text": "Erreur de doigt ? Le bouton « Annuler » s'affiche pendant 7 secondes et rétablit toutes les opérations supprimées à la suite." }
+        {
+          "type": "new",
+          "text": "Opérations : une croix à droite de chaque ligne la supprime aussitôt (bourse, crypto, épargne, assurance-vie, PER). La liste reste à sa place."
+        },
+        {
+          "type": "new",
+          "text": "Erreur de doigt ? Le bouton « Annuler » s'affiche pendant 7 secondes et rétablit toutes les opérations supprimées à la suite."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -118,9 +219,18 @@
       "date": "2026-12-17",
       "title": "Vos bonus à leur juste place",
       "highlights": [
-        { "type": "new", "text": "Bonus, parrainage, cadeau : cochez « Reçu gratuitement » à la saisie d'un achat. La quantité et la valeur augmentent, la somme investie ne bouge pas." },
-        { "type": "improved", "text": "Import d'une plateforme crypto : un bonus que vous aviez enregistré comme un achat payant est repéré. L'option « Corriger » ramène son coût à zéro, après votre vérification." },
-        { "type": "improved", "text": "Fiche d'une ligne : le total des bonus reçus est indiqué, et chaque achat importé affiche son montant, frais compris." }
+        {
+          "type": "new",
+          "text": "Bonus, parrainage, cadeau : cochez « Reçu gratuitement » à la saisie d'un achat. La quantité et la valeur augmentent, la somme investie ne bouge pas."
+        },
+        {
+          "type": "improved",
+          "text": "Import d'une plateforme crypto : un bonus que vous aviez enregistré comme un achat payant est repéré. L'option « Corriger » ramène son coût à zéro, après votre vérification."
+        },
+        {
+          "type": "improved",
+          "text": "Fiche d'une ligne : le total des bonus reçus est indiqué, et chaque achat importé affiche son montant, frais compris."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -132,7 +242,10 @@
       "date": "2026-12-17",
       "title": "Des chiffres qui respirent",
       "highlights": [
-        { "type": "fixed", "text": "Fiche d'une action, d'un ETF ou d'une crypto : une quantité à huit décimales ne chevauche plus le cours. L'unité passe sous la quantité, et les cours au-delà de 10 000 € s'affichent sans centimes dans la carte." }
+        {
+          "type": "fixed",
+          "text": "Fiche d'une action, d'un ETF ou d'une crypto : une quantité à huit décimales ne chevauche plus le cours. L'unité passe sous la quantité, et les cours au-delà de 10 000 € s'affichent sans centimes dans la carte."
+        }
       ],
       "guide": false
     },
@@ -141,10 +254,22 @@
       "date": "2026-12-17",
       "title": "Vos actions et votre Bitcoin, en un fichier",
       "highlights": [
-        { "type": "new", "text": "Historique de bourse : importez le CSV des opérations de votre PEA ou de votre compte-titres (BoursoBank et formats proches). Achats, ventes, dividendes, frais et versements PEA sont lus ; chaque titre est relié à votre ligne par son code ISIN, ou créé." },
-        { "type": "new", "text": "Contrôle avant import : la quantité de chaque titre avant et après s'affiche, avec un avertissement si des achats plus anciens manquent ou si les versements du PEA sont incomplets." },
-        { "type": "fixed", "text": "Export Bitstack : le fichier est désormais reconnu automatiquement. Achats frais inclus, parrainages et cadeaux à coût nul, dépôts d'euros ignorés." },
-        { "type": "improved", "text": "Doublons : une opération déjà présente est signalée avant l'import, même si vous l'aviez saisie à la main avec un arrondi ou un jour d'écart." }
+        {
+          "type": "new",
+          "text": "Historique de bourse : importez le CSV des opérations de votre PEA ou de votre compte-titres (BoursoBank et formats proches). Achats, ventes, dividendes, frais et versements PEA sont lus ; chaque titre est relié à votre ligne par son code ISIN, ou créé."
+        },
+        {
+          "type": "new",
+          "text": "Contrôle avant import : la quantité de chaque titre avant et après s'affiche, avec un avertissement si des achats plus anciens manquent ou si les versements du PEA sont incomplets."
+        },
+        {
+          "type": "fixed",
+          "text": "Export Bitstack : le fichier est désormais reconnu automatiquement. Achats frais inclus, parrainages et cadeaux à coût nul, dépôts d'euros ignorés."
+        },
+        {
+          "type": "improved",
+          "text": "Doublons : une opération déjà présente est signalée avant l'import, même si vous l'aviez saisie à la main avec un arrondi ou un jour d'écart."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -156,9 +281,18 @@
       "date": "2026-12-17",
       "title": "Un écran plus calme",
       "highlights": [
-        { "type": "improved", "text": "À surveiller : une alerte de plafond (compte d'épargne ou PEA) disparaît dès que vous l'avez touchée. Elle revient seulement si le compte repasse sous le plafond puis l'atteint de nouveau." },
-        { "type": "improved", "text": "Réglages : « Ma situation fiscale » et « Synchronisation Google Drive » deviennent deux lignes, avec un résumé (tranche, régime, foyer ; date de la dernière synchronisation). Touchez-en une pour retrouver tous ses réglages dans une fenêtre dédiée." },
-        { "type": "improved", "text": "Réglages : seule la dernière sauvegarde de sécurité est affichée, avec son bouton Restaurer. Les copies précédentes restent conservées sur l'appareil." }
+        {
+          "type": "improved",
+          "text": "À surveiller : une alerte de plafond (compte d'épargne ou PEA) disparaît dès que vous l'avez touchée. Elle revient seulement si le compte repasse sous le plafond puis l'atteint de nouveau."
+        },
+        {
+          "type": "improved",
+          "text": "Réglages : « Ma situation fiscale » et « Synchronisation Google Drive » deviennent deux lignes, avec un résumé (tranche, régime, foyer ; date de la dernière synchronisation). Touchez-en une pour retrouver tous ses réglages dans une fenêtre dédiée."
+        },
+        {
+          "type": "improved",
+          "text": "Réglages : seule la dernière sauvegarde de sécurité est affichée, avec son bouton Restaurer. Les copies précédentes restent conservées sur l'appareil."
+        }
       ],
       "guide": true,
       "guideChanges": [
@@ -171,13 +305,34 @@
       "date": "2026-12-17",
       "title": "Votre épargne retraite, et des cours à portée de pouce",
       "highlights": [
-        { "type": "new", "text": "Module PER : chaque plan d'épargne retraite se suit support par support (fonds en euros, unités de compte), comme une assurance-vie : versements, retraits, arbitrages, frais et cours automatiques." },
-        { "type": "new", "text": "Plafond de déduction : indiquez celui de votre avis d'impôt (ou laissez l'appli l'estimer) et votre tranche d'imposition. L'onglet PER affiche les versements déduits de l'année, le plafond restant et l'économie d'impôt, et signale tout dépassement." },
-        { "type": "new", "text": "Versement déduit ou non déduit, au choix pour chaque versement. Simulation d'une sortie en capital : impôt sur la part de versements déduits, exonération des versements non déduits, prélèvement forfaitaire et prélèvements sociaux sur les gains." },
-        { "type": "new", "text": "Récap fiscal : une section « Votre épargne retraite (PER) » avec le montant à reporter case 6NS ou 6NT." },
-        { "type": "new", "text": "Glissez l'écran vers le bas pour actualiser les cours des actions, ETF, cryptos et unités de compte, sans recharger l'appli ni changer d'écran. L'heure de la dernière actualisation s'affiche dans Bourse." },
-        { "type": "improved", "text": "Fiches de détail au nouveau design : ligne de bourse, livret, contrat d'assurance-vie, projet de crowdfunding. Nouvelles fiches d'un bien immobilier et d'un crédit, ouvertes depuis l'onglet Immobilier." },
-        { "type": "fixed", "text": "Onglets de Placements : sur un petit écran, la barre défile désormais et plus aucun nom n'est coupé ; l'onglet ouvert reste visible." }
+        {
+          "type": "new",
+          "text": "Module PER : chaque plan d'épargne retraite se suit support par support (fonds en euros, unités de compte), comme une assurance-vie : versements, retraits, arbitrages, frais et cours automatiques."
+        },
+        {
+          "type": "new",
+          "text": "Plafond de déduction : indiquez celui de votre avis d'impôt (ou laissez l'appli l'estimer) et votre tranche d'imposition. L'onglet PER affiche les versements déduits de l'année, le plafond restant et l'économie d'impôt, et signale tout dépassement."
+        },
+        {
+          "type": "new",
+          "text": "Versement déduit ou non déduit, au choix pour chaque versement. Simulation d'une sortie en capital : impôt sur la part de versements déduits, exonération des versements non déduits, prélèvement forfaitaire et prélèvements sociaux sur les gains."
+        },
+        {
+          "type": "new",
+          "text": "Récap fiscal : une section « Votre épargne retraite (PER) » avec le montant à reporter case 6NS ou 6NT."
+        },
+        {
+          "type": "new",
+          "text": "Glissez l'écran vers le bas pour actualiser les cours des actions, ETF, cryptos et unités de compte, sans recharger l'appli ni changer d'écran. L'heure de la dernière actualisation s'affiche dans Bourse."
+        },
+        {
+          "type": "improved",
+          "text": "Fiches de détail au nouveau design : ligne de bourse, livret, contrat d'assurance-vie, projet de crowdfunding. Nouvelles fiches d'un bien immobilier et d'un crédit, ouvertes depuis l'onglet Immobilier."
+        },
+        {
+          "type": "fixed",
+          "text": "Onglets de Placements : sur un petit écran, la barre défile désormais et plus aucun nom n'est coupé ; l'onglet ouvert reste visible."
+        }
       ],
       "migration": "Vos données passent au schéma 11 : le module PER est ajouté, masqué tant que vous ne suivez pas de plan. Une copie de sécurité est faite avant.",
       "guide": true,

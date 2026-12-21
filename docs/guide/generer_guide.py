@@ -135,8 +135,8 @@ pages.append(('cover', f'''<div class="top"></div>
 # 2 · sommaire
 TOC = [('01', "Installer l'appli", 'Android, iPhone, ordinateur', 3), ('02', 'Votre appli à la carte', 'Modules et profils', 4), ('03', 'Premiers réglages', 'Données, fiscalité', 6),
        ('04', 'Épargne, assurance-vie et PER', 'Quinzaines, contrats, retraite', 7), ('05', 'Bourse et crypto', 'PEA, dividendes, direct', 12), ('06', 'Importer vos relevés', 'Banques, plateformes, assureurs', 13),
-       ('07', 'Budget', 'Prévu et réel, récurrentes', 16), ('08', 'Immobilier et crowdfunding', 'Biens, crédits, projets', 17), ('09', 'Accueil, analyse et sécurité', 'Chiffres clés, verrouillage', 20),
-       ('10', 'Questions fréquentes', 'Confidentialité, appareils', 23), ('11', 'Informations importantes', 'Limites et avertissements', 24)]
+       ('07', 'Budget', 'Prévu et réel, récurrentes', 16), ('08', 'Immobilier et crowdfunding', 'Biens, crédits, projets', 17), ('09', 'Accueil, analyse et sécurité', 'Courbe, projection, transmission', 20),
+       ('10', 'Questions fréquentes', 'Confidentialité, appareils', 24), ('11', 'Informations importantes', 'Limites et avertissements', 25)]
 pages.append(('tocp', '<div class="toc"><h2>Sommaire</h2><p class="intro">Onze chapitres courts. Commencez par les deux premiers, puis lisez ceux de vos modules.</p><div class="list">'
   + ''.join(f'<div class="it"><span class="num">{n}</span><div><b>{t}</b><span>{d}</span></div><span class="pg">{p}</span></div>' for n, t, d, p in TOC) + '''</div></div>
   <div class="prof"><h3>Votre parcours</h3><div class="p"><b>Épargnant</b><span>02 · 04 · 07</span></div><div class="p"><b>Bourse</b><span>02 · 05 · 06</span></div><div class="p"><b>Immobilier</b><span>02 · 08</span></div><div class="p"><b>Tout</b><span>Tout le guide</span></div></div>'''))
@@ -261,6 +261,12 @@ cont('09', 'Accueil, analyse et sécurité', 'verrou.png',
   + '<h3 style="clear:both">Sauvegarder vos données</h3>' + figs([('Export', 'Réglages › Exporter mes données : un fichier à garder.'), ('Google Drive', 'Synchronisation dans un dossier privé de votre Drive.'), ('Automatique', 'Une copie avant chaque mise à jour ; la plus récente est restaurable dans les Réglages.')])
   + tip('Changer d\'appareil', 'Exportez sur l\'ancien, importez sur le nouveau, ou activez Google Drive sur les deux.')
   + '<p class="small">Le verrouillage protège l\'écran, il ne chiffre pas les données : protégez aussi votre téléphone par un code.</p>', h=120)
+# 19 bis · 09 suite : courbe, projection, transmission (v34)
+cont('09', 'Accueil, analyse et sécurité', 'courbe.png',
+  '<h3>La courbe de votre patrimoine</h3><p>En tête de l\'Accueil : votre patrimoine net jour après jour, sur 1 mois, 6 mois, 1 an ou depuis le début. Touchez la courbe pour lire une date. La partie en <b>pointillés</b> est reconstituée une fois, depuis vos opérations et les cours de fin de mois ; ensuite, une photo est prise chaque jour.</p>'
+  + '<h3>Projection</h3><p><span class="path">Accueil › Projection</span> : réglez le versement mensuel et la durée avec + et −. Trois scénarios (prudent, central, dynamique) partent de votre patrimoine actuel ; leurs rendements se modifient dans les paramètres. Montants avant impôts : une projection n\'est pas une prévision.</p>'
+  + '<h3>Dossier de transmission</h3><p><span class="path">Accueil › Dossier de transmission</span> : vos comptes sont repris seuls ; ajoutez les bénéficiaires de vos contrats, des contacts, où sont vos documents et vos consignes, puis créez le PDF à remettre à un proche.</p>'
+  + tip('Jamais de mot de passe', 'Le dossier refuse mots de passe, codes et phrases de récupération : indiquez seulement où ils sont rangés.'), h=110)
 # 19 · 10 FAQ
 QA = [('Où sont mes données ?', 'Uniquement sur votre appareil. Si vous activez la synchronisation, une copie va dans un dossier privé de votre Google Drive.'),
       ('Que quitte mon appareil ?', 'Seulement les symboles de vos actifs (« CW8 », « BTC/EUR ») envoyés aux services de cours. Aucun montant, aucune donnée personnelle.'),

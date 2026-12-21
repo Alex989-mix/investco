@@ -270,6 +270,17 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 .prow .pc.muted{font-weight:500}
 .ini{position:relative;overflow:hidden}
 .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:5px}
+.hist{margin-top:12px;padding:14px}
+.hist .hgain{font-size:14px;font-weight:700;margin-top:4px}.hist .hgain .muted{font-weight:500}
+.hsvg{width:100%;height:auto;display:block;margin-top:10px;overflow:visible;touch-action:pan-y}
+.hper{margin-top:10px}.hper .ptab{flex:1;text-align:center}
+.pj .pjv{font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:700;color:var(--orange);margin:2px 0}
+.pjres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pjres>div{padding:10px;border-radius:12px;background:var(--card2);min-width:0}.pjres b{display:block;font-size:14px;margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pjstep{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.pjstep>div{flex:1;min-width:0}.pjstep b{display:block;font-size:19px;margin:2px 0}.pjstep .btn.sq{width:48px;height:48px;font-size:22px;justify-content:center}
+.lgwarn{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--negbg);border:1px solid var(--neg);display:flex;flex-direction:column;gap:4px;font-size:13px}.lgwarn>b{color:var(--neg)}
+.lgc{padding:10px 0;border-top:1px solid var(--line)}
+@media (max-width:374px){.pjres{grid-template-columns:1fr}.pjres>div{display:flex;align-items:baseline;gap:8px}.pjres>div>span:first-child{flex:1}.pjres b{margin:0}}
+.lgrp .fiche.lg{cursor:default;padding-right:0}.lgrp .fiche.lg::after{display:none}
 @media (max-width:359px){.phead,.prow{grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px}.prow .ini{width:32px;height:32px;border-radius:10px}.prow .pc .ar{display:none}.rep{gap:12px}.rep svg{width:96px;height:96px}}
 .lgrp .fiche .spread+.spread{margin-top:3px!important;font-size:12px!important;color:var(--ink3)}
 .lgrp .fiche .t-name{font-size:14px}.lgrp .fiche .t-sub{font-size:12px}
@@ -480,12 +491,12 @@ const DEF={
     gdriveClientId:'',gdriveFileId:null,lastSync:null,autoSync:false,
     indexChoice:'MSCI',benchSym:{MSCI:'URTH',CAC:'CAC'},indexCache:{}},
   meta:{updatedAt:0,schema:2},
-  params:[],loans:[],properties:[],goals:[],
+  params:[],loans:[],properties:[],goals:[],history:[],histPx:[],legacy:{benef:{},contacts:[],docs:'',notes:''},
 };
 let DB;
 function load(){const raw=localStorage.getItem('investco_v1')||localStorage.getItem('patrimoine_v1');isFresh=!raw;
   try{DB=raw?Fin.deserialize(JSON.parse(raw)):structuredClone(DEF);}catch(e){DB=structuredClone(DEF);}
-  DB.expenses=DB.expenses||[];DB.recurring=DB.recurring||[];DB.resale=DB.resale||[];
+  DB.expenses=DB.expenses||[];DB.recurring=DB.recurring||[];DB.resale=DB.resale||[];DB.history=DB.history||[];DB.histPx=DB.histPx||[];
   DB.settings=Object.assign({},DEF.settings,DB.settings);DB.crowd.forEach(c=>c.paid=c.paid||[]);
   DB.meta=DB.meta||{updatedAt:0};DB.settings.benchSym=Object.assign({},DEF.settings.benchSym,DB.settings.benchSym);DB.settings.indexCache=DB.settings.indexCache||{};migrate();recalcBalances();}
 let applyingRemote=false;
@@ -620,7 +631,7 @@ function lifeCalc(s){const L=Fin.lifeValue(s.life,DB.movements,s.name),y=today()
 const APP_V=self.APP_VERSION||'?';
 // Schéma des données : à incrémenter quand une version change la structure stockée,
 // en ajoutant la migration correspondante dans MIGRATIONS (ne jamais modifier une migration existante).
-const SCHEMA=11;
+const SCHEMA=12;
 const MIGRATIONS={
   // v16 → v16.1 : en v16, la case du versement n°k portait le libellé du mois k-1
   // (mois de souscription compté à tort). On décale chaque case pointée vers le bon mois.
@@ -677,6 +688,12 @@ const MIGRATIONS={
   // une installation neuve (données d'exemple) garde tous les modules, comme le raccourci « Tout ».
   11(){const st=DB.settings=DB.settings||{};st.modules=Mods.normalize(st.modules);
     st.modules.per.on=isFresh||(DB.savings||[]).some(s=>s.type==='PER');if(!st.perPlafond)st.perPlafond={};if(!st.perIncome)st.perIncome={};},
+  // v34 : courbe du patrimoine (une photo par jour) ; les photos mensuelles existantes deviennent les premiers points,
+  // datés du dernier jour de leur mois. Cours de fin de mois (histPx) et dossier de transmission (legacy).
+  12(){DB.history=DB.history||[];DB.histPx=DB.histPx||[];DB.legacy=DB.legacy||{benef:{},contacts:[],docs:'',notes:''};
+    const sn=(DB.settings||{}).snapshots||{};
+    Object.keys(sn).filter(k=>/^\d{4}-\d{2}$/.test(k)&&sn[k]!=null&&isFinite(+sn[k])).forEach(k=>{const d=ymd(new Date(+k.slice(0,4),+k.slice(5,7),0));if(!DB.history.some(h=>h.d===d))DB.history.push({d,net:+sn[k],m:1});});
+    DB.history.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);DB.settings.histBuilt=false;},
 };
 function migrate(){DB.meta=DB.meta||{updatedAt:0};let v=DB.meta.schema||1;if(v>=SCHEMA)return;
   if(!isFresh)backupLocal('Avant migration des données (schéma '+v+' → '+SCHEMA+')');
@@ -1124,6 +1141,161 @@ function heroCard(o){const P=o.pill;
     (o.sub?`<div class="h-s">${o.sub}</div> `:'')+(o.boxes?pboxes(o.boxes):'')+
     (o.stats&&o.stats.length?`<div class="h-sep"></div><div class="h-st">${o.stats.map(x=>`<div${x.on?` onclick="${x.on}" role="button" tabindex="0"`:''}><span class="l">${x.l}</span> <span class="v ${x.cls||''}">${x.v}</span> ${x.s?`<span class="s">${x.s}</span>`:''}</div>`).join(' ')}</div>`:'')+`</div>`;}
 // ---- Accueil (v22) : patrimoine et 3 chiffres dans la carte, répartition par classe, alertes, objectifs, Analyse
+// ======== v34 : courbe du patrimoine ========
+// Une photo par jour (patrimoine net et détail par classe), prise à l'ouverture et après « Actualiser ».
+// Le passé est reconstitué une fois depuis les opérations et les cours de fin de mois (fonction quote, même origine).
+// Règle : une photo passée n'est jamais modifiée ; seule celle du jour se met à jour.
+const HCLS=[['bo','Bourse','#6C8CFF'],['cr','Crypto','#F7931A'],['ep','Épargne','#3DD1A0'],['av','Assurance-vie','#7FA7D9'],['pe','PER','#A78BFA'],['cf','Crowdfunding','#E7B650'],['im','Immobilier','#F28C6B']];
+const hSort=(L)=>L.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+function breakdownNow(){const c=consolidate();let bo=0,cr=0;DB.assets.forEach(a=>{const v=assetCalc(a).value;if(a.type==='Crypto')cr+=v;else bo+=v;});
+  const P=peaCalc();if(P.real&&P.cash>0)bo+=P.cash;
+  let ep=0,av=0,pe=0;DB.savings.forEach(s=>{const k=savingCalc(s).cat,v=+s.cap||0;if(k==='PER')pe+=v;else if(k==='Assurance-vie')av+=v;else ep+=v;});
+  return {net:r2(c.net),bo:r2(bo),cr:r2(cr),ep:r2(ep),av:r2(av),pe:r2(pe),cf:r2(c.iV),im:r2(c.reValue),dt:r2(c.debt)};}
+// Patrimoine à une date (R = jour suivant, eve = jour lui-même), sur le modèle de la valeur au 1er janvier (yearRef)
+function breakdownAt(R,eve,pxOf){let bo=0,cr=0,ep=0,av=0,pe=0,cf=0,im=0,dt=0,approx=false;
+  DB.savings.forEach(s=>{let v=0;
+    if(s.life){v=Fin.lifeValue(s.life,DB.movements.filter(m=>String(m.d)<R),s.name,eve).total;
+      v+=DB.movements.filter(m=>m.p===s.name&&m.t==='Reprise'&&!(String(m.d)<R)).reduce((a,m)=>a+(+m.m||0),0);}
+    else{DB.movements.forEach(m=>{const e=movEffect(m,s.name);if(e&&(String(m.d)<R||m.t==='Reprise'))v+=e;});
+      if(s.type==='Compte courant')v-=(DB.expenses||[]).filter(e=>String(e.d)<R).reduce((a,e)=>a+(+e.amt||0),0);}
+    const k=savingCalc(s).cat;if(k==='PER')pe+=v;else if(k==='Assurance-vie')av+=v;else ep+=v;});
+  DB.assets.forEach(a=>{const q=qtyAt(a,R);if(q<=1e-12)return;const px=pxOf(a);let v;if(px!=null)v=q*px;else{v=costAt(a,R);approx=true;}if(a.type==='Crypto')cr+=v;else bo+=v;});
+  const P=DB.pea||{};if((P.versements||[]).length){const st=Fin.peaStatus({open:P.open,bank:P.bank,versements:P.versements.filter(v=>String(v.d)<R)},peaOps().filter(m=>String(m.d)<R),param('ceil.PEA')||0,eve);if(st.real&&st.cash>0)bo+=st.cash;}
+  DB.crowd.forEach(c=>{if(!(String(c.sub)<R))return;const cap=crowdLink(c,'cap');if(c.st==='Remboursé'&&(cap?String(cap.d)<R:ymd(addMonths(c.sub,c.dur||0))<R))return;cf+=Fin.crowdCapitalAt(c,eve);});
+  (DB.properties||[]).forEach(p=>{if(p.buyD&&!(p.buyD<R))return;im+=Fin.propertyValue(p,eve);});
+  (DB.loans||[]).forEach(l=>{if(!(String(l.start)<R))return;dt+=Fin.loanStatus(l,eve).crd;});
+  return {net:r2(bo+cr+ep+av+pe+cf+im-dt),bo:r2(bo),cr:r2(cr),ep:r2(ep),av:r2(av),pe:r2(pe),cf:r2(cf),im:r2(im),dt:r2(dt),approx};}
+function dailySnap(){DB.history=DB.history||[];const t=ymd(today()),b=breakdownNow();
+  if(!DB.history.length&&!DB.assets.length&&!DB.savings.length)return;
+  const e=Object.assign({d:t},b),i=DB.history.findIndex(h=>h.d===t);
+  if(i>=0)DB.history[i]=e;else{DB.history.push(e);hSort(DB.history);}}
+const histPxOf=(a,m)=>{const x=(DB.histPx||[]).find(p=>p.name===a.name&&p.m===m);return x?+x.px:null;};
+const monthEnd=(m)=>{const R=Fin.addMonthsYmd(m+'-01',1);return {R,eve:ymd(new Date(pd(R).getTime()-864e5))};};
+let histBusy=false;
+async function rebuildHistory(force){if(histBusy||(!force&&DB.settings.histBuilt))return;histBusy=true;
+  try{DB.history=DB.history||[];DB.histPx=DB.histPx||[];
+    const firsts=[...DB.movements.map(m=>m.d),...DB.crowd.map(c=>c.sub),...(DB.properties||[]).map(p=>p.buyD),...(DB.loans||[]).map(l=>l.start)].filter(Boolean).map(String).sort();
+    if(!firsts.length){DB.settings.histBuilt=true;save();return;}
+    const cur=ymd(today()).slice(0,7);let mk=firsts[0].slice(0,7);const months=[];
+    while(mk<cur&&months.length<240){months.push(mk);mk=Fin.addMonthsYmd(mk+'-01',1).slice(0,7);}
+    const have=new Set(DB.history.map(h=>h.d.slice(0,7)));
+    const todo=months.slice(-120).filter(m=>!have.has(m));
+    let ok=0,ko=0;
+    for(const m of todo){const {R}=monthEnd(m);
+      for(const a of DB.assets){if(qtyAt(a,R)<=1e-12||(a.src||'auto')==='manuel'||histPxOf(a,m)!=null)continue;const sym=refSym(a);if(!sym)continue;
+        const q=await quoteAt(sym,R);if(q){const px=+toEUR(q.price,q.cur,DB.settings.eurusd||0.92).toFixed(6);if(px>0){DB.histPx.push({name:a.name,m,px});ok++;continue;}}ko++;}}
+    if(ko&&!ok)return; // hors ligne : nouvel essai au prochain démarrage
+    let n=0;todo.forEach(m=>{const {R,eve}=monthEnd(m),b=breakdownAt(R,eve,(a)=>histPxOf(a,m));if(Math.abs(b.net)<0.005&&!n)return;
+      const e={d:eve,net:b.net,bo:b.bo,cr:b.cr,ep:b.ep,av:b.av,pe:b.pe,cf:b.cf,im:b.im,dt:b.dt,r:1};if(b.approx)e.x=1;DB.history.push(e);n++;});
+    hSort(DB.history);DB.settings.histBuilt=true;save();
+    if(n)keepScroll(()=>renderAll()); // sans message : la courbe apparaît, aucun autre message n'est écrasé
+  }finally{histBusy=false;}}
+let histPer='1A',HIST_PTS=[];
+function setHistPer(p){histPer=p;keepScroll(()=>renderDash());}
+function histCard(){const all=(DB.history||[]).filter(h=>h.net!=null);if(!all.length)return '';
+  const t=ymd(today()),L=Fin.historyWindow(all,histPer,t);
+  const tabs=`<div class="ptabs hper" role="tablist" aria-label="Période">${['1M','6M','1A','Tout'].map(p=>`<button type="button" role="tab" aria-selected="${histPer===p}" class="ptab${histPer===p?' on':''}" onclick="setHistPer('${p}')">${p}</button>`).join('')}</div>`;
+  if(L.length<2)return `<div class="card hist"><div class="t-name">Évolution du patrimoine</div><div class="t-sub" style="margin-top:6px">${histBusy||!DB.settings.histBuilt?'Reconstitution de votre historique en cours…':'La courbe se construit : un point est ajouté chaque jour.'}</div>${tabs}</div>`;
+  const W=320,H=140,t0=pd(L[0].d).getTime(),t1=pd(L[L.length-1].d).getTime()||t0+1,vs=L.map(h=>+h.net),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*0.12||Math.max(1,Math.abs(hi)*0.02);
+  const X=d=>((pd(d).getTime()-t0)/Math.max(1,t1-t0))*W,Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H;
+  HIST_PTS=L.map(h=>({d:h.d,v:+h.net,x:X(h.d),y:Y(+h.net),r:!!h.r}));
+  const path=P=>P.length?'M'+P.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' L'):'';
+  let lr=-1;HIST_PTS.forEach((p,i)=>{if(p.r)lr=i;});
+  const dash=lr>=0?HIST_PTS.slice(0,Math.min(HIST_PTS.length,lr+2)):[],solid=HIST_PTS.slice(Math.max(0,lr+1>0?lr+1:0)),solidP=solid.length>1?solid:HIST_PTS.slice(-2);
+  const last=HIST_PTS[HIST_PTS.length-1],g=last.v-HIST_PTS[0].v,pc=HIST_PTS[0].v?g/Math.abs(HIST_PTS[0].v):null,tn=tone(g);
+  const area=path(HIST_PTS)+` L${last.x.toFixed(1)},${H} L${HIST_PTS[0].x.toFixed(1)},${H} Z`;
+  const dl=d=>pd(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+  return `<div class="card hist"><div class="spread" style="align-items:flex-start"><div><div class="t-name">Évolution du patrimoine</div>
+      <div class="hgain ${tn}">${tn==='pos'?'▲ ':tn==='neg'?'▼ ':''}${pc!=null?sgnPct(pc)+' · ':''}${sgnEur(g)} <span class="muted">sur la période</span></div></div></div>
+    <svg class="hsvg" viewBox="0 -4 ${W} ${H+8}" role="img" aria-label="Évolution du patrimoine net" onpointerdown="histTouch(event)" onpointermove="histTouch(event)">
+      <defs><linearGradient id="hga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7931A" stop-opacity=".28"/><stop offset="1" stop-color="#F7931A" stop-opacity="0"/></linearGradient></defs>
+      <path d="${area}" fill="url(#hga)"/>${dash.length>1?`<path class="hdash" d="${path(dash)}" fill="none" stroke="#F7931A" stroke-width="2" stroke-dasharray="4 4" stroke-opacity=".75"/>`:''}
+      <path class="hline" d="${path(solidP)}" fill="none" stroke="#F7931A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle id="hdot" cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="5" fill="#F7931A" stroke="var(--card)" stroke-width="3"/></svg>
+    <div class="spread t-sub"><span>${dl(HIST_PTS[0].d)} · ${eur0(HIST_PTS[0].v)}</span><span id="hread">${dl(last.d)} · ${eur0(last.v)}</span></div>
+    ${tabs}${lr>=0?`<div class="t-sub" style="margin-top:8px;display:flex;gap:8px;align-items:center"><svg width="22" height="6" aria-hidden="true"><path d="M0 3H22" stroke="#F7931A" stroke-width="2" stroke-dasharray="4 4"/></svg>Reconstitué depuis vos opérations et les cours de fin de mois</div>`:''}</div>`;}
+function histTouch(ev){const s=ev.currentTarget,b=s.getBoundingClientRect();if(!b.width||!HIST_PTS.length)return;const x=(ev.clientX-b.left)/b.width*320;
+  let best=HIST_PTS[0];HIST_PTS.forEach(p=>{if(Math.abs(p.x-x)<Math.abs(best.x-x))best=p;});
+  const dot=$('#hdot');if(dot){dot.setAttribute('cx',best.x.toFixed(1));dot.setAttribute('cy',best.y.toFixed(1));}
+  const r=$('#hread');if(r)r.textContent=pd(best.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})+' · '+eur0(best.v);}
+
+// ======== v34 : projection ========
+let PJ=null;
+function projRates(){return [['Prudent',param('proj.rate.prudent')||0,'#7FA7D9'],['Central',param('proj.rate.central')||0,'#F7931A'],['Dynamique',param('proj.rate.dynamique')||0,'#3DD1A0']];}
+function openProjection(){const c=consolidate(),H=homeStats(),m=H.avgSaved>0?Math.round(H.avgSaved/50)*50:200;
+  PJ={m:Math.max(0,Math.min(5000,m)),y:20,real:false,start:Math.max(0,c.net)};projRender();}
+function projStep(k,d){if(!PJ)return;const lim={m:[0,5000],y:[1,40]}[k];PJ[k]=Math.min(lim[1],Math.max(lim[0],PJ[k]+d));projRender();}
+function projReal(){if(!PJ)return;PJ.real=!PJ.real;projRender();}
+function projRender(){const inf=PJ.real?(param('proj.inflation')||0):0,S=projRates().map(([l,r,c])=>({l,r,c,p:Fin.project({start:PJ.start,monthly:PJ.m,years:PJ.y,rate:r,inflation:inf})}));
+  const C=S[1].p,W=320,H=160,hi=Math.max(...S.map(s=>s.p.fv),PJ.start,1)*1.05;
+  const path=p=>'M'+p.pts.map(q=>(q.y/PJ.y*W).toFixed(1)+','+(H-q.v/hi*H).toFixed(1)).join(' L');
+  const sc=$('#sheet')?$('#sheet').scrollTop:0;
+  openSheet(`<div class="spread"><h2>Projection</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
+   <div class="card pad pj"><div class="t-sub">En ${today().getFullYear()+PJ.y}, scénario central (${fin(r2(S[1].r*100))} %/an)</div>
+     <div class="pjv" id="pj_c">${eur0(C.fv)}</div>
+     <div class="t-sub">dont <b>${eur0(C.put)}</b> versés (patrimoine actuel compris) et <b class="${tone(C.gain)}">${eur0(C.gain)}</b> de gains</div>
+     <svg viewBox="0 -4 ${W} ${H+8}" class="hsvg" role="img" aria-label="Trois scénarios">${S.slice().reverse().map(s=>`<path d="${path(s.p)}" fill="none" stroke="${s.c}" stroke-width="${s.l==='Central'?3:2}"/>`).join('')}</svg>
+     <div class="spread t-sub"><span>Aujourd'hui · ${eur0(PJ.start)}</span><span>${today().getFullYear()+PJ.y}</span></div>
+     <div class="pjres">${S.map(s=>`<div style="border-top:3px solid ${s.c}"><span class="t-sub" style="display:block">${s.l}</span><span class="t-sub" style="display:block">${fin(r2(s.r*100))} %/an</span><b>${eur0(s.p.fv)}</b></div>`).join('')}</div></div>
+   <div class="card pad" style="margin-top:12px"><div class="t-name">Vos hypothèses</div>
+     <div class="pjstep"><div><span class="t-sub">Versement chaque mois</span><b id="pj_m">${eur0(PJ.m)}</b><span class="t-sub">par pas de 50 €</span></div><button class="btn sq" aria-label="Diminuer le versement" onclick="projStep('m',-50)">−</button><button class="btn sq" aria-label="Augmenter le versement" onclick="projStep('m',50)">+</button></div>
+     <div class="pjstep"><div><span class="t-sub">Durée</span><b id="pj_y">${PJ.y} an${PJ.y>1?'s':''}</b><span class="t-sub">de 1 à 40 ans</span></div><button class="btn sq" aria-label="Réduire la durée" onclick="projStep('y',-1)">−</button><button class="btn sq" aria-label="Allonger la durée" onclick="projStep('y',1)">+</button></div>
+     <label class="pjstep" style="cursor:pointer"><div><b style="font-size:14px">En euros d'aujourd'hui</b><span class="t-sub">inflation de ${fin(r2((param('proj.inflation')||0)*100))} % par an déduite</span></div><input type="checkbox" id="pj_real" ${PJ.real?'checked':''} onchange="projReal()" style="width:22px;height:22px"></label></div>
+   <p class="note">Rendements annuels moyens supposés : <span class="lnk" onclick="closeSheet();openParams()">modifiables dans les paramètres</span>. Montants avant impôts. Une projection n'est pas une prévision : les marchés ne montent pas en ligne droite.</p>`);
+  if($('#sheet'))$('#sheet').scrollTop=sc;}
+
+// ======== v34 : dossier de transmission ========
+// Ce qu'un proche doit savoir. Jamais de mot de passe, de code ni de phrase de récupération : Fin.looksSecret les refuse.
+function legacyData(){DB.legacy=DB.legacy||{};const L=DB.legacy;L.benef=L.benef||{};L.contacts=L.contacts||[];L.docs=L.docs||'';L.notes=L.notes||'';return L;}
+function legacyAccounts(){const out=[];
+  DB.savings.forEach(s=>out.push({n:s.name,b:s.bank||s.type,v:+s.cap||0,benef:s.type==='Assurance-vie'||s.type==='PER'}));
+  const G={};DB.assets.forEach(a=>{const g=assetGroup(a);G[g]=(G[g]||0)+assetCalc(a).value;});
+  Object.entries(G).forEach(([g,v])=>out.push({n:g==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:g,b:g.startsWith('Crypto')?'cryptos':'titres',v}));
+  const cr=DB.crowd.filter(crowdActive);if(cr.length)out.push({n:'Crowdfunding',b:[...new Set(cr.map(c=>c.plat||'plateforme'))].join(', '),v:cr.reduce((a,c)=>a+crowdCalc(c).capital,0)});
+  (DB.properties||[]).forEach(p=>out.push({n:p.name,b:'bien immobilier',v:Fin.propertyValue(p,ymd(today()))}));
+  (DB.loans||[]).forEach(l=>out.push({n:l.name||'Crédit',b:'crédit, capital restant dû',v:-Fin.loanStatus(l,ymd(today())).crd}));
+  return out;}
+function legacyProgress(){const L=legacyData(),A=legacyAccounts(),need=A.filter(a=>a.benef);
+  const items=[A.length>0,need.every(a=>(L.benef[a.n]||'').trim()),L.contacts.some(c=>(c.name||'').trim()),!!L.docs.trim(),!!L.notes.trim()];
+  return {pct:Math.round(items.filter(Boolean).length/items.length*100),left:items.filter(x=>!x).length};}
+function legacySummary(){const p=legacyProgress();return 'Complet à '+p.pct+' %'+(p.left?' · '+p.left+' rubrique'+(p.left>1?'s':'')+' à compléter':'');}
+function openLegacy(){const L=legacyData(),A=legacyAccounts(),P=legacyProgress();
+  openSheet(`<div class="spread"><h2>Dossier de transmission</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
+   <p class="t-sub" style="margin-top:6px">Ce qu'un proche doit savoir si vous ne pouvez plus gérer vos comptes.</p>
+   <div class="card pad" style="margin-top:10px"><div class="spread"><b>Complet à ${P.pct} %</b><span class="t-sub">${P.left?P.left+' rubrique'+(P.left>1?'s':'')+' à compléter':'tout est rempli'}</span></div><div class="progress" style="margin-top:8px"><span style="width:${P.pct}%;background:var(--orange)"></span></div></div>
+   <div class="grp"><span>Vos comptes et contrats</span><em class="t-sub" style="font-style:normal;font-family:Inter,sans-serif;font-weight:500">rempli par l'appli</em></div>
+   <div class="lgrp">${A.length?A.map((a,i)=>`<div class="fiche lg"><div class="spread"><div style="min-width:0"><div class="t-name">${esc(a.n)}</div><div class="t-sub">${esc(a.b)}</div></div><div class="fv">${eur0(a.v)}</div></div>
+      ${a.benef?`<div class="field" style="margin:8px 0 0"><label>Bénéficiaires (clause du contrat)</label><input data-benef="${esc(a.n)}" value="${esc(L.benef[a.n]||'')}" placeholder="Ex. : mon conjoint, à défaut mes enfants"></div>`:''}</div>`).join(''):'<div class="emptybox">Aucun compte pour l\'instant.</div>'}</div>
+   <div class="grp"><span>Contacts utiles</span></div>
+   <div id="lg_contacts">${(L.contacts.length?L.contacts:[{role:'',name:'',tel:''}]).map(c=>legacyContactRow(c)).join('')}</div>
+   <button class="btn" style="margin-top:6px" onclick="legacyAddContact()">${svgI('plus')}Ajouter un contact</button>
+   <div class="field" style="margin-top:14px"><label>Où sont mes documents</label><textarea id="lg_docs" rows="3" placeholder="Ex. : contrats et relevés dans le classeur bleu (bureau) ; actes chez le notaire ; phrase de récupération crypto dans le coffre de la banque">${esc(L.docs)}</textarea></div>
+   <div class="field"><label>Mes consignes</label><textarea id="lg_notes" rows="3" placeholder="Ce que vous souhaitez transmettre ou faire en premier">${esc(L.notes)}</textarea></div>
+   <div class="lgwarn"><b>Jamais de mot de passe ici</b><span>Ni code, ni phrase de récupération crypto. Indiquez seulement <b>où</b> ils sont rangés (coffre, notaire, gestionnaire de mots de passe).</span></div>
+   <div class="acts" style="margin-top:12px"><button class="btn" onclick="legacySave()">Enregistrer</button><button class="btn primary" onclick="legacyPdf()">${svgI('download')}Créer le PDF</button></div>
+   <p class="note" style="text-align:center">Le PDF est créé sur votre téléphone, rien n'est envoyé. À imprimer ou à remettre en main propre.</p>`);}
+function legacyContactRow(c){return `<div class="two lgc"><div class="field"><label>Rôle</label><input data-c="role" value="${esc(c.role||'')}" placeholder="Notaire, conseiller…"></div><div class="field"><label>Nom</label><input data-c="name" value="${esc(c.name||'')}"></div><div class="field" style="grid-column:1/-1"><label>Téléphone ou e-mail</label><input data-c="tel" value="${esc(c.tel||'')}" autocomplete="off"></div></div>`;}
+function legacyAddContact(){const d=document.createElement('div');d.innerHTML=legacyContactRow({});$('#lg_contacts').appendChild(d.firstElementChild);}
+function legacyRead(){const benef={};document.querySelectorAll('#sheet [data-benef]').forEach(i=>{if(i.value.trim())benef[i.dataset.benef]=i.value.trim();});
+  const contacts=[...document.querySelectorAll('#sheet .lgc')].map(r=>{const o={};r.querySelectorAll('[data-c]').forEach(i=>o[i.dataset.c]=i.value.trim());return o;}).filter(o=>o.role||o.name||o.tel);
+  return {benef,contacts,docs:($('#lg_docs')||{}).value||'',notes:($('#lg_notes')||{}).value||''};}
+function legacySave(quiet){const N=legacyRead();
+  const texts=[...Object.values(N.benef),...N.contacts.flatMap(c=>[c.role,c.name,c.tel]),N.docs,N.notes];
+  if(texts.some(t=>Fin.looksSecret(t))){toast('Refusé : cela ressemble à un mot de passe, un code ou une phrase de récupération. Indiquez seulement où il est rangé.',true);return false;}
+  const L=legacyData();Object.keys(L.benef).forEach(k=>{if(!(k in N.benef)&&document.querySelector(`#sheet [data-benef="${CSS.escape(k)}"]`))delete L.benef[k];});
+  Object.assign(L.benef,N.benef);L.contacts=N.contacts;L.docs=N.docs.trim();L.notes=N.notes.trim();L.upd=ymd(today());save();
+  if(!quiet){toast('Dossier enregistré');openLegacy();}return true;}
+function legacyPdf(){if(!legacySave(true))return;if(!window.jspdf){toast('Librairie PDF indisponible hors-ligne',true);return;}
+  const L=legacyData(),A=legacyAccounts(),{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});let y=20;
+  const nl=(h)=>{if(y+h>282){doc.addPage();y=20;}};
+  const txt=(t,size,bold,gap)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.splitTextToSize(String(t).replace(/\u202f|\u00a0/g,' '),170).forEach(l=>{nl(size*0.45);doc.text(l,20,y);y+=size*0.45;});y+=gap||2;};
+  txt('Dossier de transmission',20,true,2);txt('Patrimeo · établi le '+today().toLocaleDateString('fr-FR'),10,false,6);
+  txt('Ce document ne contient aucun mot de passe ni code. Il indique où trouver les informations.',10,false,6);
+  txt('Comptes et contrats',14,true,2);A.forEach(a=>{txt(`${a.n} (${a.b}) : ${eur0(a.v)}`,11,false,0);if(a.benef)txt('Bénéficiaires : '+((L.benef[a.n]||'').trim()||'non renseigné'),10,false,0);y+=1.5;});y+=4;
+  txt('Contacts utiles',14,true,2);(L.contacts.length?L.contacts:[{name:'non renseigné'}]).forEach(c=>txt([c.role,c.name,c.tel].filter(Boolean).join(' · '),11,false,1));y+=4;
+  txt('Où sont mes documents',14,true,2);txt(L.docs||'non renseigné',11,false,6);
+  txt('Mes consignes',14,true,2);txt(L.notes||'non renseigné',11,false,6);
+  doc.save('Patrimeo - Dossier de transmission.pdf');toast('PDF créé');}
 function renderDash(){
   const H=homeStats(),c=H.c,R=c.ref,delta=R&&R.value!=null?r2(c.net-R.value):null,mo=today().toLocaleDateString('fr-FR',{month:'long'});
   const gainTxt=c.yearGain==null?'':(c.yearGain>=0?`+${eur0(c.yearGain)} de gains`:`${eur0(c.yearGain)} de pertes`);
@@ -1151,6 +1323,7 @@ function renderDash(){
       stats:[{l:'Disponible',v:eur0(c.dispo),s:H.months!=null?(H.months>24?'plus de 2 ans de dépenses':fin(Math.round(H.months*10)/10)+' mois de dépenses'):'livrets + courant',on:modOn('savings')?"nav('placements');setPlace('epargne')":''},
         {l:'Revenus passifs',v:eur0(H.passive)+'<span style="font-size:11px;font-weight:500">/mois</span>',s:'intérêts, Bricks, dividendes',on:modOn('analyse')?"nav('analyse')":''},
         {l:'Épargné en '+mo,v:H.m.income||H.m.spent?eur0(H.m.saved):'—',cls:H.m.saved>=0?'pos':'neg',s:H.avgSaved!=null?'moyenne '+eur0(H.avgSaved)+'/mois':'revenus − dépenses',on:modOn('budget')?"nav('budget')":''}]})+`
+   ${histCard()}
    ${CL.length?`<div class="grp"><span>Où est votre argent ${hq('repart')}</span><b>${eur0(c.value)}</b></div>
    <div class="lgrp"><div class="stack" aria-hidden="true">${CL.map(x=>`<span style="flex:${Math.max(x[1]/tot,0.012)};background:${x[3]}"></span>`).join('')}</div>
      ${CL.map(x=>`<div class="fiche" onclick="${x[6]||`nav('placements');setPlace('${x[2]}')`}"><div class="spread"><div class="t-name" style="display:flex;align-items:center"><span class="sw" style="background:${x[3]}"></span>${x[0]}</div><div class="fv">${eur0(x[1])}</div></div>
@@ -1158,6 +1331,8 @@ function renderDash(){
    ${A.length?`<div class="grp"><span>À surveiller</span></div><div class="lgrp">${A.slice(0,3).map(alertRow).join('')}
      ${A.length>3?`<div class="t-sub" style="padding:12px 0;cursor:pointer" onclick="allAlerts()">Voir les ${A.length} alertes ›</div>`:''}</div>`:''}
    ${goalHtml()}
+   <div class="lgrp" style="margin-top:14px"><div class="fiche" onclick="openProjection()"><div class="row" style="gap:12px"><span class="ricon">${svgI('up')}</span><div><div class="t-name">Projection</div><div class="t-sub">Et dans 20 ans ? Testez vos versements</div></div></div></div>
+     <div class="fiche" onclick="openLegacy()"><div class="row" style="gap:12px"><span class="ricon">${svgI('shield')}</span><div><div class="t-name">Dossier de transmission</div><div class="t-sub">${legacySummary()}</div></div></div></div></div>
    ${modOn('analyse')?`<div class="lgrp" style="margin-top:14px"><div class="fiche" onclick="nav('analyse')"><div class="row" style="gap:12px"><span class="ricon">${svgI('pie')}</span><div><div class="t-name">Analyse</div><div class="t-sub">Évolution, performance, répartition, cash-flow, fiscalité</div></div></div></div></div>`:''}
    ${backupHtml()}`;
   if(!dashAnimated){countUp($('#heroval'),c.net);dashAnimated=true;}
@@ -2981,7 +3156,8 @@ function openSettings(){const s=DB.settings,y=today().getFullYear();
   openSheet(`<div class="spread"><h2>Réglages</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
    <div class="lgrp" style="margin:10px 0 14px"><div class="fiche" onclick="openModules()"><div class="row" style="gap:12px"><span class="ricon">${svgI('grid')}</span><div><div class="t-name">Modules</div><div class="t-sub">${na} actif${na>1?'s':''} sur ${MA.length} · choisissez ce que l'appli affiche</div></div></div></div>
      <div class="fiche" onclick="openTaxSettings()"><div class="row" style="gap:12px"><span class="ricon">${svgI('receipt')}</span><div><div class="t-name sh-h">Ma situation fiscale</div><div class="t-sub">${taxSummary()}</div></div></div></div>
-     <div class="fiche" onclick="openDrive()"><div class="row" style="gap:12px"><span class="ricon">${svgI('cloud')}</span><div><div class="t-name sh-h">Synchronisation Google Drive</div><div class="t-sub">${driveSummary()}</div></div></div></div></div>
+     <div class="fiche" onclick="openDrive()"><div class="row" style="gap:12px"><span class="ricon">${svgI('cloud')}</span><div><div class="t-name sh-h">Synchronisation Google Drive</div><div class="t-sub">${driveSummary()}</div></div></div></div>
+     <div class="fiche" onclick="closeSheet();openLegacy()"><div class="row" style="gap:12px"><span class="ricon">${svgI('shield')}</span><div><div class="t-name sh-h">Dossier de transmission</div><div class="t-sub">${legacySummary()}</div></div></div></div></div>
    <div class="field"><label>Logos des actions et ETF (Brandfetch)</label><input id="set_bf" value="${esc(s.brandfetchId||'')}" placeholder="Identifiant client" autocomplete="off" spellcheck="false"><div class="hint">Facultatif. Seul l'ISIN est envoyé à Brandfetch, jamais vos montants ${hq('logos')}</div></div>
    <div class="field"><label>Thème</label><select id="set_theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Sombre</option><option value="light" ${s.theme==='light'?'selected':''}>Clair</option></select></div>
    <div class="field"><button class="btn" style="width:100%;justify-content:center" onclick="enableNotif()">${s.notif?svgI('bell')+' Rappels activés':svgI('bellOff')+' Activer les rappels'}</button><div class="hint">Ce qui déclenche une alerte ${hq('notif')}</div></div>
@@ -3149,7 +3325,7 @@ async function refreshPrices(){
   n+=await lifeUcPrices(fx,rep); // v28 : unités de compte avec un symbole
   DB.settings.eurusd=fx;DB.settings.lastPriceReport={t:Date.now(),rep};
   try{await fetchRefPrices(today().getFullYear());}catch(e){}
-  save();renderAll();
+  dailySnap();save();renderAll();
   const okn=rep.filter(x=>x[1]===1).length,bad=rep.filter(x=>x[1]===0).length;
   if(okn)toast(okn+' cours à jour'+(bad?' · '+bad+' en échec (détail ⓘ)':''));
   else toast(bad?'Aucun cours — appuyez sur ⓘ pour le détail':'Rien à actualiser',bad>0);
@@ -3323,11 +3499,13 @@ function keepScroll(fn){const y=window.scrollY||0,m=$('main')||document.body,h=m
   try{fn();}finally{m.style.minHeight='';if(y&&Math.abs((window.scrollY||0)-y)>1)window.scrollTo(0,Math.min(y,document.documentElement.scrollHeight-window.innerHeight));}}
 function renderAll(){keepScroll(()=>{if(crowdAutoSync())save();renderNav();renderDash();renderPlacements();renderBudget();renderRevente();if($('#v-analyse').classList.contains('on'))renderAnalyse();});try{liveSync();}catch(e){}}
 function hideSplash(){setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity='0';setTimeout(()=>s.remove(),400);}},550);}
-function boot(){try{load();applyTheme();runRecurring();autoSnapshot();save();
+function boot(){try{load();applyTheme();runRecurring();autoSnapshot();dailySnap();save();
   $('#asof').textContent='mis à jour le '+today().toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
   const VS=viewRead();if(VS)placeTab=VS.p;
-  renderAll();if(VS)viewApply(VS);maybeOnboard();checkAlerts();}finally{hideSplash();}
+  renderAll();if(VS)viewApply(VS);maybeOnboard();checkAlerts();if(!isFresh)setTimeout(()=>{rebuildHistory().catch(()=>{});},2500); /* première ouverture : rien à reconstituer */}finally{hideSplash();}
 }
+// v34 : appli rouverte un autre jour sans être fermée → photo du jour
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DB&&DB.history&&!(DB.history.length&&DB.history[DB.history.length-1].d===ymd(today()))){dailySnap();save();}});
 // ---- Verrouillage : code haché (PBKDF2) + empreinte / visage (WebAuthn), écran de protection (pas de chiffrement)
 const LOCK_ITER=150000;let lockBuf='',lockHiddenAt=0;
 // Session déverrouillée : mémorisée dans le sessionStorage de l'onglet (effacé à la fermeture de l'appli),

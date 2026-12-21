@@ -22,7 +22,7 @@ const near = (a, b, e = 0.011) => Math.abs(a - b) < e;
 
   // ===== 1. Migration : module PER masqué tant qu'aucun plan n'existe =====
   const m0 = await page.evaluate(() => ({ schema: DB.meta.schema, per: DB.settings.modules.per, soon: MOD_SOON.map((x) => x[1]), tabs: Mods.placeTabs(DB.settings.modules).map((t) => t.label) }));
-  log('Schéma 11 : installation neuve (exemples) → module PER visible comme les autres, plus annoncé « Prévu »', m0.schema === 11 && m0.per && m0.per.on === true && !m0.soon.includes('PER') && m0.tabs.includes('PER'), m0);
+  log('Schéma 11 : installation neuve (exemples) → module PER visible comme les autres, plus annoncé « Prévu »', m0.schema >= 11 && m0.per && m0.per.on === true && !m0.soon.includes('PER') && m0.tabs.includes('PER'), m0);
   const mig = await page.evaluate(() => { const keep = JSON.stringify(DB), f0 = isFresh; isFresh = false; DB.settings.modules.per.on = true; MIGRATIONS[11]();
     const a = DB.settings.modules.per.on; DB.savings.push({ name: 'X', type: 'PER', cap: 0 }); MIGRATIONS[11](); const b = DB.settings.modules.per.on; isFresh = f0; DB = JSON.parse(keep); return { a, b }; });
   log('Migration 11 pour un utilisateur existant : PER masqué sans plan, visible s\'il en suit déjà un', mig.a === false && mig.b === true, mig);

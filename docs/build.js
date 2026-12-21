@@ -119,6 +119,11 @@ async function shots(browser) {
   await page.evaluate(() => closeSheet());
   await page.evaluate(() => { if (window.Chart && Chart.defaults) Chart.defaults.animation = false; nav('analyse'); drawCashflow(); const c = document.querySelector('#cfchart'); const card = c && c.closest('.card'); const t = card && (card.previousElementSibling && card.previousElementSibling.classList.contains('grp') ? card.previousElementSibling : card); if (t) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 80); });
   await page.waitForTimeout(800); await shot('cashflow', null, top);
+  // v34 : courbe du patrimoine sur l'Accueil (points de fin de mois d'exemple + photo du jour)
+  await page.evaluate(() => { dailySnap(); const t = DB.history[DB.history.length - 1], base = t.net; DB.history = DB.history.filter((h) => !h.r);
+    for (let k = 12; k >= 1; k--) { const R = Fin.addMonthsYmd(ymd(today()).slice(0, 7) + '-01', -k + 1), eve = ymd(new Date(pd(R).getTime() - 864e5)); DB.history.push({ d: eve, net: Math.round(base * (0.9 + 0.1 * (12 - k) / 12) + 400 * Math.sin(k)), r: 1 }); }
+    DB.history.sort((x, y) => (x.d < y.d ? -1 : 1)); DB.settings.histBuilt = true; histPer = '1A'; nav('dash'); renderDash(); const c = document.querySelector('#v-dash .hist'); window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 80); });
+  await page.waitForTimeout(300); await shot('courbe', null, top);
   await page.evaluate(() => { DB.settings.lock = { enabled: true, len: 4, delay: 0, bio: true, salt: '00', hash: '00', iter: 1 }; lockNow(); lockBuf = '12'; lockDraw(''); });
   await shot('verrou', null, top);
   await page.evaluate(() => { DB.settings.lock = { enabled: false }; document.querySelector('#lock').classList.remove('on'); });

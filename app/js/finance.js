@@ -13,7 +13,7 @@
   const toCents = (eur) => (eur == null || eur === '' || !isFinite(+eur)) ? eur : Math.round(Number((+eur * 100).toPrecision(12)));
   // Prix unitaires (cours, prix d'une part) : centimes avec 6 décimales — un XRP à 1,1354 € ou un jeton à 0,0712 € ne doit pas être arrondi au centime
   const toUnitCents = (eur) => (eur == null || eur === '' || !isFinite(+eur)) ? eur : Math.round(Number((+eur * 1e8).toPrecision(15))) / 1e6;
-  const UNIT_FIELDS = { movements: ['pu'], assets: ['price'] };
+  const UNIT_FIELDS = { movements: ['pu'], assets: ['price'], histPx: ['px'] };
   const fromCents = (c) => (c == null || c === '' || !isFinite(+c)) ? c : (+c) / 100;
 
   // Champs monétaires de chaque collection : convertis en centimes au stockage (localStorage, export, Drive)
@@ -29,6 +29,9 @@
     properties: ['price', 'rent', 'charges', 'notary', 'works', 'copro', 'taxFonciere', 'pno', 'maintenance'],
     goals: ['target'],
     refPrices: ['px'],
+    // v34 : courbe du patrimoine (une photo par jour, détail par classe) et cours de fin de mois servant à la reconstituer
+    history: ['net', 'bo', 'cr', 'ep', 'av', 'pe', 'cf', 'im', 'dt'],
+    histPx: ['px'],
   };
   // Champs monétaires dans des sous-listes : properties[].values[].v
   const NESTED_MONEY = { properties: { values: ['v'] }, crowd: { reps: ['m'], recv: ['m'] } };
@@ -124,6 +127,11 @@
     P('revente.dac7.ventes', '2023-01-01', 30, '', 'Seuil DAC7 : nombre de ventes par plateforme et par an', 'Directive (UE) 2021/514 (DAC7)'),
     P('revente.dac7.montant', '2023-01-01', 2000, '€', 'Seuil DAC7 : montant des ventes par plateforme et par an', 'Directive (UE) 2021/514 (DAC7)'),
     P('crypto.seuil.cessions', '2019-01-01', 305, '€', 'Crypto : exonération si le total des cessions de l\'année ne dépasse pas ce montant', 'Article 150 VH bis du CGI'),
+    // v34 : hypothèses de la projection (pas des taux réglementaires : des choix modifiables)
+    P('proj.rate.prudent', '2026-01-01', 0.02, '%', 'Projection : rendement annuel du scénario prudent', 'Hypothèse Patrimeo, modifiable'),
+    P('proj.rate.central', '2026-01-01', 0.04, '%', 'Projection : rendement annuel du scénario central', 'Hypothèse Patrimeo, modifiable'),
+    P('proj.rate.dynamique', '2026-01-01', 0.06, '%', 'Projection : rendement annuel du scénario dynamique', 'Hypothèse Patrimeo, modifiable'),
+    P('proj.inflation', '2026-01-01', 0.02, '%', 'Projection : inflation annuelle (montants en euros d\'aujourd\'hui)', 'Cible de la BCE, hypothèse modifiable'),
   ];
 
   // Valeur d'un paramètre à une date (AAAA-MM-JJ) : la plus récente dont « from » ≤ date.
@@ -637,11 +645,45 @@
     return { amount: round2(A), capDed: round2(capDed), capNon: round2(capNon), gain: round2(gain), irCap, irGain, ps, tax: round2(irCap + irGain + ps), net: round2(A - irCap - irGain - ps) };
   }
 
+  // ---------- v34 : projection, courbe, dossier de transmission ----------
+  // Projection : capital de départ, versement à la fin de chaque mois, rendement annuel composé chaque mois.
+  // inflation > 0 : montants exprimés en euros d'aujourd'hui (rendement réel = (1 + r) / (1 + i) − 1).
+  function project(o) {
+    const start = Math.max(0, +o.start || 0), m = Math.max(0, +o.monthly || 0), years = Math.max(0, Math.round(+o.years || 0));
+    const real = (1 + (+o.rate || 0)) / (1 + (+o.inflation || 0)) - 1, rm = Math.pow(1 + real, 1 / 12) - 1, n = years * 12;
+    let v = start; const pts = [{ y: 0, v: round2(v) }];
+    for (let k = 1; k <= n; k++) { v = v * (1 + rm) + m; if (k % 12 === 0) pts.push({ y: k / 12, v: round2(v) }); }
+    const put = round2(start + m * n);
+    return { fv: round2(v), put, gain: round2(v - put), pts };
+  }
+  // Points de la courbe sur une période ('1M', '6M', '1A', 'Tout') jusqu'à « to » (AAAA-MM-JJ), triés par date.
+  function historyWindow(hist, period, to) {
+    const L = (hist || []).filter((h) => h && h.d && h.net != null && h.d <= to).slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    const back = { '1M': 1, '6M': 6, '1A': 12 }[period];
+    if (!back) return L;
+    const from = addMonthsYmd(to, -back);
+    const inWin = L.filter((h) => h.d >= from);
+    const before = L.filter((h) => h.d < from).pop(); // point d'ancrage : dernière valeur connue avant la période
+    return before ? [before].concat(inWin) : inWin;
+  }
+  // Dossier de transmission : refuse tout ce qui ressemble à un secret (mot de passe, code, phrase de récupération crypto).
+  function looksSecret(text) {
+    const t = String(text || '');
+    if (!t.trim()) return false;
+    if (/(mot\s*de\s*passe|\bmdp\b|password|passcode|code\s*(pin|secret|d'acc[eè]s|confidentiel)|\bpin\b\s*[:=]?\s*\d)/i.test(t)) return true;
+    if (/(seed|phrase\s*(de\s*)?(r[eé]cup[eé]ration|secr[eè]te|mn[eé]monique)|mnemonic|cl[eé]\s*priv[eé]e|private\s*key)\s*[:=]/i.test(t)) return true;
+    // 12 mots ou plus en minuscules à la suite : forme d'une phrase de récupération
+    if (/(?:\b[a-z]{3,8}\b[\s,]+){11,}\b[a-z]{3,8}\b/.test(t) && !/[A-ZÀ-Ü.!?;:]/.test(t.match(/(?:\b[a-z]{3,8}\b[\s,]+){11,}\b[a-z]{3,8}\b/)[0])) return true;
+    // clé privée crypto (hexadécimal de 64 caractères)
+    if (/\b[0-9a-fA-F]{64}\b/.test(t)) return true;
+    return false;
+  }
+
   const api = { round2, budgetVsActual, detectRecurring, sameExpense, toCents, fromCents, MONEY_FIELDS, serialize, deserialize, PARAM_DEFAULTS, getParam, paramHistory, paramKeys,
     addMonthsYmd, monthsDiff, loanPayment, amortization, loanStatus, propertyValue, propertyStats, resaleItem, resaleYear,
     ceilingStatus, peaVersements, goalProgress, propertyCost, monthCashflow, cashflowSeries, isinValid, peaStatus, hashPin, krakenPair, acceptTick, dayChange, rateOn, dailyInterest, quinzStart, quinzStop, crowdDues, crowdCapitalAt, cryptoTax, portfolioDayChange,
     lifeLines, lifeValue, lifeEuroEvents, lifeDefaultFund, life8, lifeGainPart, lifeAbattement, lifeRachatTax, lifeTaxFreeRachat, lifeTaxYear,
-    perPlafondEstimate, perDeduction, perBasis, perExitTax };
+    perPlafondEstimate, perDeduction, perBasis, perExitTax, project, historyWindow, looksSecret };
   root.Fin = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

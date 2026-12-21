@@ -5,6 +5,10 @@ const ROOT = path.resolve(__dirname, '..'), APP = path.join(ROOT, 'app');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'investco-'));
 const env = { ...process.env, NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' };
 let failed = 0;
+// v34 : contrôle de syntaxe des scripts de la page avant tout (un « // » glissé au milieu d'une ligne casse toute l'appli)
+{ const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8'); let bad = 0;
+  [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m, i) => { try { new Function(m[1]); } catch (e) { bad++; console.log('BUG Syntaxe du script ' + i + ' : ' + e.message); } });
+  if (bad) { console.log('\n✗ Erreur de syntaxe : ne pas publier.'); process.exit(1); } console.log('OK  Syntaxe des scripts de la page'); }
 for (const [name, args] of [
   ['Calculs (finance.js)', [path.join(__dirname, 'finance.test.js')]],
   ['Lecture CSV (csvimport.js)', [path.join(__dirname, 'csvimport.test.js')]],
@@ -40,6 +44,7 @@ for (const [name, args] of [
   ['Centimes et chasse aux défauts d\'affichage (v31.3)', [path.join(__dirname, 'v31_3.test.js'), APP]],
   ['Modèle B et défilement stable (v32)', [path.join(__dirname, 'v32.test.js'), APP]],
   ['Le mélange : anneau, onglets, lignes par enveloppe, logos (v33)', [path.join(__dirname, 'v33.test.js'), APP]],
+  ['Courbe, projection, dossier de transmission (v34)', [path.join(__dirname, 'v34.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {
