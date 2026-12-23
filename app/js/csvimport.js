@@ -33,6 +33,24 @@
       .filter((r) => r.some((x) => x !== ''));
   }
   // Séparateur : celui qui donne le nombre de colonnes le plus régulier (> 1) sur les premières lignes
+  // Texte d'un relevé PDF : toutes les virgules sont des décimales (« 23,40 »), ce n'est donc pas un tableau séparé par des virgules
+  function looksPlainText(txt) {
+    const L = String(txt || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.includes(','));
+    if (!L.length) return false;
+    const dec = L.filter((l) => (l.match(/,/g) || []).length === (l.match(/\d,\d{2}(?=\s|€|-|\)|$)/g) || []).length).length;
+    return dec / L.length >= 0.8;
+  }
+  // Une ligne de relevé en texte libre → {date, amount, sign, label}. Deux montants ou plus : le dernier est le solde.
+  function textLine(line) {
+    line = String(line || '').replace(/\s+/g, ' ').trim(); if (!line) return null;
+    const D = /(?<![\d,.])\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?(?![\d,])/g, date = (line.match(D) || [])[0] || null, rest = line.replace(D, ' ').replace(/\s+/g, ' ').trim();
+    const A = [...rest.matchAll(/([-+−(]\s?)?((?<![\d.,])\d{1,3}(?:[ .]\d{3})+[.,]\d{2}|(?<![\d.,])\d+[.,]\d{2})(?!\d)\s?€?\s?(-(?=\s|$)|−(?=\s|$)|\))?/g)];
+    if (!A.length) return null;
+    const k = A.length >= 2 ? A[A.length - 2] : A[0], amount = parseAmount(k[2]); if (amount == null) return null;
+    const b = (k[1] || '').trim(), e = k[3] || '', sign = /[-−(]/.test(b) || /[-−)]/.test(e) ? -1 : b === '+' ? 1 : 0;
+    let label = rest; A.forEach((x) => { label = label.replace(x[0], ' '); });
+    return { date, amount: Math.abs(amount), sign, label: label.replace(/€/g, ' ').replace(/\s+/g, ' ').trim() || 'Opération' };
+  }
   function detectDelim(text) {
     const sample = String(text).split(/\r?\n/).filter((l) => l.trim()).slice(0, 60).join('\n');
     let best = ',', bestScore = -1;
@@ -630,7 +648,7 @@
     return { arbitrages: out, bad };
   }
 
-  const api = { looksAvis, readAvis, normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
+  const api = { looksPlainText, textLine, looksAvis, readAvis, normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
   root.CsvImp = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -3,7 +3,7 @@
 importScripts('version.js');
 const CACHE = 'investco-' + self.APP_VERSION;
 const ASSETS = [
-  './', './index.html', './version.js', './js/finance.js', './js/csvimport.js', './js/modules.js', './manifest.webmanifest',
+  './', './index.html', './version.js', './js/finance.js', './js/csvimport.js', './js/modules.js', './js/horizon.js', './js/tuiles.js', './css/horizon.css', './fonts/HankenGrotesk.woff2', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-180.png',
   './Inter.woff2', './SpaceGrotesk.woff2',
   './fonts/Inter-400Regular.ttf', './fonts/Inter-600SemiBold.ttf', './fonts/Inter-700Bold.ttf' // v35 : police des documents PDF

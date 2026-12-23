@@ -13,7 +13,7 @@
   const toCents = (eur) => (eur == null || eur === '' || !isFinite(+eur)) ? eur : Math.round(Number((+eur * 100).toPrecision(12)));
   // Prix unitaires (cours, prix d'une part) : centimes avec 6 décimales — un XRP à 1,1354 € ou un jeton à 0,0712 € ne doit pas être arrondi au centime
   const toUnitCents = (eur) => (eur == null || eur === '' || !isFinite(+eur)) ? eur : Math.round(Number((+eur * 1e8).toPrecision(15))) / 1e6;
-  const UNIT_FIELDS = { movements: ['pu'], assets: ['price'], histPx: ['px'] };
+  const UNIT_FIELDS = { movements: ['pu'], assets: ['price'], histPx: ['px'], dayPx: ['px'] };
   const fromCents = (c) => (c == null || c === '' || !isFinite(+c)) ? c : (+c) / 100;
 
   // Champs monétaires de chaque collection : convertis en centimes au stockage (localStorage, export, Drive)
@@ -32,6 +32,7 @@
     // v34 : courbe du patrimoine (une photo par jour, détail par classe) et cours de fin de mois servant à la reconstituer
     history: ['net', 'bo', 'cr', 'ep', 'av', 'pe', 'cf', 'im', 'dt'],
     histPx: ['px'],
+    dayPx: ['px'], // cours du jour de chaque ligne (nouveau design)
   };
   // Champs monétaires dans des sous-listes : properties[].values[].v
   const NESTED_MONEY = { properties: { values: ['v'] }, crowd: { reps: ['m'], recv: ['m'] } };

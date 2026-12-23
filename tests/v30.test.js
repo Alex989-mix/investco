@@ -53,7 +53,7 @@ const BO = '\ufeff"Date opération";"Date valeur";"Opération";"Valeur";"Code IS
   await page.evaluate(() => { DB.movements = DB.movements.filter((m) => m.p !== 'TOTALENERGIES'); DB.pea.versements = []; save(); });
   await load('court.csv', BO.split('\n').filter((l) => !/ACHAT.*EMERGENT/.test(l)).join('\n').replace('1 200,00', '100,00').replace(/FR0013412020/g, 'FR0011440478'));
   const w = await page.textContent('#stk_body');
-  log('Historique incomplet : quantité négative et versements insuffisants signalés', /il manque des achats plus anciens/.test(w) && /sous-estimé/.test(w), w.slice(0, 400));
+  log('Historique incomplet : quantité négative et versements insuffisants signalés', /il manque des achats plus anciens/i.test(w) && /sous-estimé/.test(w), w.slice(0, 400));
   log('Aucune violation de la politique de sécurité', (await page.evaluate(() => window.__csp.length)) === 0);
   log('Aucune erreur JavaScript', errors.length === 0, errors);
   await browser.close();

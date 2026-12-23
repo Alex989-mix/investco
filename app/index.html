@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <!-- Sécurité : l'appli ne peut contacter QUE ces adresses (cours, librairies, Google Drive, Kraken).
      Toute autre destination est bloquée par le navigateur, même en cas de code injecté. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://cdn.brandfetch.io https://coin-images.coingecko.com https://assets.coingecko.com; font-src 'self' data:; connect-src 'self' https://api.coingecko.com https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://api.twelvedata.com https://www.googleapis.com https://accounts.google.com/gsi/ wss://ws.kraken.com; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://cdn.brandfetch.io https://coin-images.coingecko.com https://assets.coingecko.com; font-src 'self' data:; connect-src 'self' https://api.coingecko.com https://query1.finance.yahoo.com https://query2.finance.yahoo.com https://api.twelvedata.com https://www.googleapis.com https://accounts.google.com/gsi/ wss://ws.kraken.com; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob: https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Patrimeo</title>
 <meta name="theme-color" content="#0B1420">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Patrimeo">
-<link rel="manifest" href="manifest.webmanifest">
+
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -350,6 +351,8 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 .btn[disabled]{opacity:.45;cursor:default}
 .ico-i{display:inline-flex;vertical-align:-3px}.ico-i svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/horizon.css">
 </head>
 <body>
 <div id="splash"><div class="sp-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l5-5 3 3 6-7"/><circle cx="18" cy="6" r="1.7" fill="#F7931A" stroke="none"/></svg></div><div class="sp-name">Patrimeo</div></div>
@@ -398,7 +401,10 @@ const $=(s,e=document)=>e.querySelector(s);
 const EUR=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2});
 const EUR0=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 // Arrondi d'abord : jamais de « -0 € » ni de « -0,00 € » pour un montant nul une fois arrondi
-const eur=v=>EUR.format(Math.round((v||0)*100)/100||0),eur0=v=>EUR0.format(Math.round(v||0)||0);
+// Nouveau design (« Horizon ») : HZ.on suit le réglage settings.ui. Règle d'affichage : deux décimales partout, sauf sommes rondes.
+const HZ={on:false};
+const eurHz=v=>{const x=Math.round((v||0)*100)/100||0;return (Number.isInteger(x)?EUR0:EUR).format(x).replace(/\u202f/g,'\u00a0');}; // espace normale insécable : l'espace fine se voit à peine dans cette police
+const eur=v=>HZ.on?eurHz(v):EUR.format(Math.round((v||0)*100)/100||0),eur0=v=>HZ.on?eurHz(v):EUR0.format(Math.round(v||0)||0);
 const tone=v=>Math.round((v||0)*100)===0?'muted':v>0?'pos':'neg';
 const sgnEur=v=>(Math.round((v||0)*100)>0?'+':'')+eur(v); // signe « + » seulement si le montant arrondi est positif
 const sgnPct2=v=>{const x=Math.round((v||0)*10000)/100||0;return (x>0?'+':'')+x.toFixed(2).replace('.',',')+' %';}; // variation du jour : 2 décimales
@@ -841,7 +847,7 @@ function countUp(el,to){if(!el)return;const dur=600,t0=performance.now();
   function step(t){const p=Math.min(1,(t-t0)/dur);const e=1-Math.pow(1-p,3);el.textContent=eur0(Math.round(to*e));if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}
 function backupNow(){exportData();DB.settings.lastBackup=ymd(today());save();renderAll();toast('Sauvegarde téléchargée');}
 function backupHtml(){const d=daysSince(DB.settings.lastBackup);if(d<14)return '';
-  return `<div class="bkline">⚠ ${DB.settings.lastBackup?'Dernière sauvegarde il y a '+d+' jours':'Aucune sauvegarde encore'} · <span class="lnk" onclick="backupNow()">Sauvegarder</span></div>`;}
+  return `<div class="bkline">⚠ ${DB.settings.lastBackup?'Dernière sauvegarde il y a '+d+' jours':'Aucune sauvegarde'} · <span class="lnk" onclick="backupNow()">Sauvegarder</span></div>`;}
 // ---- Objectifs d'épargne : cible, échéance, comptes suivis (* = patrimoine net), effort mensuel
 function goalCurrent(g){const acc=g.accounts||['*'];if(acc.includes('*'))return consolidate().net;
   return acc.reduce((t,n)=>{const sv=DB.savings.find(x=>x.name===n);if(sv)return t+(+sv.cap||0);const as=DB.assets.find(x=>x.name===n);return t+(as?assetCalc(as).value:0);},0);}
@@ -962,7 +968,7 @@ function fiscSections(f){
   else{if(f.pvStock>0)bL.push(`Vous avez réalisé ${eur0(f.pvStock)} de plus-value en bourse.`);if(f.pvCrypto>0)bL.push(`Crypto : ${eur0(f.cx.cessions)} de ventes, ${eur0(f.pvCrypto)} de plus-value imposable (calcul officiel sur l'ensemble de votre portefeuille crypto, formulaire 2086).`);}
   if(f.cx.lines.length&&f.cx.exempt)bL.push(`Crypto : ${eur0(f.cx.cessions)} de ventes cette année, sous le seuil de ${eur0(param('crypto.seuil.cessions'))} : plus-value non imposable.`);
   {const dv=DB.assets.filter(a=>a.env!=='PEA').reduce((t,a)=>t+assetCalc(a).divsY,0),dp=DB.assets.filter(a=>a.env==='PEA').reduce((t,a)=>t+assetCalc(a).divsY,0);
-   if(dv>0)bL.push(`Dividendes perçus hors PEA : ${eur0(dv)}. Ils sont en principe déjà imposés à la source et figurent sur votre déclaration préremplie : vérifiez-les.`);
+   if(dv>0)bL.push(`Dividendes perçus hors PEA : ${eur0(dv)}. Ils sont en principe déjà imposés à la source et figurent sur votre déclaration préremplie. Vérifiez-les.`);
    if(dp>0)bL.push(`Dividendes perçus dans votre PEA : ${eur0(dp)}, non imposables tant qu'ils restent dans le plan.`);}
   S.push({t:"Vos gains en bourse et crypto",a:pv,pos:pv<=0,lines:bL,c:pv>0?"Bourse en case 3VG, crypto via le formulaire 2086.":"Le jour où vous vendez : bourse case 3VG, crypto formulaire 2086."});
   // Revente
@@ -996,7 +1002,7 @@ function taxRecap(){const f=fiscalData();const S=fiscSections(f);
    ${S.map(s=>`<div class="card pad" style="margin-top:10px"><div class="spread"><span style="font-weight:600">${s.t}</span><b style="font-size:16px;color:${s.pos?'var(--pos)':'var(--ink)'}">${eur0(s.a)}</b></div>
      <div style="font-size:12.5px;color:var(--ink2);margin-top:5px;line-height:1.5">${s.lines.join('<br>')}</div>${s.c?`<div class="hint">${s.c}</div>`:''}</div>`).join('')}
    <button class="btn primary wide" onclick="genFiscalPdf()">${svgI('download')} Télécharger le relevé (PDF)</button>
-   <div class="note">Document indicatif : vérifiez avec l'IFU de votre banque avant de déclarer. Cet outil n'est pas un conseiller fiscal.</div>`);}
+   <div class="note">Document indicatif. Vérifiez avec l'IFU de votre banque avant de déclarer. Patrimeo n'est pas un conseiller fiscal.</div>`);}
 
 function maybeOnboard(force){
   if(!force&&(!isFresh||DB.settings.onboarded))return;
@@ -1004,8 +1010,8 @@ function maybeOnboard(force){
      <h2>Bienvenue sur Patrimeo</h2><div style="color:var(--ink2);font-size:13.5px;margin-top:6px;line-height:1.6">Suivez bourse, crypto, épargne, immobilier et budget au même endroit.</div></div>
    <div class="field"><button class="btn primary" style="width:100%" onclick="onboardCompose()">Partir de mes données (vide)</button><div class="hint" style="text-align:center">Vous choisissez ensuite ce que vous voulez suivre.</div></div>
    <div class="field"><button class="btn" style="width:100%" onclick="onboardDemo()">Explorer avec les exemples</button></div>
-   <div class="field" style="margin-top:4px"><button class="btn" style="width:100%" onclick="closeSheet();openGuide()">${svgI('book')} Guide : cours en direct & synchro Drive</button><div class="hint" style="text-align:center">Facultatif — l'appli marche aussi sans.</div></div>`);}
-function onboardDemo(){DB.settings.onboarded=true;save();closeSheet();toast('Bon tour !');}
+   <div class="field" style="margin-top:4px"><button class="btn" style="width:100%" onclick="closeSheet();openGuide()">${svgI('book')} Guide : cours en direct et synchronisation Drive</button><div class="hint" style="text-align:center">Facultatif. L'appli fonctionne aussi sans.</div></div>`);}
+function onboardDemo(){DB.settings.onboarded=true;save();closeSheet();toast('Données d\'exemple affichées');}
 // ---- v26 : premier écran « Composez votre appli » (piste 2 « Catalogue ») : raccourcis de profil + tuiles à cocher
 const OB_PRESETS=[['saver','Épargnant',['savings','life','budget','import']],['stocks','Bourse',['savings','stocks','crypto','analyse','import']],
   ['realty','Immobilier',['savings','realty','crowd','analyse','import']],['all','Tout',null]];
@@ -1019,14 +1025,14 @@ function onboardCompose(){if(!obSel){obPreset('saver');return;}
    <h2 style="margin:12px 0 4px">Composez votre appli</h2><div class="t-sub" style="line-height:1.5">Touchez les modules dont vous avez besoin. Vous pourrez en ajouter ou en masquer à tout moment dans Réglages ▸ Modules. Un point de départ :</div>
    <div class="obp">${OB_PRESETS.map(P=>`<button class="${cur===P[0]?'on':''}" onclick="obPreset('${P[0]}')">${P[1]}</button>`).join(' ')}</div>
    <div class="mgrid">${MA.map(m=>{const on=Mods.isOn(obSel,m.id);return `<button class="mtile${on?' on':''}" aria-pressed="${on}" onclick="obToggle('${m.id}')"><span class="mt-top"><span class="ricon${on?' on':''}">${svgI(m.icon)}</span>${svgI(on?'check':'plus')}</span><span class="mt-n">${esc(m.label)}</span><span class="mt-d">${esc(m.desc)}</span></button>`;}).join('')}</div>
-   <div class="t-sub" style="text-align:center;margin-top:10px">Bientôt : assurance-vie complète, PER, SCPI, or, comptes à l'étranger…</div>
+   <div class="t-sub" style="text-align:center;margin-top:10px">En préparation : SCPI, or, comptes à l'étranger…</div>
    <button class="btn primary wide" ${n?'':'disabled'} onclick="onboardStart()">Continuer · ${n} module${n>1?'s':''}</button>`);}
 function onboardStart(){
   if(obSel)DB.settings.modules=Mods.normalize(obSel);obSel=null;
   DB.movements=[];DB.assets=[];DB.crowd=[];DB.expenses=[];DB.recurring=[];DB.resale=[];
   DB.savings=[{name:'Compte courant',type:'Compte courant',bank:'',cap:0,open:null,rate:null,tax:'Exonéré',ceil:null}];
   DB.settings.snapshots={};DB.settings.onboarded=true;DB.settings.lastProc=ymd(today());
-  save();closeSheet();renderAll();if(Mods.placeTabs(DB.settings.modules).length)nav('placements');else nav('dash');toast('Base vierge — ajoutez vos actifs');}
+  save();closeSheet();renderAll();if(Mods.placeTabs(DB.settings.modules).length)nav('placements');else nav('dash');toast('Base vide. Ajoutez vos actifs');}
 
 function editBudgets(){const cb=DB.settings.catBudgets||{};
   openSheet(`<div class="spread"><h2>Budgets par catégorie ${hq('budgets')}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
@@ -1145,7 +1151,9 @@ function breakdownAt(R,eve,pxOf){let bo=0,cr=0,ep=0,av=0,pe=0,cf=0,im=0,dt=0,app
 function dailySnap(){DB.history=DB.history||[];const t=ymd(today()),b=breakdownNow();
   if(!DB.history.length&&!DB.assets.length&&!DB.savings.length)return;
   const e=Object.assign({d:t},b),i=DB.history.findIndex(h=>h.d===t);
-  if(i>=0)DB.history[i]=e;else{DB.history.push(e);hSort(DB.history);}}
+  if(i>=0)DB.history[i]=e;else{DB.history.push(e);hSort(DB.history);}
+  // Cours du jour de chaque ligne détenue : sert à la courbe d'un titre. Un cours passé n'est jamais modifié.
+  DB.dayPx=(DB.dayPx||[]).filter(p=>p.d!==t);DB.assets.forEach(a=>{if(+a.price>0&&assetCalc(a).qty>0)DB.dayPx.push({name:a.name,d:t,px:+a.price});});}
 const histPxOf=(a,m)=>{const x=(DB.histPx||[]).find(p=>p.name===a.name&&p.m===m);return x?+x.px:null;};
 const monthEnd=(m)=>{const R=Fin.addMonthsYmd(m+'-01',1);return {R,eve:ymd(new Date(pd(R).getTime()-864e5))};};
 let histBusy=false;
@@ -1172,7 +1180,7 @@ function setHistPer(p){histPer=p;keepScroll(()=>renderDash());}
 function histCard(inl){const W0=inl?'hist in':'card hist';const all=(DB.history||[]).filter(h=>h.net!=null);if(!all.length)return '';
   const t=ymd(today()),L=Fin.historyWindow(all,histPer,t);
   const tabs=`<div class="ptabs hper" role="tablist" aria-label="Période">${['1M','6M','1A','Tout'].map(p=>`<button type="button" role="tab" aria-selected="${histPer===p}" class="ptab${histPer===p?' on':''}" onclick="setHistPer('${p}')">${p}</button>`).join('')}</div>`;
-  if(L.length<2)return `<div class="${W0}"><div class="t-name">Évolution du patrimoine</div><div class="t-sub" style="margin-top:6px">${histBusy||!DB.settings.histBuilt?'Reconstitution de votre historique en cours…':'La courbe se construit : un point est ajouté chaque jour.'}</div>${tabs}</div>`;
+  if(L.length<2)return `<div class="${W0}"><div class="t-name">Évolution du patrimoine</div><div class="t-sub" style="margin-top:6px">${histBusy||!DB.settings.histBuilt?'Reconstitution de votre historique en cours…':'La courbe se construit. L\'appli ajoute un point chaque jour.'}</div>${tabs}</div>`;
   const W=320,H=140,t0=pd(L[0].d).getTime(),t1=pd(L[L.length-1].d).getTime()||t0+1,vs=L.map(h=>+h.net),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*0.12||Math.max(1,Math.abs(hi)*0.02);
   const X=d=>((pd(d).getTime()-t0)/Math.max(1,t1-t0))*W,Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H;
   HIST_PTS=L.map(h=>({d:h.d,v:+h.net,x:X(h.d),y:Y(+h.net),r:!!h.r}));
@@ -1218,7 +1226,7 @@ function projRender(){const inf=PJ.real?(param('proj.inflation')||0):0,S=projRat
      <div class="pjstep"><div><span class="t-sub">Versement chaque mois</span><b id="pj_m">${eur0(PJ.m)}</b><span class="t-sub">par pas de 50 €</span></div><button class="btn sq" aria-label="Diminuer le versement" onclick="projStep('m',-50)">−</button><button class="btn sq" aria-label="Augmenter le versement" onclick="projStep('m',50)">+</button></div>
      <div class="pjstep"><div><span class="t-sub">Durée</span><b id="pj_y">${PJ.y} an${PJ.y>1?'s':''}</b><span class="t-sub">de 1 à 40 ans</span></div><button class="btn sq" aria-label="Réduire la durée" onclick="projStep('y',-1)">−</button><button class="btn sq" aria-label="Allonger la durée" onclick="projStep('y',1)">+</button></div>
      <label class="pjstep" style="cursor:pointer"><div><b style="font-size:14px">En euros d'aujourd'hui</b><span class="t-sub">inflation de ${fin(r2((param('proj.inflation')||0)*100))} % par an déduite</span></div><input type="checkbox" id="pj_real" ${PJ.real?'checked':''} onchange="projReal()" style="width:22px;height:22px"></label></div>
-   <p class="note">Rendements annuels moyens supposés : <span class="lnk" onclick="closeSheet();openParams()">modifiables dans les paramètres</span>. Montants avant impôts. Une projection n'est pas une prévision : les marchés ne montent pas en ligne droite.</p>`);
+   <p class="note">Rendements annuels moyens supposés : <span class="lnk" onclick="closeSheet();openParams()">modifiables dans les paramètres</span>. Montants avant impôts. Une projection n'est pas une prévision. Les marchés montent et baissent.</p>`);
   if($('#sheet'))$('#sheet').scrollTop=sc;}
 
 // ======== v34 : dossier de transmission ========
@@ -1258,7 +1266,7 @@ function legacyRead(){const benef={};document.querySelectorAll('#sheet [data-ben
   return {benef,contacts,docs:($('#lg_docs')||{}).value||'',notes:($('#lg_notes')||{}).value||''};}
 function legacySave(quiet){const N=legacyRead();
   const texts=[...Object.values(N.benef),...N.contacts.flatMap(c=>[c.role,c.name,c.tel]),N.docs,N.notes];
-  if(texts.some(t=>Fin.looksSecret(t))){toast('Refusé : cela ressemble à un mot de passe, un code ou une phrase de récupération. Indiquez seulement où il est rangé.',true);return false;}
+  if(texts.some(t=>Fin.looksSecret(t))){toast('Refusé. Le texte ressemble à un mot de passe, un code ou une phrase de récupération. Indiquez seulement où il est rangé.',true);return false;}
   const L=legacyData();Object.keys(L.benef).forEach(k=>{if(!(k in N.benef)&&document.querySelector(`#sheet [data-benef="${CSS.escape(k)}"]`))delete L.benef[k];});
   Object.assign(L.benef,N.benef);L.contacts=N.contacts;L.docs=N.docs.trim();L.notes=N.notes.trim();L.upd=ymd(today());save();
   if(!quiet){toast('Dossier enregistré');openLegacy();}return true;}
@@ -1340,12 +1348,12 @@ async function pdfKit(meta){const F=await pdfFonts(),{jsPDF}=window.jspdf,doc=ne
 // ---- Relevé fiscal : contenu (cases à vérifier ou à saisir, rien à déclarer, marche à suivre, détail par compte)
 function fiscalDocData(f){const cases=[],none=[],det=[];const y=f.y;
   const ori=[];if(f.bricks>0)ori.push('projets Bricks');if(f.pelInt>0)ori.push('PEL');if(f.livretBancaireInt>0)ori.push('livrets bancaires');if(f.celInt>0)ori.push('CEL');
-  if(f.interestsTotal>0)cases.push({c:'2TR',t:'Intérêts imposables',s:ori.join(', '),h:'En général déjà remplie : vérifiez le montant.',v:f.interestsTotal,pre:true});
-  if(f.pvStock>0)cases.push({c:'3VG',t:'Plus-values de bourse (compte-titres)',s:'ventes de '+y,h:'En général déjà remplie : vérifiez le montant.',v:f.pvStock,pre:true});
+  if(f.interestsTotal>0)cases.push({c:'2TR',t:'Intérêts imposables',s:ori.join(', '),h:'En général déjà remplie. Vérifiez le montant.',v:f.interestsTotal,pre:true});
+  if(f.pvStock>0)cases.push({c:'3VG',t:'Plus-values de bourse (compte-titres)',s:'ventes de '+y,h:'En général déjà remplie. Vérifiez le montant.',v:f.pvStock,pre:true});
   if(f.pvCrypto>0)cases.push({c:'3AN',t:'Plus-values sur cryptomonnaies',s:eur(f.cx.cessions)+' de ventes',h:'À saisir vous-même, avec le formulaire 2086.',v:f.pvCrypto,pre:false});
-  if(f.revBase>0)cases.push({c:'5KO',t:'Ventes d\'objets (micro-BIC)',s:f.revCount+' article'+(f.revCount>1?'s':'')+' vendu'+(f.revCount>1?'s':''),h:'À saisir vous-même : montant total des ventes.',v:f.revRevenue,pre:false});
+  if(f.revBase>0)cases.push({c:'5KO',t:'Ventes d\'objets (micro-BIC)',s:f.revCount+' article'+(f.revCount>1?'s':'')+' vendu'+(f.revCount>1?'s':''),h:'À saisir vous-même. Indiquez le montant total des ventes.',v:f.revRevenue,pre:false});
   if(f.avTaxable>0)cases.push({c:'IFU',t:'Gains de rachat d\'assurance-vie',s:f.av.lines.map(l=>l.name).join(', '),h:'Reportez les cases indiquées sur l\'IFU de l\'assureur (en général déjà remplies).',v:f.av.lines.reduce((a,l)=>a+(+l.gain||0),0),pre:true});
-  if(f.per&&f.per.deducted>0)cases.push({c:'6NS',t:'Versements sur un PER',s:perContracts().map(x=>x.s.name).join(', '),h:'Jamais remplie : à saisir vous-même.',v:f.per.deducted,pre:false});
+  if(f.per&&f.per.deducted>0)cases.push({c:'6NS',t:'Versements sur un PER',s:perContracts().map(x=>x.s.name).join(', '),h:'Jamais remplie. Vous devez la saisir.',v:f.per.deducted,pre:false});
   const exoT=['Livret A','LDDS','LEP','Livret Jeune'];const exo=DB.savings.filter(s=>exoT.includes(s.type)).reduce((a,s)=>a+savingCalc(s).brut,0);
   if(f.hasExo)none.push({t:'Intérêts des '+[...new Set(DB.savings.filter(s=>exoT.includes(s.type)).map(s=>s.type))].join(', '),v:eur(exo),c:'#3DD1A0'});
   const dp=DB.assets.filter(a=>a.env==='PEA').reduce((t,a)=>t+assetCalc(a).divsY,0),dv=DB.assets.filter(a=>a.env!=='PEA').reduce((t,a)=>t+assetCalc(a).divsY,0);
@@ -1363,7 +1371,7 @@ function fiscalDocData(f){const cases=[],none=[],det=[];const y=f.y;
   if(f.per&&f.per.versed>0)det.push([{t:'PER',s:'versements de l\'année',dot:'#7FA7D9',b:true},eur(f.per.versed),eur(f.per.deducted)+' déductibles']);
   return {cases,none,det};}
 async function genFiscalPdf(){
-  if(!window.jspdf){toast('Librairie PDF indisponible hors-ligne',true);return;}
+  if(!window.jspdf){toast('Création du PDF impossible hors ligne',true);return;}
   const f=fiscalData(),D=fiscalDocData(f),y=f.y,pv=Math.max(0,f.pvStock)+Math.max(0,f.pvCrypto);
   const K=await pdfKit({doc:'Relevé fiscal '+y,sub:'Revenus '+y+' · déclaration '+(y+1),items:['Votre déclaration','Cases à remplir','Rien à déclarer','Marche à suivre','Détail par compte'],
     foot:'Relevé indicatif établi par Patrimeo à partir de vos données. Les montants officiels sont ceux des IFU envoyés par vos établissements.'});
@@ -1375,7 +1383,7 @@ async function genFiscalPdf(){
   if(D.cases.length)K.table({cols:['Case','Ce que vous reportez','Montant'],al:['center','left','right'],w:[0.17,0.58,0.25],rows:D.cases.map(c=>[{pill:c.c},{t:c.t+(c.s?' · '+c.s:''),s:c.h,b:true},eur(c.v)])});
   else K.para('Aucune case à remplir pour vos placements cette année.');
   if(D.none.length){K.h2(3,'Rien à déclarer');K.table({cols:['Revenu','Montant '+y],al:['left','right'],w:[0.72,0.28],rows:D.none.map(n=>[{t:n.t,dot:n.c},n.v])});}
-  K.note('À vérifier','Les montants préremplis par l\'administration font foi. En cas d\'écart avec ce relevé, reportez celui de l\'IFU de l\'établissement.');
+  K.note('À vérifier','Les montants préremplis par l\'administration sont la référence. En cas d\'écart avec ce relevé, reportez celui de l\'IFU de l\'établissement.');
   K.title(4,'4 · Marche à suivre','Déclarer en '+(3+(D.cases.some(c=>c.pre)?1:0)+(D.cases.some(c=>!c.pre)?1:0))+' étapes');
   const st=[{t:'Se connecter',d:'impots.gouv.fr, espace particulier, au printemps '+(y+1)+'.'}];
   if(D.cases.some(c=>c.pre))st.push({t:'Vérifier les cases déjà remplies',d:D.cases.filter(c=>c.pre).map(c=>(c.c==='IFU'?'cases de l\'IFU de l\'assureur':'case '+c.c)+' : '+eur(c.v)).join(' · ')+'.'});
@@ -1383,7 +1391,7 @@ async function genFiscalPdf(){
   st.push({t:'Valider la déclaration',d:'Signer en ligne et télécharger l\'accusé de réception.'},{t:'Conserver les justificatifs',d:'Ce relevé et les IFU de vos établissements, pendant 3 ans.'});
   K.steps(st);
   if(D.det.length){K.h2(5,'Détail par compte');K.table({cols:['Compte','Revenus '+y,'Imposable'],al:['left','right','right'],w:[0.5,0.25,0.25],rows:D.det,tot:['Total imposable','',eur(f.totalTaxable)]});}
-  if(ymd(today())<y+'-12-31')K.note('Remarque',`Montants calculés au ${today().toLocaleDateString('fr-FR')}. Les intérêts des livrets sont versés en fin d'année : ils peuvent encore changer légèrement.`,K.C.soft,K.C.ink);
+  if(ymd(today())<y+'-12-31')K.note('Remarque',`Montants calculés au ${today().toLocaleDateString('fr-FR')}. Les intérêts des livrets sont versés en fin d'année. Leur montant peut encore changer.`,K.C.soft,K.C.ink);
   K.finish('Patrimeo - Relevé fiscal '+y+'.pdf');toast('Relevé téléchargé');}
 // ---- Dossier de transmission : écrit pour des proches qui ne connaissent pas la finance (voix neutre)
 const LG_CAT={ep:['Épargne','#3DD1A0'],av:['Assurance-vie et PER','#7FA7D9'],bo:['Bourse et crypto','#F7931A'],cf:['Crowdfunding','#E7B650'],im:['Immobilier','#F28C6B'],dt:['Crédits','#E86C64']};
@@ -1392,26 +1400,26 @@ function legacyDesc(a){const t=a.type||'';
   if(a.k==='av')return t==='PER'?'Épargne retraite, hors succession':'Hors succession, versée aux bénéficiaires';
   if(a.k==='bo')return /Crypto/.test(a.n)?'Cryptomonnaies':a.n.startsWith('PEA')?'Actions et fonds en bourse (PEA)':'Actions et fonds en bourse';
   if(a.k==='cf')return 'Prêts remboursés chaque mois';if(a.k==='im')return 'Bien immobilier';if(a.k==='dt')return 'Capital restant à rembourser';return '';}
-async function legacyPdf(){if(!legacySave(true))return;if(!window.jspdf){toast('Librairie PDF indisponible hors-ligne',true);return;}
+async function legacyPdf(){if(!legacySave(true))return;if(!window.jspdf){toast('Création du PDF impossible hors ligne',true);return;}
   const L=legacyData(),A=legacyAccounts(),pos=A.filter(a=>a.k!=='dt'),tot=pos.reduce((s,a)=>s+a.v,0),cats=Object.keys(LG_CAT).filter(k=>k!=='dt'&&A.some(a=>a.k===k));
   const notary=L.contacts.find(c=>/notaire/i.test(c.role||''))||null,first=notary||L.contacts[0]||null,ins=A.filter(a=>a.benef),hasCrypto=DB.assets.some(a=>a.type==='Crypto'),loans=A.filter(a=>a.k==='dt');
   const who=(DB.settings.ownerName||'').trim();
   const K=await pdfKit({doc:'Dossier de transmission',sub:who?'Comptes de '+who:'Document personnel',items:['À lire en premier','Les étapes','Les comptes','Les bénéficiaires','Contacts et documents'],
     foot:'Inventaire indicatif établi par Patrimeo. Ce document ne remplace pas un testament et ne contient aucun mot de passe.'});
   K.title(1,'1 · À lire en premier','Dossier de transmission');
-  K.para('Ce dossier recense les comptes et placements'+(who?' de '+who:'')+' et indique les démarches à suivre. Aucune décision n\'est urgente : les étapes peuvent se faire sur plusieurs semaines.');
+  K.para('Ce dossier recense les comptes et placements'+(who?' de '+who:'')+' et indique les démarches à suivre. Aucune décision n\'est urgente. Les étapes peuvent se faire sur plusieurs semaines.');
   if(first)K.callout({k:'À contacter en premier',t:[first.name,first.role].filter(Boolean).join(', '),d:notary?'Le notaire ouvre la succession et prévient les banques.':'Cette personne connaît la situation et peut orienter vers un notaire.',r:first.tel||''});
   K.ring({lab:'Valeur totale des comptes',value:eur(tot),parts:cats.map(k=>{const v=A.filter(a=>a.k===k).reduce((s,a)=>s+a.v,0);return {l:LG_CAT[k][0],c:K.C&&hexRgb(LG_CAT[k][1]),v,s:eur(v)};})});
   const st=[{t:notary?'Contacter le notaire':'Choisir un notaire',d:notary?[notary.name,notary.tel].filter(Boolean).join(', ')+'. Il se charge ensuite des banques.':'Le notaire ouvre la succession et prévient les banques. Tout notaire peut s\'en charger.'},
     {t:'Réunir les papiers',d:L.docs?L.docs:'Contrats et relevés des comptes listés en partie 3.'}];
-  if(ins.length)st.push({t:'Prévenir '+[...new Set(ins.map(a=>a.b))].join(', '),d:'L\'assurance-vie et le PER ne passent pas par la succession : l\'argent est versé directement aux bénéficiaires (partie 4).'});
+  if(ins.length)st.push({t:'Prévenir '+[...new Set(ins.map(a=>a.b))].join(', '),d:'L\'assurance-vie et le PER ne passent pas par la succession. L\'argent est versé directement aux bénéficiaires (partie 4).'});
   if(DB.assets.length)st.push({t:'Ne rien vendre dans l\'urgence',d:'Les placements peuvent rester en l\'état pendant toute la succession.'});
   if(hasCrypto)st.push({t:'Récupérer les cryptomonnaies',d:'Elles ne s\'ouvrent qu\'avec une phrase de récupération. Son emplacement est indiqué en partie 5.'});
   if(loans.length)st.push({t:'Prévenir la banque du crédit',d:'Une assurance emprunteur peut rembourser tout ou partie du crédit restant.'});
   K.h2(2,'Les étapes');K.steps(st);
   K.title(3,'3 · Les comptes','Où se trouve l\'argent');
   K.table({cols:['Compte','Ce que c\'est','Valeur'],al:['left','left','right'],w:[0.44,0.33,0.23],rows:A.map(a=>[{t:a.n,s:a.b,dot:LG_CAT[a.k][1],b:true},legacyDesc(a),eur(a.v)]),tot:['Total'+(loans.length?' (crédits déduits)':''),'',eur(A.reduce((s,a)=>s+a.v,0))]});
-  if(ins.length){K.h2(4,'Les bénéficiaires');K.lines2(ins.map(a=>({t:a.n+' · '+a.b,s:(L.benef[a.n]||'').trim()||'Non renseigné : voir la clause du contrat auprès de l\'assureur.',scol:(L.benef[a.n]||'').trim()?K.C.blu:K.C.mu})));}
+  if(ins.length){K.h2(4,'Les bénéficiaires');K.lines2(ins.map(a=>({t:a.n+' · '+a.b,s:(L.benef[a.n]||'').trim()||'Non renseigné. Consultez la clause du contrat auprès de l\'assureur.',scol:(L.benef[a.n]||'').trim()?K.C.blu:K.C.mu})));}
   K.h2(5,'Contacts et documents');
   if(L.contacts.length)K.lines2(L.contacts.map(c=>({t:[c.name,c.role].filter(Boolean).join(' · '),s:c.tel||'',scol:K.C.blu})));
   K.lines2([{t:'Où sont les documents',s:L.docs||'Non renseigné.'},{t:'Consignes',s:L.notes||'Aucune consigne particulière.'}]);
@@ -1463,8 +1471,8 @@ function renderDash(){
   if(!dashAnimated){countUp($('#heroval'),c.net);dashAnimated=true;}
 }
 function todoItems(A){const bk=daysSince(DB.settings.lastBackup)>=14,n=A.length+(bk?1:0)+((DB.goals||[]).length?0:0);
-  const first=A[0]?A[0].txt:(bk?(DB.settings.lastBackup?'Sauvegarde à refaire':'Aucune sauvegarde encore'):'');
-  return {n,bk,txt:n?esc(String(first).replace(/\.\s*$/,''))+(n>1?` · et ${n-1} autre${n>2?'s':''}`:''):'Alertes, sauvegarde et objectifs à jour'};}
+  const first=A[0]?A[0].txt:(bk?(DB.settings.lastBackup?'Sauvegarde à refaire':'Aucune sauvegarde'):'');
+  return {n,bk,txt:n?esc(String(first).replace(/\.\s*$/,''))+(n>1?` et ${n-1} autre${n>2?'s':''}`:''):'Alertes, sauvegarde et objectifs à jour'};}
 function openTodo(){const A=alertsList();
   openSheet(`<div class="spread"><h2>À faire</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
    ${A.length?`<div class="grp"><span>À surveiller</span></div><div class="lgrp">${A.map(a=>alertRow(Object.assign({},a,{act:'closeSheet();'+(a.act||a.go)}))).join('')}</div>`:'<div class="emptybox" style="margin-top:10px">Aucune alerte.</div>'}
@@ -1478,7 +1486,7 @@ function renderAnalyse(){const c=consolidate(),R=c.ref,rep=repartitionView();
    <div class="spread" style="margin-top:14px"><button class="btn" style="min-height:44px" onclick="nav('dash')">‹ Accueil</button><h2 style="margin:0">Analyse</h2><span style="width:70px"></span></div>
    ${heroCard({label:'Gains '+today().getFullYear(),labelExtra:' '+hq('ref'),value:(c.yearGain>=0?'+':'')+eur0(c.yearGain),
      pill:c.yearPerf!=null?{t:PCT(c.yearPerf),tone:c.yearPerf>=0?'pos':'neg',arrow:c.yearPerf>=0?'up':'down'}:null,
-     sub:R.approx.length?`Cours au 31/12 manquants pour ${esc(R.approx.join(', '))} : prix de revient utilisé. Touchez Actualiser dans Bourse pour les récupérer.`:'',
+     sub:R.approx.length?`Cours au 31/12 manquants pour ${esc(R.approx.join(', '))} : prix de revient utilisé. Touchez « Actualiser » dans Bourse pour les récupérer.`:'',
      stats:[{l:'Au 1<sup>er</sup> janvier',v:eur0(R.value),s:R.manual?'valeur saisie':R.approx.length?'estimée':'reconstituée'},
        {l:'Épargne versée',v:eur0(c.apports),s:'apports de l\'année'},{l:'Aujourd\'hui',v:eur0(c.net),s:'patrimoine net'}]})}
    <div class="grp"><span>Évolution du patrimoine ${hq('evo')}</span></div>
@@ -1619,7 +1627,7 @@ let gisReady=false,gTokenClient=null,gAccessToken=null,gTokenExp=0,autoSyncT=nul
 function loadGIS(){return new Promise((res,rej)=>{
   if(window.google&&google.accounts&&google.accounts.oauth2){gisReady=true;return res();}
   const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.defer=true;
-  s.onload=()=>{gisReady=true;res();};s.onerror=()=>rej(new Error('Google injoignable (hors-ligne ?)'));
+  s.onload=()=>{gisReady=true;res();};s.onerror=()=>rej(new Error('Google injoignable (hors ligne ?)'));
   document.head.appendChild(s);});}
 function getToken(interactive){return new Promise((res,rej)=>{
   const cid=DB.settings.gdriveClientId; if(!cid)return rej(new Error('ID client manquant'));
@@ -1644,7 +1652,7 @@ async function driveSave(tok,id,obj){
   const r=await fetch(url,{method:id?'PATCH':'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'multipart/related; boundary='+b},body:mp});
   if(!r.ok)throw new Error('Drive '+r.status); const d=await r.json(); return d.id;}
 async function syncNow(interactive){
-  if(!DB.settings.gdriveClientId){toast('Configure l\'ID client Google (Réglages)',true);return;}
+  if(!DB.settings.gdriveClientId){toast('Ajoutez l\'ID client Google dans les Réglages',true);return;}
   toast('Synchronisation…');
   try{
     await loadGIS(); const tok=await getToken(interactive!==false);
@@ -1659,7 +1667,7 @@ async function syncNow(interactive){
       const id=await driveSave(tok,null,DB);DB.settings.gdriveFileId=id;DB.settings.lastSync=new Date().toISOString();applyingRemote=true;save();applyingRemote=false;toast('Sauvegardé sur Drive ✓');
     }
     if($('#syncstat'))refreshSyncUI();
-  }catch(e){toast('Sync : '+(e.message||e),true);}
+  }catch(e){toast('Échec de la synchronisation : '+(e.message||e),true);}
 }
 async function pushQuiet(){
   if(!DB.settings.gdriveClientId)return;
@@ -1678,46 +1686,46 @@ function disconnectDrive(){gAccessToken=null;gTokenExp=0;gTokenClient=null;DB.se
 function openGuide(){
   const o=location.origin;
   openSheet(`<div class="spread"><h2>Guide d'installation</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
-   <div class="note" style="margin-top:0">Deux réglages facultatifs rendent l'appli complète : <b>les cours boursiers en direct</b> et <b>la synchronisation Google Drive</b> (sauvegarde + multi-appareils). Les cryptos s'actualisent déjà sans clé.</div>
+   <div class="note" style="margin-top:0">Deux réglages facultatifs : <b>les cours boursiers en direct</b> et <b>la synchronisation Google Drive</b> (sauvegarde + multi-appareils). Les cryptos s'actualisent déjà sans clé.</div>
 
    <div class="card pad" style="margin-top:14px">
      <div style="font-weight:700;font-size:14.5px;color:var(--orange)">1 · Cours en direct (ETF, actions, crypto)</div>
-     <div style="font-size:13px;color:var(--ink2);margin-top:4px">Bonne nouvelle : <b>aucune clé n'est nécessaire</b> pour la plupart des cours. Appuyez sur <b>↻</b> dans Placements.</div>
+     <div style="font-size:13px;color:var(--ink2);margin-top:4px"><b>Aucune clé n'est nécessaire</b> pour la plupart des cours. Touchez <b>↻</b> dans Placements.</div>
      <ul style="font-size:13px;color:var(--ink);line-height:1.7;padding-left:20px;margin:10px 0 0">
-       <li><b>ETF Amundi / PEA</b> (CW8, PE500, PAEEM…) et actions Euronext → via <b>Yahoo</b>, gratuit, sans clé. Indiquez simplement le ticker (ex. <code>CW8</code>) ; l'appli ajoute <code>.PA</code> toute seule.</li>
-       <li><b>Crypto</b> (Bitcoin, Ether…) → <b>en direct via Kraken</b> tant que l'appli est ouverte (CoinGecko en secours), ticker type <code>BTC-EUR</code>.</li>
+       <li><b>ETF Amundi / PEA</b> (CW8, PE500, PAEEM…) et actions Euronext : les cours viennent de <b>Yahoo</b>, gratuit et sans clé. Indiquez le ticker (ex. <code>CW8</code>). L'appli ajoute <code>.PA</code>.</li>
+       <li><b>Crypto</b> (Bitcoin, Ether…) : les cours viennent de <b>Kraken, en direct</b>, tant que l'appli est ouverte (CoinGecko en secours). Le ticker s'écrit <code>BTC-EUR</code>.</li>
        <li>Vérifiez le résultat actif par actif avec le bouton <b>ⓘ</b> à côté de ↻.</li>
      </ul>
-     <div style="font-weight:650;font-size:13px;margin-top:12px">Clé Twelve Data (facultative, pour les actions US)</div>
+     <div style="font-weight:650;font-size:13px;margin-top:12px">Clé Twelve Data (facultative, pour les actions américaines)</div>
      <ol style="font-size:13px;color:var(--ink);line-height:1.7;padding-left:20px;margin:6px 0 0">
-       <li>Allez sur <b>twelvedata.com</b> → <b>Sign up</b> (gratuit, sans carte), confirmez votre e-mail.</li>
-       <li>Ouvrez <b>API Keys</b>, copiez la clé.</li>
-       <li>Ici → <b>Réglages</b> → <b>« Clé API cours boursiers »</b> → collez-la → <b>Enregistrer</b>.</li>
+       <li>Allez sur <b>twelvedata.com</b>, touchez <b>Sign up</b> (gratuit, sans carte) et confirmez votre e-mail.</li>
+       <li>Ouvrez <b>API Keys</b> et copiez la clé.</li>
+       <li>Dans Patrimeo, ouvrez <b>Réglages</b> ▸ <b>Avancé</b>, collez-la dans <b>« Clé API Twelve Data »</b>, puis touchez <b>Enregistrer</b>.</li>
      </ol>
-     <div class="hint" style="margin-top:8px">⚠ Le plan gratuit Twelve Data <b>ne couvre pas Euronext</b> (donc pas les ETF Amundi du PEA) : c'est pour ça qu'on passe par Yahoo. Twelve Data sert juste de secours pour les titres US.</div>
+     <div class="hint" style="margin-top:8px">Le plan gratuit Twelve Data <b>ne couvre pas Euronext</b>, donc pas les ETF Amundi du PEA. Patrimeo utilise Yahoo pour ces titres et garde Twelve Data en secours pour les titres américains.</div>
    </div>
 
    <div class="card pad" style="margin-top:12px">
      <div style="font-weight:700;font-size:14.5px;color:var(--orange)">2 · Synchronisation Google Drive</div>
      <div style="font-size:13px;color:var(--ink2);margin-top:4px">Sauvegardez vos données dans un dossier privé de <b>votre</b> Drive (invisible, chiffré par Google) et retrouvez-les sur vos autres appareils. Rien ne transite par un serveur tiers.</div>
-     <div style="font-weight:650;font-size:13px;margin-top:10px">À faire une seule fois — créer un « ID client » :</div>
+     <div style="font-weight:650;font-size:13px;margin-top:10px">À faire une seule fois, pour créer un « ID client » :</div>
      <ol style="font-size:13px;color:var(--ink);line-height:1.7;padding-left:20px;margin:6px 0 0">
        <li>Ouvrez <b>console.cloud.google.com</b> et connectez-vous.</li>
        <li>En haut, créez un projet (ex. « Patrimeo »).</li>
-       <li>Menu ▸ <b>APIs et services</b> ▸ <b>Bibliothèque</b> → cherche <b>Google Drive API</b> → <b>Activer</b>.</li>
-       <li>Menu ▸ <b>APIs et services</b> ▸ <b>Écran de consentement OAuth</b> → type <b>Externe</b> → renseignez le nom de l'appli et votre e-mail → enregistrez. Dans <b>Utilisateurs test</b>, ajoutez votre adresse Gmail.</li>
-       <li><b>Identifiants</b> ▸ <b>Créer des identifiants</b> ▸ <b>ID client OAuth</b> → type <b>Application Web</b>.</li>
+       <li>Menu ▸ <b>APIs et services</b> ▸ <b>Bibliothèque</b>. Cherchez <b>Google Drive API</b> et touchez <b>Activer</b>.</li>
+       <li>Menu ▸ <b>APIs et services</b> ▸ <b>Écran de consentement OAuth</b>. Choisissez le type <b>Externe</b>, renseignez le nom de l'appli et votre e-mail, puis enregistrez. Dans <b>Utilisateurs test</b>, ajoutez votre adresse Gmail.</li>
+       <li><b>Identifiants</b> ▸ <b>Créer des identifiants</b> ▸ <b>ID client OAuth</b>. Choisissez le type <b>Application Web</b>.</li>
        <li>Dans <b>Origines JavaScript autorisées</b>, ajoutez exactement :<div class="codebox" onclick="copyTxt('${o}')">${o}</div></li>
-       <li>Valide : Google affiche un <b>ID client</b> (finissant par <code>.apps.googleusercontent.com</code>). Copiez-le.</li>
-       <li>Revenez ici → <b>Réglages</b> → champ <b>« ID client Google »</b> → collez-le → <b>Enregistrer</b>.</li>
-       <li>Appuyez sur <b>Synchroniser maintenant</b> → une fenêtre Google s'ouvre → autorisez. C'est fait.</li>
+       <li>Validez. Google affiche un <b>ID client</b> (finissant par <code>.apps.googleusercontent.com</code>). Copiez-le.</li>
+       <li>Dans Patrimeo, ouvrez <b>Réglages</b> ▸ <b>Synchronisation Google Drive</b>, collez-le dans le champ <b>« ID client Google »</b>, puis touchez <b>Enregistrer</b>.</li>
+       <li>Touchez <b>Synchroniser maintenant</b>. Une fenêtre Google s'ouvre. Autorisez l'accès.</li>
      </ol>
-     <div class="hint" style="margin-top:8px">Sur un 2ᵉ appareil : installez l'appli, saisissez le <b>même</b> ID client, puis « Synchroniser maintenant » pour récupérer vos données. En cas d'écart, la version la plus récente gagne.</div>
+     <div class="hint" style="margin-top:8px">Sur un 2ᵉ appareil : installez l'appli, saisissez le <b>même</b> ID client, puis « Synchroniser maintenant » pour récupérer vos données. En cas d'écart, la version la plus récente est gardée.</div>
    </div>
 
    <div class="card pad" style="margin-top:12px">
      <div style="font-weight:700;font-size:14px">Sans configuration ?</div>
-     <div style="font-size:13px;color:var(--ink2);margin-top:4px;line-height:1.6">L'appli fonctionne à 100 % hors-ligne et stocke tout sur l'appareil. Vous pouvez aussi sauvegarder manuellement via <b>Réglages ▸ Exporter mes données</b> (fichier .json).</div>
+     <div style="font-size:13px;color:var(--ink2);margin-top:4px;line-height:1.6">L'appli fonctionne hors ligne et stocke tout sur l'appareil. Vous pouvez aussi enregistrer une copie avec <b>Réglages ▸ Exporter mes données</b> (fichier .json).</div>
    </div>
    <button class="btn primary" style="width:100%;margin-top:16px" onclick="closeSheet();openSettings()">Aller aux Réglages</button>`);}
 function copyTxt(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copié')).catch(()=>{});else toast(t);}
@@ -1753,12 +1761,12 @@ function openModules(){const st=Mods.normalize(DB.settings.modules),MA=Mods.MODU
    <div class="grp"><span>Dans votre appli</span></div><div class="gsub muted">Les flèches règlent l'ordre des onglets de Placements.</div>
    ${on.length?`<div class="lgrp rows">${on.map(m=>`<div class="rw mrow"><span class="ricon on">${svgI(m.icon)}</span><div class="m"><div class="n">${esc(m.label)}</div></div>
      <div class="macts">${m.place?mv(m,-1)+mv(m,1):''}<button class="btn sm" onclick="modToggle('${m.id}',false)">Masquer</button></div></div>`).join('')}</div>`
-     :'<div class="emptybox">Aucun module actif : touchez un module du catalogue pour l\'ajouter.</div>'}
+     :'<div class="emptybox">Aucun module actif. Touchez un module du catalogue pour l\'ajouter.</div>'}
    ${off.length?`<div class="grp"><span>Catalogue</span></div><div class="gsub muted">Touchez un module pour l'ajouter à votre appli.</div>
    <div class="mgrid">${off.map(m=>`<button class="mtile" onclick="modToggle('${m.id}',true)"><span class="mt-top"><span class="ricon">${svgI(m.icon)}</span>${svgI('plus')}</span><span class="mt-n">${esc(m.label)}</span><span class="mt-d">${esc(m.desc)}</span>${Mods.hasData(DB,m.id)?'<span class="tag warn">données masquées</span>':''}</button>`).join('')}</div>`:''}
    <div class="grp"><span>Prévus</span></div><div class="gsub muted">Modules en préparation, ajoutés un par version.</div>
    <div class="mgrid">${MOD_SOON.map(x=>`<div class="mtile soon" aria-disabled="true"><span class="mt-top"><span class="ricon">${svgI(x[0])}</span></span><span class="mt-n">${x[1]}</span><span class="mt-d">${x[2]}</span></div>`).join('')}</div>
-   <div class="note">Masquer un module ne supprime rien : ses données restent enregistrées, sauvegardées, et comptées dans votre patrimoine net et dans votre récap fiscal.</div>`);}
+   <div class="note">Masquer un module ne supprime rien. Ses données restent enregistrées, sauvegardées et comptées dans votre patrimoine net et dans votre récap fiscal.</div>`);}
 function modToggle(id,on){const before=new Set(Mods.active(DB.settings.modules).map(m=>m.id));
   DB.settings.modules=Mods.setOn(DB.settings.modules,id,on);save();renderAll();
   const after=new Set(Mods.active(DB.settings.modules).map(m=>m.id)),also=Mods.MODULES.filter(m=>m.id!==id&&before.has(m.id)!==after.has(m.id)&&m.toggle!==false).map(m=>m.label);
@@ -1882,23 +1890,23 @@ const hq=(k)=>`<button type="button" class="hq" aria-label="Explication" title="
 const HELP={
   per:['PER (plan d\'épargne retraite)',()=>`<p>Un PER se suit comme une assurance-vie : <b>supports</b> (fonds en euros, unités de compte), versements, arbitrages, frais. L'argent est bloqué jusqu'à la retraite, sauf déblocage anticipé (achat de la résidence principale, accidents de la vie).</p>
     <p><b>Avant la retraite</b> : chaque versement déduit réduit votre revenu imposable, dans la limite de votre <b>plafond</b> de l'année. Économie ≈ versement × votre tranche marginale d'imposition.</p>
-    <p><b>À la sortie en capital</b> : la part de versements déduits est imposée au barème (sans prélèvements sociaux), la part de versements non déduits est exonérée, la part de gains supporte ${fin(r2((param('tax.ir.pfu')||0)*100))} % d'impôt et ${fin(r2(taxPS()*100))} % de prélèvements sociaux. Simulez-la depuis la fiche du plan.</p>`],
+    <p><b>À la sortie en capital</b> : la part de versements déduits est imposée au barème (sans prélèvements sociaux), la part de versements non déduits est exonérée, la part de gains supporte ${fin(r2((param('tax.ir.pfu')||0)*100))} % d'impôt et ${fin(r2(taxPS()*100))} % de prélèvements sociaux. Simulez cette sortie depuis la fiche du plan.</p>`],
   perPlafond:['Plafond de déduction',()=>`<p>Vos versements sur un PER sont déductibles jusqu'à un plafond annuel : 10 % de vos revenus d'activité de l'année précédente, entre ${eur0(param('per.plafond.min'))} et ${eur0(param('per.plafond.max'))} pour les versements de ${today().getFullYear()}.</p>
-    <p>Le plafond non utilisé se reporte sur les années suivantes (3 ans, 5 ans pour les plafonds acquis depuis 2026). Le <b>montant exact, reports compris</b>, figure sur votre avis d'impôt (« Plafond épargne retraite ») : indiquez-le, sinon Patrimeo l'estime sans les reports.</p>
+    <p>Le plafond non utilisé se reporte sur les années suivantes (3 ans, 5 ans pour les plafonds acquis depuis 2026). Le <b>montant exact, reports compris</b>, figure sur votre avis d'impôt (« Plafond épargne retraite »). Indiquez-le, sinon Patrimeo l'estime sans les reports.</p>
     <p>Depuis 2026, les versements faits à partir de 70 ans ne sont plus déductibles. Les versements de l'année se déclarent case 6NS (déclarant 1) ou 6NT (déclarant 2) l'année suivante.</p>`],
-  perDed:['Versement déduit ou non',()=>`<p>Par défaut, un versement sur un PER est <b>déduit</b> de vos revenus : il réduit votre impôt aujourd'hui, et sera imposé au barème à la sortie.</p>
-    <p>Vous pouvez renoncer à la déduction (versement <b>non déduit</b>) : pas d'économie aujourd'hui, mais ce capital sortira sans impôt. Seuls les gains seront alors imposés.</p>`],
+  perDed:['Versement déduit ou non',()=>`<p>Par défaut, un versement sur un PER est <b>déduit</b> de vos revenus. Il réduit votre impôt aujourd'hui et sera imposé au barème à la sortie.</p>
+    <p>Vous pouvez renoncer à la déduction (versement <b>non déduit</b>). Vous n'économisez pas d'impôt aujourd'hui, mais ce capital sortira sans impôt. Seuls les gains seront alors imposés.</p>`],
   life:['Assurance-vie',()=>`<p>Un contrat regroupe des <b>supports</b> : le fonds en euros (capital garanti, intérêts crédités chaque année, prélèvements sociaux de ${fin(r2(taxPSr()*100))} % déjà retenus) et des <b>unités de compte</b> (ETF, fonds, SCPI) dont la valeur varie.</p>
-    <p><b>Valeur d'une UC</b> : parts détenues × dernier cours (automatique avec un symbole Yahoo Finance), sinon la dernière valeur relevée sur votre relevé, sinon le montant investi.</p>
+    <p><b>Valeur d'une unité de compte</b> : parts détenues × dernier cours (automatique avec un symbole Yahoo Finance), sinon la dernière valeur relevée sur votre relevé, sinon le montant investi.</p>
     <p><b>Versement</b> = argent nouveau. <b>Arbitrage</b> = déplacement entre supports, sans effet sur la valeur ni sur votre épargne. <b>Frais</b> = prélevés par l'assureur, ils réduisent la valeur sans être un retrait.</p>
     <p><b>Rachat</b> : seule la part de gains est imposable, rachat × (valeur − versements) ÷ valeur. Après 8 ans, abattement annuel de ${eur0(Fin.lifeAbattement('seul',ymd(today()),DB.params))} (seul) ou ${eur0(Fin.lifeAbattement('couple',ymd(today()),DB.params))} (couple), puis ${fin(r2((param('tax.av.ir8')||0)*100))} % d'impôt jusqu'à ${eur0(param('tax.av.seuil')||0)} de versements.</p>`],
-  impLife:['Relevé d\'assurance-vie',()=>`<p>Exportez depuis l'espace client de votre assureur l'historique des opérations (CSV) ou la situation du contrat (valeur de chaque support), ou chargez le PDF.</p><p><b>Opérations</b> : versements, rachats, frais et intérêts sont ajoutés au bon support ; les deux lignes d'un arbitrage (sortie et entrée, même date) deviennent un seul arbitrage. Les doublons sont ignorés.</p><p><b>Situation</b> : la valeur de chaque unité de compte est enregistrée à la date du relevé ; un écart sur le fonds en euros devient un ajustement daté. Un support inconnu de l'appli est créé et repris comme argent déjà détenu. Une copie de sécurité est faite avant l'import.</p>`],
-  lifeGain:['Part de gains d\'un rachat',()=>`<p>Lors d'un rachat, seule la part de gains est imposable. L'appli l'estime : rachat × (valeur du contrat − versements) ÷ valeur, juste avant le rachat.</p><p>Votre assureur indique le montant exact sur l'avis d'opération ou le relevé fiscal (IFU) : saisissez-le ici pour un récap fiscal exact.</p>`],
+  impLife:['Relevé d\'assurance-vie',()=>`<p>Exportez depuis l'espace client de votre assureur l'historique des opérations (CSV) ou la situation du contrat (valeur de chaque support), ou chargez le PDF.</p><p><b>Opérations</b> : versements, rachats, frais et intérêts sont ajoutés au bon support. Les deux lignes d'un arbitrage (sortie et entrée, même date) deviennent un seul arbitrage. Les doublons sont ignorés.</p><p><b>Situation</b> : la valeur de chaque unité de compte est enregistrée à la date du relevé. Un écart sur le fonds en euros devient un ajustement daté. Un support inconnu de l'appli est créé et repris comme argent déjà détenu. Une copie de sécurité est faite avant l'import.</p>`],
+  lifeGain:['Part de gains d\'un rachat',()=>`<p>Lors d'un rachat, seule la part de gains est imposable. L'appli l'estime : rachat × (valeur du contrat − versements) ÷ valeur, juste avant le rachat.</p><p>Votre assureur indique le montant exact sur l'avis d'opération ou le relevé fiscal (IFU). Saisissez-le ici pour un récap fiscal exact.</p>`],
   foyer:['Foyer fiscal',()=>`<p>L'abattement sur les gains des rachats d'assurance-vie de plus de 8 ans est de ${eur0(Fin.lifeAbattement('seul',ymd(today()),DB.params))} par an pour une personne seule, ${eur0(Fin.lifeAbattement('couple',ymd(today()),DB.params))} pour un couple marié ou pacsé soumis à imposition commune. Il est partagé entre tous vos contrats.</p>`],
   jour:['Variation du jour',()=>`<p>Somme des variations de chaque ligne de bourse et de crypto : <b>valeur actuelle − valeur à la clôture de la veille</b>. Le pourcentage est calculé sur la valeur de la veille des lignes concernées.</p>
     <p><b>Actions et ETF</b> : depuis la clôture de la séance précédente, au dernier « Actualiser » (cours différé d'environ 15 min). Le week-end et les jours fériés, c'est la variation de la dernière séance.</p>
     <p><b>Crypto</b> : sur 24 heures glissantes (flux Kraken en direct, sinon dernière actualisation de moins de 6 heures).</p>
-    <p>Une ligne sans cours du jour (cours manuel, source sans variation, actualisation trop ancienne) n'est pas comptée : touchez « Actualiser » dans Bourse. Une ligne achetée aujourd'hui compte pour toute la variation de la journée.</p>`],
+    <p>Une ligne sans cours du jour (cours manuel, source sans variation, actualisation trop ancienne) n'est pas comptée. Touchez « Actualiser » dans Bourse. Une ligne achetée aujourd'hui compte pour toute la variation de la journée.</p>`],
   epargne:['Épargne : comment lire le tableau',()=>`<p><b>Solde</b> : ce qu'il y a sur le produit aujourd'hui, recalculé depuis vos opérations.</p>
     <p><b>Intérêts ${today().getFullYear()}</b> : estimation des intérêts de l'année, nets d'impôt selon la fiscalité du produit. Les jours à venir sont projetés avec le solde actuel.</p>
     <p><b>Intérêts perçus</b> : total des opérations « Intérêts » enregistrées sur le produit (les ajustements de solde n'en font pas partie). Le montant versé net reste visible dans la fiche du produit.</p>
@@ -1906,55 +1914,55 @@ const HELP={
     <p><b>Portefeuille de plateforme</b> (ex. Bricks) : intérêts calculés au jour le jour sur le solde, au taux indiqué.</p>
     <p><b>Assurance-vie</b> : l'abattement annuel est pris en compte après 8 ans.</p>`],
   quinz:['Les intérêts à la quinzaine',()=>`<p>Sur les livrets réglementés (Livret A, LDDS, LEP, Livret Jeune, CEL), les intérêts se calculent par <b>périodes de 15 jours</b> : du 1er au 15 et du 16 à la fin du mois.</p>
-    <ul><li>Un <b>versement</b> rapporte à partir du début de la quinzaine <b>suivante</b>. Versé le 10 mars → intérêts dès le 16 mars. Versé le 20 mars → dès le 1er avril.</li>
-    <li>Un <b>retrait</b> cesse de rapporter dès le début de la quinzaine <b>en cours</b>. Retiré le 20 mars → plus d'intérêts depuis le 16 mars.</li>
+    <ul><li>Un <b>versement</b> rapporte à partir du début de la quinzaine <b>suivante</b>. Versé le 10 mars, il rapporte dès le 16 mars. Versé le 20 mars, il rapporte dès le 1er avril.</li>
+    <li>Un <b>retrait</b> cesse de rapporter dès le début de la quinzaine <b>en cours</b>. Retiré le 20 mars, il ne rapporte plus depuis le 16 mars.</li>
     <li>Les intérêts sont ajoutés au livret une fois par an, le <b>31 décembre</b>.</li></ul>
-    <p>Bon réflexe : verser en fin de quinzaine (le 15 ou le dernier jour du mois), retirer en début de quinzaine (le 1er ou le 16).</p>`],
+    <p>Pour ne pas perdre d'intérêts, versez en fin de quinzaine (le 15 ou le dernier jour du mois) et retirez en début de quinzaine (le 1er ou le 16).</p>`],
   wallet:['Le portefeuille de la plateforme',()=>`<p>L'argent non investi sur Bricks (ou une autre plateforme) reste sur votre portefeuille, rémunéré à son propre taux, <b>calculé au jour le jour</b>.</p>
     <ul><li>Un projet <b>payé depuis le portefeuille</b> en débite le montant.</li>
     <li>Chaque versement mensuel que vous <b>cochez</b> y est crédité, net du prélèvement à la source (PFU ${fin(r2(taxPFU()*100))} %). Vous pouvez corriger le montant dans les opérations.</li>
     <li>« <b>Capital reçu</b> » à l'échéance y recrédite le capital.</li>
-    <li>« <b>+ Intérêts reçus</b> » enregistre la rémunération du portefeuille, préremplie avec l'estimation : remplacez-la par le montant réel.</li></ul>
-    <p>Pour un portefeuille existant, saisissez son solde actuel : seuls les prochains mouvements sont ajoutés automatiquement, jamais l'historique. Quand le taux change, saisissez le nouveau avec sa date : l'ancien reste utilisé pour les jours passés.</p>`],
-  rate:['Taux annuel',()=>`<p>Laissez vide pour un livret réglementé : le taux officiel en vigueur est appliqué automatiquement, avec ses changements.</p>
+    <li>« <b>+ Intérêts reçus</b> » enregistre la rémunération du portefeuille, préremplie avec l'estimation. Remplacez-la par le montant réel.</li></ul>
+    <p>Pour un portefeuille existant, saisissez son solde actuel. L'appli ajoute les prochains mouvements, jamais l'historique. Quand le taux change, saisissez le nouveau avec sa date. L'ancien reste utilisé pour les jours passés.</p>`],
+  rate:['Taux annuel',()=>`<p>Laissez vide pour un livret réglementé. L'appli applique le taux officiel en vigueur et ses changements.</p>
     <p>Pour un produit à taux libre (livret bancaire, portefeuille de plateforme, assurance-vie…), saisissez le taux et sa date d'entrée en vigueur. Un nouveau taux s'ajoute à l'historique, sans effacer l'ancien.</p>`],
   solde:['Solde actuel',()=>`<p>Le solde est calculé depuis les opérations. Si vous le modifiez ici, l'écart est enregistré comme une opération : dépôt d'ouverture pour un produit sans opération, sinon « Ajustement » daté d'aujourd'hui.</p><p>Le compte courant sert de base au Budget.</p>`],
-  crowdAuto:['Versements reçus automatiquement',()=>`<p>Pour chaque projet « En cours », chaque échéance est comptée reçue à sa date et son montant net est crédité sur le portefeuille lié.</p><p>À l'activation, les échéances passées non cochées sont marquées reçues sans être recréditées : le solde de votre portefeuille les contient déjà.</p><p>Un projet « Retard » ou « Défaut » n'est jamais pointé automatiquement. Un mois différent se corrige en touchant la ligne dans l'échéancier.</p>`],
-  crowdDue:['Échéancier',()=>`<p>Montants nets : intérêts bruts (capital restant × taux ÷ 12) moins le prélèvement à la source (PFU ${fin(r2(taxPFU()*100))} %).</p><p>Touchez une échéance pour saisir le montant réellement reçu ou la marquer « pas encore reçue ». Après un remboursement anticipé, les intérêts sont recalculés sur le capital restant à partir de l'échéance suivante ; si la plateforme a payé ce mois-là au prorata, corrigez simplement ce versement.</p>`],
+  crowdAuto:['Versements reçus automatiquement',()=>`<p>Pour chaque projet « En cours », chaque échéance est comptée reçue à sa date et son montant net est crédité sur le portefeuille lié.</p><p>À l'activation, les échéances passées non cochées sont marquées reçues sans être recréditées, car le solde de votre portefeuille les contient déjà.</p><p>Un projet « Retard » ou « Défaut » n'est jamais pointé automatiquement. Un mois différent se corrige en touchant la ligne dans l'échéancier.</p>`],
+  crowdDue:['Échéancier',()=>`<p>Montants nets : intérêts bruts (capital restant × taux ÷ 12) moins le prélèvement à la source (PFU ${fin(r2(taxPFU()*100))} %).</p><p>Touchez une échéance pour saisir le montant reçu ou la marquer « pas encore reçue ». Après un remboursement anticipé, les intérêts sont recalculés sur le capital restant à partir de l'échéance suivante. Si la plateforme a payé ce mois-là au prorata, corrigez ce versement.</p>`],
   ref:['Depuis le 1er janvier',()=>{const R=consolidate().ref;return `<p>La valeur au 1er janvier est <b>reconstituée</b> à partir de vos données : soldes d'épargne au 31 décembre, titres détenus à leur cours de clôture de fin d'année (sinon à leur prix de revient), projets en cours, biens à leur estimation, moins le capital restant dû des crédits.</p>
     <p>La variation se décompose en <b>épargne versée</b> (argent nouveau placé ou versé dans l'année, capital de crédit remboursé) et en <b>gains</b> (le reste : intérêts, plus-values, loyers…).</p>
     <p>L'argent que vous possédiez déjà avant de l'enregistrer (« Reprise d'existant ») n'est compté ni comme épargne ni comme gain.</p>
     <p>${R.manual?'Une valeur saisie à la main est utilisée (Réglages ▸ Avancé).':'Vous pouvez imposer une autre valeur dans Réglages ▸ Avancé.'}</p>`;}],
-  reprise:['Argent déjà détenu',()=>`<p>Cochez cette case quand vous enregistrez un compte qui existait déjà : son solde est une <b>reprise d'existant</b>. Il entre dans votre patrimoine sans être compté comme une épargne nouvelle de l'année, ni comme un gain.</p><p>Décochez-la seulement si vous venez réellement de verser cet argent.</p>`],
+  reprise:['Argent déjà détenu',()=>`<p>Cochez cette case quand vous enregistrez un compte qui existait déjà. Son solde est une <b>reprise d'existant</b>. Il entre dans votre patrimoine sans être compté comme une épargne nouvelle de l'année, ni comme un gain.</p><p>Décochez-la seulement si vous venez de verser cet argent.</p>`],
   logos:['Logos des produits',()=>`<p>Les cryptos affichent leur logo officiel, fourni par CoinGecko.</p><p>Pour les actions et les ETF, Patrimeo utilise <b>Brandfetch</b>, qui retrouve le logo à partir de l'<b>ISIN</b>. Créez un compte gratuit sur brandfetch.com, ouvrez la page développeur et copiez votre <b>identifiant client</b> (Client ID) ici.</p><p>Seul l'ISIN est envoyé, jamais vos quantités ni vos montants. Sans identifiant, ou si un logo est introuvable, les initiales du produit s'affichent.</p>`],
-  repart:['Répartition',()=>`<p><b>Brute</b> : part de chaque classe d'actifs dans la valeur totale de vos actifs.</p><p><b>Nette de crédits</b> : l'immobilier est diminué du capital restant dû, pour voir ce qui vous appartient réellement.</p>`],
+  repart:['Répartition',()=>`<p><b>Brute</b> : part de chaque classe d'actifs dans la valeur totale de vos actifs.</p><p><b>Nette de crédits</b> : l'immobilier est diminué du capital restant dû, pour voir ce qui vous appartient.</p>`],
   perf:['Performance des placements',()=>`<p>Calculée sur vos <b>placements financiers</b> : bourse, crypto, épargne et crowdfunding. Le compte courant, l'immobilier et les crédits n'en font pas partie.</p>
-    <p><b>Rendement (TRI)</b> : tient compte de la date et du montant de chaque versement. Affiché après 3 mois de recul ; annualisé seulement au-delà d'un an.</p>
-    <p><b>Performance (TWR)</b> : mesure la gestion indépendamment des versements, à partir des relevés de chaque début de mois.</p>`],
-  cryptoVg:['Valeur totale de vos cryptos',()=>`<p>La plus-value imposable d'une vente de crypto se calcule sur l'ensemble de votre portefeuille crypto (article 150 VH bis du CGI, formulaire 2086) : il faut sa valeur totale juste avant la vente, toutes plateformes confondues.</p><p>Laissez vide pour un calcul automatique (quantités détenues × prix de la vente pour la crypto vendue, dernier cours connu pour les autres). Ventes de l'année ≤ ${eur0(param('crypto.seuil.cessions'))} : non imposables.</p>`],
+    <p><b>Rendement (TRI)</b> : il tient compte de la date et du montant de chaque versement. L'appli l'affiche après 3 mois de recul et l'annualise au-delà d'un an.</p>
+    <p><b>Performance (TWR)</b> : elle mesure la gestion sans l'effet des versements, à partir des relevés de chaque début de mois.</p>`],
+  cryptoVg:['Valeur totale de vos cryptos',()=>`<p>La plus-value imposable d'une vente de crypto se calcule sur l'ensemble de votre portefeuille crypto (article 150 VH bis du CGI, formulaire 2086). Il faut sa valeur totale juste avant la vente, toutes plateformes confondues.</p><p>Laissez vide pour un calcul automatique (quantités détenues × prix de la vente pour la crypto vendue, dernier cours connu pour les autres). Ventes de l'année ≤ ${eur0(param('crypto.seuil.cessions'))} : non imposables.</p>`],
   seuils:['Seuils de revente',()=>`<p><b>Point mort</b> : votre prix de revient. <b>Frais couverts</b> : prix à partir duquel les frais de vente sont couverts. <b>+${(DB.settings.objNet*100).toFixed(0)} % net</b> : prix de vente pour atteindre votre objectif après frais et impôt (objectif modifiable dans les Réglages).</p>`],
   crowd:['Crowdfunding',()=>`<p>Le versement mensuel est calculé depuis le taux annuel : capital restant × taux ÷ 12.</p>
     <p>Cochez chaque versement reçu. <b>Case rouge</b> : versement échu non encore coché. <b>Pointillés</b> : à venir.</p>
     <p>Un projet en retard ou en défaut reste compté dans votre patrimoine jusqu'à « Capital reçu ».</p>`],
   bourse:['Cours des actions, ETF et cryptos',()=>`<p><b>Crypto</b> : cours en direct (Kraken) tant que l'appli est ouverte, avec la variation sur 24 h.</p>
-    <p><b>Actions et ETF</b> : ↻ actualise les cours via Yahoo (couvre Euronext, le PEA et les ETF Amundi, sans clé), avec un différé d'environ 15 minutes, et affiche la variation du jour.</p><p>Les lignes sont regroupées par enveloppe (PEA, compte-titres, plateformes crypto) avec leur sous-total. ⓘ détaille, ligne par ligne, ce qui a réussi ou échoué.</p>`],
-  prices:['Détail des cours',()=>`<p>✓ mis à jour · ✎ cours manuel · ⚠ échec.</p><p>Si un ETF Amundi échoue : ouvrez-le ▸ Modifier, réglez <b>Source = Yahoo</b> et vérifiez le <b>symbole Yahoo</b> (ex. <code>CW8.PA</code>, <code>PE500.PA</code>, <code>PAEEM.PA</code>). Les cours Euronext ne sont pas couverts par le plan gratuit Twelve Data, Yahoo oui.</p>`],
-  src:['Source des cours',()=>`<p>ETF Amundi / PEA : laissez <b>Auto</b>. L'appli interroge Yahoo (ex. ticker <code>CW8</code> → <code>CW8.PA</code>), gratuit et sans clé.</p><p>Crypto : en direct via Kraken, CoinGecko en secours (<code>BTC-EUR</code>). Twelve Data (clé) sert de secours pour les actions US.</p><p>Si un ETF ne remonte pas, forcez <b>Yahoo</b> et saisissez le symbole exact (ex. <code>PE500.PA</code>).</p>`],
-  live:['Cours crypto en direct',()=>`<p>Seuls les noms des paires (ex. BTC/EUR) sont envoyés à Kraken : aucun montant, aucune donnée personnelle.</p><p>La connexion se coupe dès que l'appli passe en arrière-plan.</p>`],
+    <p><b>Actions et ETF</b> : ↻ actualise les cours avec Yahoo, sans clé. Yahoo couvre Euronext, le PEA et les ETF Amundi, avec un différé d'environ 15 minutes. La variation du jour s'affiche.</p><p>Les lignes sont regroupées par enveloppe (PEA, compte-titres, plateformes crypto) avec leur sous-total. ⓘ détaille, ligne par ligne, ce qui a réussi ou échoué.</p>`],
+  prices:['Détail des cours',()=>`<p>✓ mis à jour · ✎ cours manuel · ⚠ échec.</p><p>Si un ETF Amundi échoue, ouvrez-le, touchez Modifier, réglez <b>Source = Yahoo</b> et vérifiez le <b>symbole Yahoo</b> (ex. <code>CW8.PA</code>, <code>PE500.PA</code>, <code>PAEEM.PA</code>). Yahoo couvre Euronext. Le plan gratuit Twelve Data ne le couvre pas.</p>`],
+  src:['Source des cours',()=>`<p>ETF Amundi / PEA : laissez <b>Auto</b>. L'appli interroge Yahoo, gratuit et sans clé. Le ticker <code>CW8</code> devient <code>CW8.PA</code>.</p><p>Crypto : en direct avec Kraken, CoinGecko en secours (<code>BTC-EUR</code>). Twelve Data (clé) sert de secours pour les actions US.</p><p>Si le cours d'un ETF ne s'affiche pas, choisissez <b>Yahoo</b> et saisissez le symbole exact (ex. <code>PE500.PA</code>).</p>`],
+  live:['Cours crypto en direct',()=>`<p>Seuls les noms des paires (ex. BTC/EUR) sont envoyés à Kraken, sans montant ni donnée personnelle.</p><p>La connexion se coupe dès que l'appli passe en arrière-plan.</p>`],
   peaVers:['Versements sur le PEA',()=>`<p>Les versements (argent déposé sur le PEA) comptent pour le plafond de ${eur0(param('ceil.PEA')||0)}. Une vente ne libère pas de plafond.</p>`],
   budgets:['Budgets par catégorie',()=>`<p>Fixez une limite mensuelle par catégorie. Une alerte s'affiche quand vous la dépassez.</p>`],
-  evo:['Évolution du patrimoine',()=>`<p>Un point est ajouté automatiquement à chaque changement de mois. Vous pouvez aussi figer un repère via les Réglages.</p>`],
-  recurring:['Dépenses récurrentes',()=>`<p>Loyer, abonnements, assurances : elles se déduisent automatiquement du compte courant à chaque échéance passée, à l'ouverture de l'appli.</p>`],
+  evo:['Évolution du patrimoine',()=>`<p>L'appli ajoute un point à chaque changement de mois. Vous pouvez aussi figer un repère dans les Réglages.</p>`],
+  recurring:['Dépenses récurrentes',()=>`<p>Loyer, abonnements, assurances… À l'ouverture, l'appli déduit du compte courant chaque échéance passée.</p>`],
   resale:['Achat-revente',()=>`<p><b>Coût</b> = prix d'achat + frais d'achat. <b>Marge brute</b> = vente − coût. <b>Marge nette</b> = marge brute − frais de plateforme et d'envoi.</p><p>Le régime fiscal se choisit dans Réglages ▸ Ma situation fiscale.</p>`],
-  resaleRegime:['Régime de l\'achat-revente',()=>`<p>Acheter pour revendre avec profit est une activité commerciale (micro-BIC : imposition sur le chiffre d'affaires après abattement).</p><p>Revendre ses propres affaires d'occasion n'est pas imposable, sauf objet vendu plus de 5 000 € et bijoux / objets d'art.</p>`],
+  resaleRegime:['Régime de l\'achat-revente',()=>`<p>Acheter pour revendre avec profit est une activité commerciale (régime micro-BIC, imposé sur le chiffre d'affaires après abattement).</p><p>Revendre ses propres affaires d'occasion n'est pas imposable, sauf un objet vendu plus de 5 000 €, les bijoux et les objets d'art.</p>`],
   rules:['Règles de catégories',()=>`<p>Si le libellé d'une dépense contient le mot-clé, elle reçoit la catégorie choisie, à l'import de relevé comme à la saisie.</p><p>Vos règles passent avant les règles intégrées.</p>`],
-  impSaving:['Relevé d\'un compte d\'épargne',()=>`<p>Les opérations du relevé sont rattachées au compte choisi : versements, retraits, intérêts, et virements avec votre compte courant (comptés une seule fois, même si vous importez aussi le relevé du compte courant).</p><p>Le <b>solde au début du relevé</b> aligne l'historique : un ajustement daté de la veille est ajouté, rien n'est effacé. À la fin, l'appli compare son solde avec le dernier solde du relevé.</p><p>Pour un livret réglementé, les intérêts de l'année sont ensuite recalculés quinzaine par quinzaine sur vos vrais mouvements.</p>`],
-  import:['Importer un relevé',()=>`<p>Avant d'importer, la <b>croix</b> retire une ligne de la liste. Rien n'est supprimé dans l'appli.</p><p>Tout relevé CSV de banque (ligne de titres, colonnes et format reconnus automatiquement), relevé d'un compte d'épargne (onglet Épargne) export de plateforme crypto (Bitstack, Kraken, Coinbase…) ou historique de bourse d'un PEA ou compte-titres (BoursoBank…), ou avis d'opéré PDF de votre courtier.</p><p>Les opérations déjà importées sont ignorées.</p>`],
+  impSaving:['Relevé d\'un compte d\'épargne',()=>`<p>Les opérations du relevé sont rattachées au compte choisi : versements, retraits, intérêts, et virements avec votre compte courant (comptés une seule fois, même si vous importez aussi le relevé du compte courant).</p><p>Le <b>solde au début du relevé</b> aligne l'historique. L'appli ajoute un ajustement daté de la veille et n'efface rien. À la fin, l'appli compare son solde avec le dernier solde du relevé.</p><p>Pour un livret réglementé, les intérêts de l'année sont ensuite recalculés quinzaine par quinzaine sur vos vrais mouvements.</p>`],
+  import:['Importer un relevé',()=>`<p>Avant d'importer, la <b>croix</b> retire une ligne de la liste. Rien n'est supprimé dans l'appli.</p><p>L'appli lit ces fichiers :</p><ul><li>relevé CSV de toute banque : la ligne de titres, les colonnes et le format sont reconnus ;</li><li>relevé d'un compte d'épargne (onglet Épargne) ;</li><li>export d'une plateforme crypto (Bitstack, Kraken, Coinbase…) ;</li><li>historique de bourse d'un PEA ou d'un compte-titres (BoursoBank…) ;</li><li>avis d'opéré PDF de votre courtier.</li></ul><p>Les opérations déjà importées sont ignorées.</p>`],
   impStk:['Titres du relevé',()=>`<p>Chaque titre est relié à votre ligne de même code ISIN, sinon de même nom. S'il n'existe pas encore, il est créé.</p><p>Indiquez son <b>symbole</b> (ex. CW8) pour que son cours s'actualise. Sans symbole, l'appli garde le dernier cours du relevé.</p>`],
-  impTypes:['Types de ligne',()=>`<p><b>Achat</b> : ajouté à votre prix de revient.</p><p><b>Gratuit</b> (parrainage, bonus) : crypto reçue à coût nul, comptée dans la valeur mais pas dans la somme investie.</p><p><b>Corriger</b> : un bonus enregistré comme un achat payant passe à un coût nul ; une opération rangée dans la mauvaise crypto est déplacée.</p><p><b>Ignorer</b> : retrait vers votre portefeuille ou dépôt d'euros, qui ne sont ni des achats ni des ventes.</p>`],
+  impTypes:['Types de ligne',()=>`<p><b>Achat</b> : ajouté à votre prix de revient.</p><p><b>Gratuit</b> (parrainage, bonus) : crypto reçue à coût nul, comptée dans la valeur mais pas dans la somme investie.</p><p><b>Corriger</b> : un bonus enregistré comme un achat payant passe à un coût nul. Une opération rangée dans la mauvaise crypto est déplacée.</p><p><b>Ignorer</b> : retrait vers votre portefeuille ou dépôt d'euros, qui ne sont ni des achats ni des ventes.</p>`],
   notif:['Rappels',()=>`<p>Alerte à l'ouverture : budget dépassé, versement Bricks à pointer, plafond d'épargne proche, objectif en retard, seuil de déclaration DAC7.</p>`],
-  params:['Paramètres réglementaires',()=>`<p>Taux, plafonds et seuils utilisés par les calculs, avec leur date d'entrée en vigueur.</p><p>Quand une règle change, ajoutez la nouvelle valeur à sa date : l'ancienne reste utilisée pour les périodes passées.</p>`],
-  lock:['Verrouillage',()=>`<p>Le code est demandé quand vous ouvrez l'appli, puis plus jusqu'à ce que vous la fermiez : actualiser, installer une mise à jour ou choisir un fichier ne le redemandent pas.</p><p>Vous pouvez aussi le faire redemander après 1, 5 ou 15 minutes passées hors de l'appli. Avec « À l'ouverture de l'appli », il est redemandé si l'appli reste plus de 4 heures en arrière-plan.</p><p>C'est un écran de protection : vos données ne sont pas chiffrées.</p>`],
+  params:['Paramètres réglementaires',()=>`<p>Taux, plafonds et seuils utilisés par les calculs, avec leur date d'entrée en vigueur.</p><p>Quand une règle change, ajoutez la nouvelle valeur à sa date. L'ancienne reste utilisée pour les périodes passées.</p>`],
+  lock:['Verrouillage',()=>`<p>L'appli demande le code à l'ouverture. Elle ne le redemande pas quand vous actualisez, installez une mise à jour ou choisissez un fichier.</p><p>Vous pouvez aussi le faire redemander après 1, 5 ou 15 minutes passées hors de l'appli. Avec « À l'ouverture de l'appli », il est redemandé si l'appli reste plus de 4 heures en arrière-plan.</p><p>Le code protège l'écran. Il ne chiffre pas vos données.</p>`],
 };
 function showHelp(k){const h=HELP[k];if(!h)return;$('#hlp-t').textContent=h[0];$('#hlp-b').innerHTML=h[1]();$('#hlp').classList.add('on');}
 function hideHelp(){$('#hlp').classList.remove('on');}
@@ -2034,7 +2042,7 @@ function saveLife(i){const name=$('#l_name').value.trim();if(!name){toast('Nom d
 // Conversion d'un produit « Assurance-vie » simple : un fonds en euros reprend le taux et toutes les opérations.
 // Copie de sécurité avant ; le patrimoine doit rester identique au centime, sinon on annule.
 function convertLife(i){const s=DB.savings[i];if(!s||s.life||s.type!=='Assurance-vie')return;
-  if(!confirm('Convertir « '+s.name+' » en contrat complet ?\nSon solde devient le fonds en euros ; vous pourrez ensuite ajouter des unités de compte. Une copie de sécurité est faite avant.'))return;
+  if(!confirm('Convertir « '+s.name+' » en contrat complet ?\nSon solde devient le fonds en euros. Vous pourrez ensuite ajouter des unités de compte. Une copie de sécurité est faite avant.'))return;
   backupLocal('Avant conversion du contrat « '+s.name+' » (v28)');
   const before=r2(+s.cap||0),net0=consolidate().net,snap=JSON.stringify({s,m:DB.movements.filter(m=>m.p===s.name||m.p2===s.name)});
   const rates=(Array.isArray(s.rates)&&s.rates.length)?s.rates.map(x=>Object.assign({},x)):(rateFor(s)?[{from:s.open||'2000-01-01',rate:rateFor(s)}]:[]);
@@ -2042,7 +2050,7 @@ function convertLife(i){const s=DB.savings[i];if(!s||s.life||s.type!=='Assurance
   const touched=[];DB.movements.forEach(m=>{if(m.p===s.name&&m.fund==null){m.fund='f1';touched.push(m);}});
   recalcBalances();
   if(Math.abs(r2(+s.cap||0)-before)>=0.005||Math.abs(r2(consolidate().net-net0))>=0.005){ // ne devrait jamais arriver : on revient en arrière
-    delete s.life;touched.forEach(m=>delete m.fund);recalcBalances();toast('Conversion annulée : le solde ne correspondait pas',true);return;}
+    delete s.life;touched.forEach(m=>delete m.fund);recalcBalances();toast('Conversion annulée. Le solde ne correspondait pas',true);return;}
   if(!modOn('life'))DB.settings.modules=Mods.setOn(DB.settings.modules,'life',true);
   save();closeSheet();renderAll();lifeDetail(i);toast('Contrat converti, solde inchangé ('+eur0(before)+')');}
 // Fiche du contrat : valeur, supports, opérations
@@ -2081,9 +2089,9 @@ function editFund(i,fid){const s=DB.savings[i],f=fid?lifeFund(s,fid):{id:'',kind
      <div class="hint">${(f.rates||[]).length?'Historique : '+f.rates.slice().sort((a,b)=>a.from<b.from?1:-1).map(x=>fin(r2(x.rate*10000)/100)+' % depuis le '+pd(x.from).toLocaleDateString('fr-FR')).join(' · '):'Le taux sert à estimer les intérêts de l\'année. Un nouveau taux s\'ajoute à l\'historique.'}</div></div>
    <div id="u_uc"><div class="two"><div class="field"><label>Symbole (cours automatique)</label><input id="u_sym" value="${esc(f.sym||'')}" placeholder="CW8.PA, 0P0000…" autocapitalize="characters"></div>
        <div class="field"><label>Dernier cours (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="u_px" value="${fin(f.px??'')}"></div></div>
-     <div class="hint" style="margin-top:-4px">${f.pxD?'Cours du '+pd(f.pxD).toLocaleDateString('fr-FR')+' · ':''}Avec un symbole Yahoo Finance, le cours se met à jour avec « Cours » (onglet Assurance-vie) ou ↻. La valeur = parts détenues × cours (saisissez les parts dans les opérations).</div>
+     <div class="hint" style="margin-top:-4px">${f.pxD?'Cours du '+pd(f.pxD).toLocaleDateString('fr-FR')+' · ':''}Avec un symbole Yahoo Finance, le cours se met à jour avec « Cours » (onglet Assurance-vie) ou ↻. Valeur = parts détenues × cours. Saisissez les parts dans les opérations.</div>
      <div class="two" style="margin-top:10px"><div class="field"><label>Ou valeur relevée sur le relevé (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="u_val"></div><div class="field"><label>À la date du</label><input type="date" id="u_vald" value="${ymd(today())}"></div></div>
-     <div class="hint">${(f.vals||[]).length?'Valeurs relevées : '+f.vals.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,4).map(x=>eur0(x.v)+' le '+pd(x.d).toLocaleDateString('fr-FR')).join(' · ')+'. ':''}Pour une UC sans cours (SCPI, fonds maison) : la valeur relevée, puis les opérations suivantes s'y ajoutent.</div></div>
+     <div class="hint">${(f.vals||[]).length?'Valeurs relevées : '+f.vals.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,4).map(x=>eur0(x.v)+' le '+pd(x.d).toLocaleDateString('fr-FR')).join(' · ')+'. ':''}Pour une unité de compte sans cours (SCPI, fonds maison), l'appli part de la valeur relevée et y ajoute les opérations suivantes.</div></div>
    ${F?`<div class="t-sub" style="margin-top:10px">Valeur aujourd'hui : <b>${eur0(F.value)}</b>${F.units!=null?' · '+QTY(F.units)+' parts':''}</div>`:''}
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveFund(${i},'${fid||''}')">Enregistrer</button>${fid&&!used&&s.life.funds.length>1?`<button class="btn" onclick="delFund(${i},'${fid}')" style="color:var(--neg)">Supprimer</button>`:''}</div>`);
   fundFields();}
@@ -2099,7 +2107,7 @@ function saveFund(i,fid){const s=DB.savings[i],name=$('#u_name').value.trim();if
   save();renderAll();lifeDetail(i);toast('Support enregistré');}
 function delFund(i,fid){const s=DB.savings[i];if(DB.movements.some(m=>(m.p===s.name||m.p2===s.name)&&(m.fund===fid||m.fund2===fid))){toast('Ce support a des opérations',true);return;}
   s.life.funds=s.life.funds.filter(f=>f.id!==fid);save();renderAll();lifeDetail(i);toast('Support supprimé');}
-// Opération du contrat : versement, rachat, arbitrage, frais, intérêts, ajustement (montant en €, parts facultatives pour une UC)
+// Opération du contrat : versement, rachat, arbitrage, frais, intérêts, ajustement (montant en €, parts facultatives pour une unité de compte)
 function editLifeOp(i,gi,t){const s=DB.savings[i],m=gi>=0?DB.movements[gi]:{d:ymd(today()),t:t||'Dépôt',m:'',q:'',q2:'',n:'',fund:Fin.lifeDefaultFund(s.life),fund2:''};
   if(gi>=0&&m.t==='Transfert'){editMov(gi);return;} // transfert entre comptes : éditeur général
   lifeOpI=i;const isPer=s.type==='PER',LIFE_T=isPer?PER_T:LIFE_T0;
@@ -2122,9 +2130,9 @@ function lifeOpFields(){const t=$('#o_t').value,s=DB.savings[lifeOpI];if(!s)retu
   const isPer=s.type==='PER';if($('#o_wded'))$('#o_wded').style.display=t==='Dépôt'||t==='Reprise'?'':'none';
   $('#o_w2').style.display=arb?'':'none';$('#o_wgp').style.display=t==='Retrait'&&!isPer?'':'none';$('#o_wq').style.display=uc($('#o_f').value)?'':'none';$('#o_wq2').style.display=arb&&uc($('#o_f2').value)?'':'none';
   $('#o_fl').textContent=arb?'Depuis le support':'Support';$('#o_ql').textContent=t==='Dépôt'||t==='Reprise'?'Parts achetées (facultatif)':'Parts vendues (facultatif)';
-  $('#o_h').textContent=(isPer?{Dépôt:'Argent nouveau versé sur le plan. Déduit de vos revenus : il réduit votre impôt, dans la limite de votre plafond (onglet PER).',Retrait:'Sortie en capital (retraite) ou déblocage anticipé. Simulez l\'impôt depuis la fiche du plan.'}:{})[t]||{Dépôt:'Argent nouveau versé sur le contrat : compte dans votre épargne de l\'année.',Retrait:'Argent sorti du contrat. La part de gains est imposable (récap fiscal).',
-    Arbitrage:'Déplacement entre supports : la valeur du contrat ne change pas, ce n\'est ni un versement ni un rachat.',Frais:'Frais de gestion ou d\'arbitrage prélevés par l\'assureur : ils réduisent la valeur, sans être un retrait.',
-    Intérêts:'Intérêts du fonds en euros crédités (nets de prélèvements sociaux) : un gain, pas un versement.',Ajustement:'Corrige la valeur d\'un support : montant positif ou négatif.',Reprise:'Argent déjà détenu au début du suivi : ni versement ni gain.'}[t]||'';}
+  $('#o_h').textContent=(isPer?{Dépôt:'Argent nouveau versé sur le plan. Déduit de vos revenus, il réduit votre impôt dans la limite de votre plafond (onglet PER).',Retrait:'Sortie en capital (retraite) ou déblocage anticipé. Simulez l\'impôt depuis la fiche du plan.'}:{})[t]||{Dépôt:'Argent nouveau versé sur le contrat, compté dans votre épargne de l\'année.',Retrait:'Argent sorti du contrat. La part de gains est imposable (récap fiscal).',
+    Arbitrage:'Déplacement entre supports. La valeur du contrat ne change pas. Ce n\'est ni un versement ni un rachat.',Frais:'Frais de gestion ou d\'arbitrage prélevés par l\'assureur. Ils réduisent la valeur sans être un retrait.',
+    Intérêts:'Intérêts du fonds en euros crédités (nets de prélèvements sociaux). C\'est un gain, pas un versement.',Ajustement:'Corrige la valeur d\'un support. Le montant peut être positif ou négatif.',Reprise:'Argent déjà détenu au début du suivi. Ce n\'est ni un versement ni un gain.'}[t]||'';}
 function saveLifeOp(i,gi){const s=DB.savings[i],t=$('#o_t').value,d=val('o_d'),m=num('o_m'),fund=$('#o_f').value;
   if(!d){toast('Date ?',true);return;}if(m==null||(t!=='Ajustement'&&!(m>0))){toast('Montant ?',true);return;}
   const fund2=t==='Arbitrage'?$('#o_f2').value:null;if(t==='Arbitrage'&&fund2===fund){toast('Choisissez deux supports différents',true);return;}
@@ -2146,7 +2154,7 @@ function lifeSim(i){const s=DB.savings[i],t=ymd(today()),B=lifeRachatBase(s,t,nu
      :`<div class="memo">${svgI('info')}<div><div class="t">Contrat de moins de 8 ans${d8?' (8 ans le '+pd(d8).toLocaleDateString('fr-FR')+')':''}</div><div class="d">Les gains sont imposés à ${fin(r2(lifeTaxCtx().ir*100))} % (ou au barème si vous le choisissez sur votre déclaration). Après 8 ans, un abattement annuel de ${eur0(Fin.lifeAbattement(DB.settings.foyer,t,DB.params))} s'applique d'abord.</div></div></div>`}
    <div id="sim_r"></div>
    <button class="btn primary wide" onclick="lifeSimSave(${i})">Enregistrer ce rachat</button>
-   <div class="note">Estimation, à date d'aujourd'hui. L'assureur retient un acompte d'impôt et les prélèvements sociaux au moment du rachat ; l'impôt définitif est calculé sur votre déclaration. Versements antérieurs au 27/09/2017 : régime antérieur non simulé.</div>`);
+   <div class="note">Estimation à la date d'aujourd'hui. L'assureur retient un acompte d'impôt et les prélèvements sociaux au moment du rachat. L'impôt définitif est calculé sur votre déclaration. Le simulateur ne tient pas compte du régime propre aux versements antérieurs au 27/09/2017.</div>`);
   lifeSimCalc(i);}
 function lifeSimCalc(i){const s=DB.savings[i],t=ymd(today()),B=lifeRachatBase(s,t,null),C=lifeTaxCtx(t),R=Math.min(num('sim_m')||0,B.value);
   const T=Fin.lifeRachatTax(Object.assign({},C,B,{rachat:R,abatLeft:fiscalData().av.abatLeft}));
@@ -2157,8 +2165,8 @@ function lifeSimCalc(i){const s=DB.savings[i],t=ymd(today()),B=lifeRachatBase(s,
     ${row('Prélèvements sociaux',eur(T.ps)+(T.ps>0?' · sur la part en unités de compte':' · déjà prélevés sur le fonds en euros'),T.ps>0?'neg':'')}
     ${row('Vous recevez',`<b style="font-size:16px">${eur(T.net)}</b>`)}</div>
     ${(num('sim_m')||0)>B.value?`<div class="hint" style="color:var(--warn)">Montant ramené à la valeur du contrat (${eur0(B.value)}).</div>`:''}
-    ${C.versedAll>C.seuil&&T.over8?`<div class="hint">Vos versements dépassent ${eur0(C.seuil)} (tous contrats) : une partie des gains est imposée à 12,8 %.</div>`:''}
-    ${B.est?'<div class="hint">Une unité de compte est estimée à son montant investi : résultat approximatif.</div>':''}`;
+    ${C.versedAll>C.seuil&&T.over8?`<div class="hint">Vos versements dépassent ${eur0(C.seuil)}, tous contrats compris. Une partie des gains est imposée à 12,8 %.</div>`:''}
+    ${B.est?'<div class="hint">Une unité de compte est estimée à son montant investi. Le résultat est approximatif.</div>':''}`;
   return T;}
 function lifeSimSave(i){const R=num('sim_m');if(!(R>0)){toast('Montant ?',true);return;}editLifeOp(i,-1,'Retrait');$('#o_m').value=fin(r2(R));}
 function delLifeOp(i,gi){if(dropMov(gi))lifeDetail(i);}
@@ -2170,7 +2178,7 @@ async function lifeUcPrices(fx,rep){let n=0;
     else rep.push([s.name+' · '+f.name,0,'cours indisponible pour '+f.sym]);}
   return n;}
 async function lifeRefresh(){if(!lifeContracts().some(({s})=>s.life.funds.some(f=>f.kind!=='euro'&&f.sym))){toast('Aucune unité de compte avec un symbole',true);return;}
-  toast('Actualisation des cours des UC…');const rep=[];let fx=DB.settings.eurusd||0.92;const q=await quoteVia('EURUSD=X');if(q&&q.price)fx=1/q.price;
+  toast('Actualisation des cours des unités de compte…');const rep=[];let fx=DB.settings.eurusd||0.92;const q=await quoteVia('EURUSD=X');if(q&&q.price)fx=1/q.price;
   const n=await lifeUcPrices(fx,rep);save();renderAll();const bad=rep.filter(x=>x[1]===0).length;toast(n?n+' cours à jour'+(bad?' · '+bad+' en échec':''):'Aucun cours trouvé',!n);}
 // ---- v29 : PER (plan d'épargne retraite). Un plan = produit d'épargne « PER » avec les supports de l'assurance-vie (s.life).
 // Versements déduits (par défaut) ou non (m.ded === false) ; plafond de l'année : avis d'impôt (settings.perPlafond[année]),
@@ -2202,7 +2210,7 @@ function placePer(){
    <div class="lgrp"><div class="fiche" onclick="perTax()"><div class="spread" style="gap:10px"><div style="min-width:0"><div class="t-name">${eur0(Y.deducted)} déduits sur ${eur0(Y.plafond)}</div>
      <div class="t-sub">${Y.src==='avis'?'Plafond de votre avis d\'impôt, reports compris':'Estimation : '+(Y.income?'10 % de vos revenus '+(Y.y-1):'plafond minimal')+' · indiquez celui de votre avis'}${Y.tmi==null?' · tranche d\'imposition à indiquer':''}</div></div><div class="fv ${Y.left>0?'':'neg'}">${Y.left>0?'reste '+eur0(Y.left):'atteint'}</div></div>
      <div class="progress" style="margin-top:8px"><span style="width:${pct.toFixed(0)}%;background:${Y.over>0?'var(--warn)':'var(--orange)'}"></span></div></div></div>
-   ${Y.over>0?`<div class="memo">${svgI('alert')}<div><div class="t">${eur0(Y.over)} versés au-delà du plafond</div><div class="d">Cette part n'est pas déductible cette année. Si vous ne la déduisez pas sur votre déclaration, marquez ces versements « non déduits » : ils sortiront alors sans impôt.</div></div></div>`:''}
+   ${Y.over>0?`<div class="memo">${svgI('alert')}<div><div class="t">${eur0(Y.over)} versés au-delà du plafond</div><div class="d">Cette part n'est pas déductible cette année. Si vous ne la déduisez pas sur votre déclaration, marquez ces versements « non déduits ». Ils sortiront alors sans impôt.</div></div></div>`:''}
    ${L.length?`<div class="grp"><span>Mes plans</span><b>${eur0(tot)}</b></div><div class="lgrp">${L.map(({s,i,c})=>{const pg=c.life.total-c.versed;
      return `<div class="fiche" onclick="perDetail(${i})"><div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(s.name)}</div>
        <div class="t-sub">${esc(s.bank||'PER')} · ${(s.life.funds||[]).length} support${(s.life.funds||[]).length>1?'s':''}${s.open?' · ouvert en '+s.open.slice(0,4):''}</div></div><div class="fv">${eur0(c.life.total)}</div></div>
@@ -2266,7 +2274,7 @@ function perSim(i){const s=DB.savings[i],B=perBaseOf(s,ymd(today()));
    <div class="two" style="margin-top:12px"><div class="field"><label>Montant à retirer (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="ps_m" value="${fin(r2(B.value))}" oninput="perSimCalc(${i})"></div>
      <div class="field"><label>Tranche l'année de la sortie (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="ps_tmi" value="${perTmi()!=null?fin(r2(perTmi()*100)):''}" placeholder="ex. 11" oninput="perSimCalc(${i})"></div></div>
    <div id="ps_r"></div>
-   <div class="note">Estimation à date d'aujourd'hui. La part de versements déduits s'ajoute à vos revenus de l'année de la sortie : si elle vous fait changer de tranche, l'impôt sera plus élevé. Les gains peuvent aussi être imposés au barème sur option (non simulé). La sortie est possible à la retraite, ou avant dans les cas de déblocage anticipé (achat de la résidence principale, accidents de la vie).</div>`);
+   <div class="note">Estimation à la date d'aujourd'hui. La part de versements déduits s'ajoute à vos revenus de l'année de la sortie. Si elle vous fait changer de tranche, l'impôt sera plus élevé. Les gains peuvent aussi être imposés au barème sur option (non simulé). La sortie est possible à la retraite, ou avant dans les cas de déblocage anticipé (achat de la résidence principale, accidents de la vie).</div>`);
   perSimCalc(i);}
 function perSimCalc(i){const s=DB.savings[i],t=ymd(today()),B=perBaseOf(s,t),tv=num('ps_tmi'),tmi=tv!=null?tv/100:0;
   const T=Fin.perExitTax({value:B.value,amount:num('ps_m')||0,ded:B.ded,non:B.non,tmi,ir:param('tax.ir.pfu',t)||0,ps:taxPS(t)});
@@ -2278,7 +2286,7 @@ function perSimCalc(i){const s=DB.savings[i],t=ymd(today()),B=perBaseOf(s,t),tv=
     ${row('Impôt sur le revenu',eur(r2(T.irCap+T.irGain)),T.irCap+T.irGain>0?'neg':'')}${row('Prélèvements sociaux',eur(T.ps),T.ps>0?'neg':'')}
     ${row('Vous recevez',`<b style="font-size:16px">${eur(T.net)}</b>`)}</div>
     ${(num('ps_m')||0)>B.value?`<div class="hint" style="color:var(--warn)">Montant ramené à la valeur du plan (${eur0(B.value)}).</div>`:''}
-    ${B.est?'<div class="hint">Une unité de compte est estimée à son montant investi : résultat approximatif.</div>':''}`;
+    ${B.est?'<div class="hint">Une unité de compte est estimée à son montant investi. Le résultat est approximatif.</div>':''}`;
   return T;}
 function nextPayDate(c){const n=crowdCalc(c).next;return n?n.d:null;}
 // ---- Portefeuille de plateforme (ex. Bricks) : les projets y sont payés, les intérêts et le capital y reviennent.
@@ -2300,14 +2308,14 @@ function crowdCap(c){if(c.st!=='Remboursé'){crowdUnlink(c,'cap');return false;}
 // Crédite (ou retire) une échéance sur le portefeuille lié
 function crowdCredit(c,p){const w=walletFor(c);if(w)crowdSetLink(c,p.mk,{d:p.ymd,p:w.name,t:'Intérêts',m:crowdNet(c,p),n:'Intérêts projet « '+c.name+' »'});}
 function markRepaid(i){const c=DB.crowd[i];c.st='Remboursé';const back=crowdCap(c);save();renderAll();
-  toast(back?'Projet remboursé : '+eur(c.amt)+' recrédités sur « '+c.wallet+' »':'Projet remboursé — pensez à enregistrer le dépôt du capital');}
+  toast(back?'Projet remboursé : '+eur(c.amt)+' recrédités sur « '+c.wallet+' »':'Projet remboursé. Enregistrez le dépôt du capital');}
 // Estimation des intérêts du portefeuille depuis le dernier versement de rémunération (opération « Intérêts » saisie à la main)
 function walletAccrued(s){const t=ymd(today());const last=DB.movements.filter(m=>m.p===s.name&&m.t==='Intérêts'&&!m.link).map(m=>String(m.d).slice(0,10)).sort().pop();
   const from=last?ymd(new Date(pd(last).getTime()+86400000)):(s.open&&s.open<=t?s.open:t.slice(0,8)+'01');
   const amt=from<=t?savingInterestBetween(s,from,t):0;return {from,amt,net:r2(amt*(1-(s.tax==='Exonéré'?0:taxPFU())))};}
 function walletInterest(name){const s=findSaving(name);if(!s)return;const a=walletAccrued(s),net=a.net;
   dupTemplate={d:ymd(today()),p:name,p2:'',t:'Intérêts',q:'',pu:'',m:net>0?net:'',f:'',n:'Rémunération du portefeuille'};editMov(-1);dupTemplate=null;
-  toast('Montant estimé : corrigez-le avec le montant réel de la plateforme');}
+  toast('Montant estimé. Remplacez-le par le montant réel de la plateforme');}
 // ---- Versements automatiques : pour les projets « En cours », chaque échéance échue est comptée reçue
 // (et créditée sur le portefeuille lié), sauf si elle a été marquée « pas encore reçue ».
 // Les échéances antérieures à l'activation sont seulement marquées reçues : le solde saisi du portefeuille les contient déjà.
@@ -2318,7 +2326,7 @@ function crowdAutoSync(){const A=DB.settings.crowdAuto;if(!A||!A.on)return false
   return ch;}
 function crowdAutoToggle(on){const A=DB.settings.crowdAuto||{};
   if(on){const n=DB.crowd.filter(c=>c.st==='En cours').reduce((a,c)=>a+crowdCalc(c).missing,0);
-    if(n&&!confirm(n+' versement'+(n>1?'s':'')+' passé'+(n>1?'s':'')+' non coché'+(n>1?'s':'')+' sera'+(n>1?'ont':'')+' marqué'+(n>1?'s':'')+' reçu'+(n>1?'s':'')+', sans être crédité'+(n>1?'s':'')+' sur le portefeuille (son solde actuel les contient déjà).\n\nEnsuite, chaque échéance sera comptée reçue à sa date. Activer ?')){$('#crowd_auto').checked=false;return;}
+    if(n&&!confirm(n+' versement'+(n>1?'s':'')+' passé'+(n>1?'s':'')+' non coché'+(n>1?'s':'')+' ser'+(n>1?'ont':'a')+' marqué'+(n>1?'s':'')+' reçu'+(n>1?'s':'')+', sans être crédité'+(n>1?'s':'')+' sur le portefeuille (son solde actuel les contient déjà).\n\nEnsuite, chaque échéance sera comptée reçue à sa date. Activer ?')){$('#crowd_auto').checked=false;return;}
     DB.settings.crowdAuto={on:true,from:ymd(new Date(today().getTime()+86400000))};crowdAutoSync();DB.settings.crowdAuto.from=ymd(today());}
   else DB.settings.crowdAuto=Object.assign({},A,{on:false});
   save();renderAll();toast(on?'Versements automatiques activés':'Versements automatiques désactivés');}
@@ -2349,7 +2357,7 @@ function editDue(i,mk){const c=DB.crowd[i],p=crowdSchedule(c).find(x=>x.mk===mk)
    <div class="t-sub">${esc(c.name)} · prévu ${eur(p.gross)} brut, soit ${eur(plan)} net${p.cap<(+c.amt||0)?' (sur '+eur0(p.cap)+')':''}</div>
    <div class="field" style="margin-top:12px"><label>Statut</label><select id="du_st"><option value="1" ${on?'selected':''}>Reçu</option><option value="0" ${on?'':'selected'}>Pas encore reçu</option></select></div>
    <div class="field"><label>Montant net reçu (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="du_m" value="${fin(crowdNet(c,p))}"></div>
-   <div class="hint">Si le montant diffère du prévu, seul ce mois est modifié : l'échéancier reste inchangé.</div>
+   <div class="hint">Si le montant diffère du prévu, seul ce mois est modifié. L'échéancier ne change pas.</div>
    <div class="field"><label>Note</label><input id="du_n" value="${esc((crowdRecv(c,mk)||{}).n||'')}" placeholder="ex. intérêts au prorata"></div>
    <div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" style="flex:1" onclick="saveDue(${i},'${mk}')">Enregistrer</button><button class="btn" onclick="saveDue(${i},'${mk}',true)">Montant prévu</button></div>`);}
 function saveDue(i,mk,reset){const c=DB.crowd[i],p=crowdSchedule(c).find(x=>x.mk===mk);if(!p)return;
@@ -2488,7 +2496,7 @@ function renderBudget(){
        ${r.plan?`<div class="progress"><span style="width:${(p*100).toFixed(0)}%;background:${r.over?'var(--neg)':(CATCOL[r.cat]||'var(--orange)')}"></span></div>`:''}</div>
        <div class="r"><div class="a${r.over?' neg':''}">${eur0(r.real)}</div><div class="b">${eur0(r.prev)} le mois préc.</div></div></div>`;}).join('')}</div>`:''}
    ${(()=>{if(budMonth!==0)return '';const R=Fin.detectRecurring(DB.expenses,ymk,DB.recurring.map(r=>r.label));if(!R.length)return '';
-     return `<div class="memo" style="flex-direction:column;gap:6px"><div class="t">Dépenses qui reviennent chaque mois</div><div class="d" style="margin-top:0">Ajoutez-les en récurrentes pour qu'elles soient prévues automatiquement.</div>
+     return `<div class="memo" style="flex-direction:column;gap:6px"><div class="t">Dépenses qui reviennent chaque mois</div><div class="d" style="margin-top:0">Ajoutez-les en récurrentes pour que l'appli les prévoie chaque mois.</div>
        ${R.map((r,k)=>`<div class="spread" style="font-size:13px;padding:4px 0;width:100%"><span>${esc(r.label)} · ${eur(r.amt)} le ${r.day} <span class="muted">(${r.months} mois)</span></span><button class="btn sm" style="min-height:36px" onclick="addDetectedRecurring(${k})">Ajouter</button></div>`).join('')}</div>`;})()}
    <div class="grp"><span>Où va l'argent</span><b>${eur0(totOut)}</b></div>
      <div class="card pad">${catArr.length?`<div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:16px;align-items:center">
@@ -2599,7 +2607,7 @@ function impFile(e,kind){const f=e.target.files[0];if(!f)return;
       for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const c=await pg.getTextContent();const lines={};
         c.items.forEach(it=>{const yk=Math.round(it.transform[5]);(lines[yk]=lines[yk]||[]).push(it.str);});
         Object.keys(lines).sort((a,b)=>b-a).forEach(k=>{const l=lines[k].join(' ').replace(/\s+/g,' ').trim();if(l)txt+=l+'\n';});}
-      $('#imp_txt').value=txt;toast('Texte extrait — touchez Analyser');impAnalyze();}catch(x){toast('PDF illisible — copiez-collez le texte',true);}};r.readAsArrayBuffer(f);}}
+      $('#imp_txt').value=txt;toast('Texte extrait. Touchez Analyser');impAnalyze();}catch(x){toast('PDF illisible. Copiez puis collez le texte',true);}};r.readAsArrayBuffer(f);}}
 function pdate(x){if(!x)return ymd(today());x=x.toString().trim();
   let m=x.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
   m=x.match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/);if(m){let yr=m[3]||String(today().getFullYear());if(yr.length===2)yr='20'+yr;return yr+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}
@@ -2608,7 +2616,7 @@ let impCsv=null,impCrypto=null,impBankMap=null,impCryptoMap=null;
 function impAnalyze(){
   const txt=$('#imp_txt').value.trim();if(!txt){toast('Collez ou chargez des données',true);return;}
   const delim=CsvImp.detectDelim(txt),rows=CsvImp.parseCSV(txt,delim);
-  const tabular=rows.filter(r=>r.length>=2).length>=Math.max(1,rows.length*0.6);
+  const tabular=!(delim===','&&CsvImp.looksPlainText(txt))&&rows.filter(r=>r.length>=2).length>=Math.max(1,rows.length*0.6);
   impBankMap=null;impCryptoMap=null;impCsv=null;impCrypto=null;impCut=new Set();cutUndo=[];impSyms=[];impSymsFor='';
   impSav=null;
   impLife=null;const isLife=modOn('life')&&(tabular?CsvImp.looksLife(txt):/assurance.?vie|unit[ée]s? de compte|fonds (en )?euros?/i.test(txt.slice(0,600)));
@@ -2659,7 +2667,7 @@ function impBankUI(){
       <div class="two">${sel('amount','Montant (signé)')}${sel('sens','Sens (débit / crédit)')}</div>
       <div class="two">${sel('debit','ou colonne Débit')}${sel('credit','ou colonne Crédit')}</div>
       ${impCsv.unsigned?`<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--warn);margin-top:4px"><input type="checkbox" id="bm_nosign" style="width:auto" checked onchange="impBankReview()"> Les montants n'ont pas de signe : tout traiter comme des dépenses</label>`:''}`;
-  }else{ui='<div class="hint" style="margin-top:0">Texte libre (PDF) : lecture ligne par ligne. Vérifiez bien le sens de chaque montant (dépense/revenu) avant d\'importer.</div>';}
+  }else{ui='<div class="hint" style="margin-top:0">Texte libre (PDF), lu ligne par ligne. Vérifiez le sens de chaque montant (dépense/revenu) avant d\'importer.</div>';}
   $('#imp_body').innerHTML=ui+`
     <div class="row" style="gap:8px;margin:12px 0 6px"><span class="sub" style="flex:1">Reclasser d'un coup :</span>
       <button class="btn sm" onclick="setAllKind('Dépense')">Tout en dépenses</button>
@@ -2673,21 +2681,16 @@ function impBankReview(){
     const nosign=$('#bm_nosign')&&$('#bm_nosign').checked;
     impCsv.rows.forEach(r=>impReview.push({src:r.src,date:r.date,label:r.label,amount:nosign?-Math.abs(r.amount):r.amount}));
   }else{
-    ($('#imp_txt').value||'').split(/\n/).forEach((line,src)=>{line=line.replace(/\s+/g,' ').trim();if(!line)return;
-      const dm=line.match(/(\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?)/);
-      const ams=[...line.matchAll(/(-|\()?\s?(\d[\d  \u00a0]*[.,]\d{2})\)?\s*€?/g)].filter(a=>a[2]);if(!ams.length)return;
-      const pick=ams.length>=2?ams[ams.length-2]:ams[ams.length-1];let amt=CsvImp.parseAmount(pick[2]);if(amt==null)return;
-      const neg=pick[1]==='-'||pick[1]==='('||(/pai|cb |carte|retrait|prlv|prelev|achat|facture|cotis/i.test(line)&&!/vir.*re[çc]u|salaire|remb|cr[ée]dit|depot|dépôt/i.test(line));
-      amt=neg?-Math.abs(amt):Math.abs(amt);
-      let label=line.replace(pick[0],'');if(dm)label=label.replace(dm[0],'');label=label.replace(/\d[\d  \u00a0]*[.,]\d{2}/g,'').replace(/\s+/g,' ').trim()||'Opération';
-      impReview.push({src,date:dm?pdate(dm[1]):ymd(today()),label,amount:amt});});}
+    ($('#imp_txt').value||'').split(/\n/).forEach((line,src)=>{const P=CsvImp.textLine(line);if(!P)return;
+      const neg=P.sign<0||(P.sign===0&&/pai|cb |carte|retrait|prlv|prelev|achat|facture|cotis/i.test(line)&&!/vir.*re[çc]u|salaire|remb|cr[ée]dit|depot|dépôt/i.test(line));
+      impReview.push({src,date:P.date?pdate(P.date):ymd(today()),label:P.label,amount:neg?-P.amount:P.amount});});}
   impReview=impKeep(impReview);
   impReview.forEach(r=>{const acc=matchAccount(r.label);if(acc){r.kind='Transfert';r.acc=acc.name;}else if(r.amount<0){r.kind='Dépense';r.cat=autoCat(r.label);}else{r.kind='Revenu';}});
   renderReview();}
 function renderReview(){
   if(!impReview.length){$('#imp_review').innerHTML=impNone('Aucune opération détectée. Vérifiez les colonnes ou le texte.');return;}
   const kinds=['Dépense','Transfert','Dépôt','Retrait','Revenu','Ignorer'],accs=DB.savings.map(s=>s.name);
-  $('#imp_review').innerHTML=`<div class="sub" style="margin-bottom:6px">${impReview.length} opérations — vérifiez puis importez</div>
+  $('#imp_review').innerHTML=`<div class="sub" style="margin-bottom:6px">${impReview.length} opération${impReview.length>1?'s':''} à vérifier avant l'import</div>
     <div class="implist" style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+
     impReview.map((r,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
       <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
@@ -2697,7 +2700,8 @@ function renderReview(){
       ${(r.kind==='Transfert'||r.kind==='Dépôt'||r.kind==='Retrait')?`<select onchange="impReview[${i}].acc=this.value" style="width:auto;padding:5px;font-size:11px">${accs.map(a=>`<option ${r.acc===a?'selected':''}>${a}</option>`).join('')}</select>`:''}
     </div>${impX(i)}</div>`).join('')+`</div>`;}
 function setAllKind(k){impReview.forEach(r=>{r.kind=k;if(k==='Dépense'&&!r.cat)r.cat=autoCat(r.label);});renderReview();}
-function impDoBank(){const cc=compteCourant();let n=0,dup=0,firstExp=null;
+function impDoBank(){if(impReview.some(x=>x.kind!=='Ignorer'))backupLocal('Avant import du relevé bancaire');
+  const cc=compteCourant();let n=0,dup=0,firstExp=null;
   // un virement entre deux comptes apparaît sur les deux relevés, parfois à un ou deux jours d'écart : tolérance de 3 jours
   const isDupMov=(o)=>DB.movements.some(m=>m.t===o.t&&m.p===o.p&&(m.p2||'')===(o.p2||'')&&Math.round(m.m*100)===Math.round(o.m*100)&&(m.d===o.d||(o.t==='Transfert'&&Math.abs(pd(m.d)-pd(o.d))<=3*86400000)));
   impReview.forEach(r=>{if(r.kind==='Ignorer')return;const amt=Math.abs(r.amount);
@@ -2731,12 +2735,12 @@ function impSavingUI(){
     <details class="field"><summary class="sub" style="cursor:pointer">Colonnes reconnues (${impCsv.rows.length} lignes)</summary>
       <div class="two">${sel('date','Date')}${sel('label','Libellé')}</div><div class="two">${sel('amount','Montant (signé)')}${sel('balance','Solde')}</div><div class="two">${sel('debit','ou Débit')}${sel('credit','ou Crédit')}</div></details>
     <div class="field"><label>Solde au début du relevé${first?' (veille du '+pd(first.date).toLocaleDateString('fr-FR')+')':''} (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="is_open" value="${bi?fin(bi.opening):''}" placeholder="ex. 14 000" oninput="impSavingSum()">
-      <div class="hint">${bi?'Déduit de la colonne Solde du relevé.':'Indiquez-le pour éviter tout double comptage (il figure en tête de votre relevé).'}</div></div>
+      <div class="hint">${bi?'Déduit de la colonne Solde du relevé.':'Indiquez-le pour éviter un double comptage. Il figure en tête de votre relevé.'}</div></div>
     <div id="is_rev"></div><div id="is_sum" class="card pad" style="margin-top:10px;background:var(--card2);font-size:12.5px;line-height:1.7"></div>
     <button class="btn primary" style="width:100%;margin-top:10px" onclick="impDoSaving()">Importer sur ce compte</button>`;
   impSavingRev();}
 function impSavingRev(){const R=impSav.rows;
-  $('#is_rev').innerHTML=!R.length?impNone('Aucune opération détectée. Vérifiez les colonnes.'):`<div class="sub" style="margin-bottom:6px">${R.length} opérations — vérifiez puis importez</div>
+  $('#is_rev').innerHTML=!R.length?impNone('Aucune opération détectée. Vérifiez les colonnes.'):`<div class="sub" style="margin-bottom:6px">${R.length} opération${R.length>1?'s':''} à vérifier avant l'import</div>
     <div class="implist" style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
       <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
         <div class="t-sub">${pd(r.date).toLocaleDateString('fr-FR')} · <span class="${r.amount<0?'neg':'pos'}">${r.amount<0?'−':'+'}${eur(Math.abs(r.amount))}</span>${r.kind==='Transfert'?(r.amount>=0?' · depuis le compte courant':' · vers le compte courant'):''}</div></div>
@@ -2753,7 +2757,7 @@ function impSavingSum(){const acc=findSaving(impSav.acc),cc=compteCourant(),L=im
   const ops=L.map(r=>impSavOp(r,acc,cc)),fresh=ops.filter(o=>!impSavDup(o)),open=num('is_open'),bi=impSav.bi;
   const last=L.length?L[L.length-1].date:null;
   $('#is_sum').innerHTML=`${fresh.length} opération${fresh.length>1?'s':''} à ajouter${ops.length-fresh.length?' · '+(ops.length-fresh.length)+' déjà présente'+(ops.length-fresh.length>1?'s':''):''}${ops.some(o=>o.t==='Intérêts')?' · dont intérêts':''}.<br>
-    ${open!=null?`Solde de départ : <b>${eur(open)}</b>`:'<span style="color:var(--warn)">Solde de départ non renseigné : le solde actuel du compte est conservé tel quel.</span>'}${bi&&bi.closing!=null?`<br>Solde final du relevé : <b>${eur(bi.closing)}</b> au ${pd(bi.to).toLocaleDateString('fr-FR')}`:''}`;}
+    ${open!=null?`Solde de départ : <b>${eur(open)}</b>`:'<span style="color:var(--warn)">Solde de départ non renseigné. L\'appli conserve le solde actuel du compte.</span>'}${bi&&bi.closing!=null?`<br>Solde final du relevé : <b>${eur(bi.closing)}</b> au ${pd(bi.to).toLocaleDateString('fr-FR')}`:''}`;}
 function impDoSaving(){const acc=findSaving(impSav.acc),cc=compteCourant();if(!acc)return;
   const L=impSav.rows.filter(r=>r.kind!=='Ignorer');if(!L.length){toast('Rien à importer',true);return;}
   const open=num('is_open'),d0=L[0].date,last=L[L.length-1].date,bi=impSav.bi;
@@ -2779,11 +2783,11 @@ function impDoSaving(){const acc=findSaving(impSav.acc),cc=compteCourant();if(!a
       <div><div class="k-l">Solde actuel</div><b>${eur(acc.cap||0)}</b></div><div><div class="k-l">Intérêts ${today().getFullYear()} estimés</div><b>${eur(sc.net)}</b><div class="t-sub">quinzaine par quinzaine</div></div></div>
     ${gap==null||(target==null&&!manual.length)?`<div class="note">Comparez le solde de l'appli avec celui de votre banque. En cas d'écart, corrigez-le depuis la fiche du compte.</div>`
       :Math.abs(gap)<0.01?`<div class="note" style="color:var(--pos)">✓ Les soldes concordent.</div>`
-      :`<div class="note" style="color:var(--warn)">${target!=null?'Écart de '+eur(gap)+' avec le relevé.':'Attention : double comptage probable.'}${manual.length?' Il vient sans doute de saisies manuelles du solde faites après le début du relevé :':''}</div>
+      :`<div class="note" style="color:var(--warn)">${target!=null?'Écart de '+eur(gap)+' avec le relevé.':'Double comptage probable.'}${manual.length?' Il vient sans doute de soldes saisis à la main après le début du relevé :':''}</div>
         ${manual.map(m=>`<div class="li" style="display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-top:1px solid var(--line)"><span>${pd(m.d).toLocaleDateString('fr-FR')} · ${esc(m.t)} ${m.n?'· '+esc(m.n):''}</span><b>${eur(m.m)}</b></div>`).join('')}
         <div class="row" style="gap:8px;margin-top:10px">${manual.length?`<button class="btn sm" style="flex:1" onclick="impSavFix('${esc(acc.name).replace(/'/g,"\\'")}','${d0}','drop')">Retirer ces saisies</button>`:''}<button class="btn sm" style="flex:1" onclick="impSavFix('${esc(acc.name).replace(/'/g,"\\'")}','${last}','adj',${gap})">Ajuster de ${eur(gap)}</button></div>`}`);}
 function impSavFix(name,d,how,gap){
-  if(how==='drop'){if(!confirm('Retirer les saisies manuelles du solde postérieures au début du relevé ? (une sauvegarde a été faite)'))return;
+  if(how==='drop'){if(!confirm('Retirer les soldes saisis à la main après le début du relevé ? Une sauvegarde a été faite.'))return;
     DB.movements=DB.movements.filter(m=>!(m.p===name&&!m.link&&(m.t==='Reprise'||m.t==='Ajustement')&&String(m.d)>=d&&m.n!=='Solde au début du relevé'));}
   else DB.movements.push({d,p:name,t:'Ajustement',q:null,pu:null,m:r2(gap),f:0,n:'Écart avec le relevé'});
   save();renderAll();closeSheet();nav('placements');setPlace('epargne');toast('Solde mis à jour');}
@@ -2842,7 +2846,7 @@ function impLifeRev(){const s=findSaving(impLife.acc),R=impLife.rows,P=impLife.P
         <div class="t-sub">${eur(r.value)}${r.units!=null?' · '+QTY(r.units)+' parts':''}${r.vl!=null?' × '+eur(r.vl):''} · ${nw?'nouveau support':(Math.abs(gap)<0.01?'identique à l\'appli':'appli '+eur(app)+' ('+(gap>0?'+':'')+eur(gap)+')')}</div></div>${impLifeFundSel(i)}${impX(i)}</div>`;}).join('')+'</div>';}
   else{const arb=CsvImp.lifePairArbitrages(R.map((r,i)=>({date:r.date,leg:r.leg,amount:r.amount,support:r.fund,units:r.units,i})).filter(x=>R[x.i].kind==='Arbitrage').map(x=>Object.assign({},x)));
     impLife.arb=arb;const bad=new Set(arb.bad);impLife.bad=bad; // indices des lignes du relevé
-    $('#il_rev').innerHTML=!R.length?impNone('Aucune opération lue. Vérifiez le fichier.'):`<div class="sub" style="margin-bottom:6px">${R.length} opérations — vérifiez puis importez</div>
+    $('#il_rev').innerHTML=!R.length?impNone('Aucune opération lue. Vérifiez le fichier.'):`<div class="sub" style="margin-bottom:6px">${R.length} opération${R.length>1?'s':''} à vérifier avant l'import</div>
       <div class="implist" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+R.map((r,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
         <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
           <div class="t-sub">${pd(r.date).toLocaleDateString('fr-FR')} · <span class="${r.amount<0?'neg':'pos'}">${r.amount<0?'−':'+'}${eur(Math.abs(r.amount))}</span>${r.units!=null?' · '+QTY(r.units)+' parts':''}${r.kind==='Arbitrage'?(bad.has(i)?' · <span style="color:var(--warn)">sans contrepartie : ignoré</span>':(r.leg==='out'?' · sortie':' · entrée')):''}</div></div>
@@ -2858,7 +2862,7 @@ function impLifeOps(){const s=findSaving(impLife.acc),R=impLife.rows,out=[];
 function impLifeDup(o){const t0=pd(o.d).getTime();return DB.movements.some(m=>m.p===o.p&&m.t===o.t&&(m.fund||'')===(o.fund||'')&&(m.fund2||'')===(o.fund2||'')&&Math.round((+m.m||0)*100)===Math.round(o.m*100)&&Math.abs(pd(m.d).getTime()-t0)<=3*86400000);}
 function impLifeSum(){if(!$('#il_sum'))return;const R=impLife.rows,P=impLife.P,nw=new Set(R.filter(r=>(P.mode==='situation'?r.on:r.kind!=='Ignorer')&&String(r.fund).startsWith('new:')).map(r=>r.fund));
   if(P.mode==='situation'){const on=R.filter(r=>r.on),s=findSaving(impLife.acc);let gaps=0;on.forEach(r=>{if(!String(r.fund).startsWith('new:')&&Math.abs(r.value-impLifeFundValue(s,r.fund,impLife.d))>=0.01)gaps++;});
-    $('#il_sum').innerHTML=`${on.length} support${on.length>1?'s':''} mis à jour au ${pd(impLife.d).toLocaleDateString('fr-FR')}${gaps?' · '+gaps+' écart'+(gaps>1?'s':'')+' avec l\'appli':''}${nw.size?' · '+nw.size+' nouveau'+(nw.size>1?'x':'')+' support'+(nw.size>1?'s':'')+' (argent déjà détenu)':''}.<br><span class="muted">Unités de compte : la valeur du relevé est enregistrée, datée. Fonds en euros : un écart est enregistré en ajustement daté.</span>`;return;}
+    $('#il_sum').innerHTML=`${on.length} support${on.length>1?'s':''} mis à jour au ${pd(impLife.d).toLocaleDateString('fr-FR')}${gaps?' · '+gaps+' écart'+(gaps>1?'s':'')+' avec l\'appli':''}${nw.size?' · '+nw.size+' nouveau'+(nw.size>1?'x':'')+' support'+(nw.size>1?'s':'')+' (argent déjà détenu)':''}.<br><span class="muted">Unités de compte : l'appli enregistre la valeur du relevé à sa date. Fonds en euros : elle enregistre un écart comme un ajustement daté.</span>`;return;}
   const ops=impLifeOps(),fresh=ops.filter(o=>!impLifeDup(o));
   $('#il_sum').innerHTML=`${fresh.length} opération${fresh.length>1?'s':''} à ajouter${ops.length-fresh.length?' · '+(ops.length-fresh.length)+' déjà présente'+(ops.length-fresh.length>1?'s':''):''}${ops.some(o=>o.t==='Arbitrage')?' · dont '+ops.filter(o=>o.t==='Arbitrage').length+' arbitrage'+(ops.filter(o=>o.t==='Arbitrage').length>1?'s':''):''}${nw.size?' · '+nw.size+' nouveau'+(nw.size>1?'x':'')+' support'+(nw.size>1?'s':''):''}${impLife.bad&&impLife.bad.size?' · <span style="color:var(--warn)">'+impLife.bad.size+' ligne'+(impLife.bad.size>1?'s':'')+' d\'arbitrage sans contrepartie ignorée'+(impLife.bad.size>1?'s':'')+'</span>':''}.`;}
 // Crée les supports « new:<nom> » et renvoie la table nom → identifiant
@@ -2930,7 +2934,7 @@ function impOpsMatch(){const L=impOps.filter(o=>{if(!o.touched)o.kind=o.kind0;o.
     if(m){used.add(m);o.dupe=m;o.fix='move';if(!o.touched)o.kind='Corriger';return;}
     // crypto non indiquée dans le fichier : un prix sans rapport avec le cours trahit une autre crypto
     const a=DB.assets.find(x=>x.name===o.target);if(!o.asset&&a&&a.price&&o.q&&o.eur){const k=o.eur/o.q/a.price;if(k<0.02||k>50){o.odd=true;if(!o.touched)o.kind='Ignorer';}}});}
-const impDupeTxt=o=>o.odd?`<div class="t-sub" style="color:var(--warn)">Prix de ${eur(o.eur/o.q)} l'unité : ce n'est sans doute pas du ${esc(o.target)}. Choisissez la bonne crypto ci-dessus.</div>`:o.fix==='move'?`<div class="t-sub" style="color:var(--warn)">Rangée par erreur dans ${esc(o.dupe.p)} : « Corriger » la déplace vers ${esc(o.target)}</div>`:o.fix?`<div class="t-sub" style="color:var(--warn)">Bonus enregistré comme un achat de ${eur((o.dupe.q!=null&&o.dupe.pu!=null?o.dupe.q*o.dupe.pu:+o.dupe.m||0)+(+o.dupe.f||0))} : « Corriger » le retire de la somme investie</div>`:o.dupe?`<div class="t-sub" style="color:var(--warn)">Déjà dans l'appli (${pd(o.dupe.d).toLocaleDateString('fr-FR')}${/^import/.test(o.dupe.n||'')?', importée':', saisie à la main'})</div>`:'';
+const impDupeTxt=o=>o.odd?`<div class="t-sub" style="color:var(--warn)">Prix de ${eur(o.eur/o.q)} l'unité, ce n'est sans doute pas du ${esc(o.target)}. Choisissez la bonne crypto ci-dessus.</div>`:o.fix==='move'?`<div class="t-sub" style="color:var(--warn)">Rangée par erreur dans ${esc(o.dupe.p)} : « Corriger » la déplace vers ${esc(o.target)}</div>`:o.fix?`<div class="t-sub" style="color:var(--warn)">Bonus enregistré comme un achat de ${eur((o.dupe.q!=null&&o.dupe.pu!=null?o.dupe.q*o.dupe.pu:+o.dupe.m||0)+(+o.dupe.f||0))} : « Corriger » le retire de la somme investie</div>`:o.dupe?`<div class="t-sub" style="color:var(--warn)">Déjà dans l'appli (${pd(o.dupe.d).toLocaleDateString('fr-FR')}${/^import/.test(o.dupe.n||'')?', importée':', saisie à la main'})</div>`:'';
 function renderOpsReview(){const K0=['Achat','Vente','Gratuit','Ignorer'];
   $('#op_review').innerHTML=impOps.length?`<div class="implist" style="max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">`+impOps.map((o,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)">
       <div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px">${o.q!=null?QTY(o.q)+' '+esc(o.asset||unitOf(DB.assets.find(a=>a.name===o.target)||{type:'Crypto',ticker:'BTC'})):'—'}${o.eur!=null?' · '+eur(o.eur):''}</div>
@@ -2962,10 +2966,10 @@ const stkKey=o=>o.isin||stkNorm(o.name);
 function stkFind(o,env){const L=DB.assets.filter(a=>a.type!=='Crypto'&&a.env===env);
   return (o.isin&&L.find(a=>a.isin===o.isin))||L.find(a=>(!a.isin||!o.isin)&&stkNorm(a.name)===stkNorm(o.name)&&stkNorm(o.name))||null;}
 function impStkUI(){const txt=$('#imp_txt').value;
-  if(!modOn('stocks')){$('#imp_body').innerHTML='<div class="note">Cet historique contient des actions ou des ETF : activez d\'abord le module Bourse dans Réglages ▸ Modules.</div>';return;}
-  if(CsvImp.looksPositions(txt)){$('#imp_body').innerHTML='<div class="note">Ce fichier est un relevé de positions : il ne contient ni les dates d\'achat ni les ventes. Exportez plutôt l\'<b>historique des opérations</b> (ou mouvements) de votre PEA ou compte-titres, en CSV.</div>';return;}
+  if(!modOn('stocks')){$('#imp_body').innerHTML='<div class="note">Cet historique contient des actions ou des ETF. Activez d\'abord le module Bourse dans Réglages ▸ Modules.</div>';return;}
+  if(CsvImp.looksPositions(txt)){$('#imp_body').innerHTML='<div class="note">Ce fichier est un relevé de positions. Il ne contient ni les dates d\'achat ni les ventes. Exportez plutôt l\'<b>historique des opérations</b> (ou mouvements) de votre PEA ou compte-titres, en CSV.</div>';return;}
   const avis=CsvImp.looksAvis(txt); // avis d'opéré en PDF (BoursoBank…)
-  if(!avis&&(!impTabular||!CsvImp.looksStocks(txt))){$('#imp_body').innerHTML='<div class="hint">Historique non reconnu : il faut un CSV avec au moins une date, un code ISIN et une quantité, ou l\'avis d\'opéré PDF de votre courtier.</div>';return;}
+  if(!avis&&(!impTabular||!CsvImp.looksStocks(txt))){$('#imp_body').innerHTML='<div class="hint">Historique non reconnu. Il faut un CSV avec au moins une date, un code ISIN et une quantité, ou l\'avis d\'opéré PDF de votre courtier.</div>';return;}
   impStk=avis?CsvImp.readAvis(txt):CsvImp.readStocks(txt,{map:impStkMap||undefined});if(!impStkMap)impStkEnv=impStk.env||(DB.pea&&DB.pea.open||DB.assets.some(a=>a.env==='PEA')?'PEA':'CTO');impStkMap=impStk.map;
   impStk.rows=impKeep(impStk.rows);impStk.rows.forEach(o=>{o.kind0=o.kind;});impStkLink();
   const m=impStk.map,cols=impStk.columns,sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impStkMap.${k}=+this.value;impStkUI()"><option value="-1">—</option>${cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('')}</select></div>`;
@@ -2991,11 +2995,11 @@ function impStkRender(){const R=impStk.rows;
   const qty=(t)=>{const a=DB.assets.find(x=>x.name===t.asset),b=a?assetCalc(a).qty:0;let q=b;R.forEach(o=>{if(stkKey(o)===t.key&&o.q!=null)q+=o.kind==='Achat'?o.q:o.kind==='Vente'?-o.q:0;});return [b,r8(q)];};
   const A=DB.assets.filter(a=>a.type!=='Crypto'&&a.env===impStkEnv);
   $('#stk_body').innerHTML=`<div class="sub" style="margin:10px 0 6px">Titres ${hq('impStk')}</div>${impStkT.map((t,i)=>{const [b,q]=qty(t);return `<div class="card pad" data-stk="${i}" style="margin-bottom:8px;padding:10px 12px"><div class="t-name" style="font-size:13px">${esc(t.name)}</div>
-      <div class="t-sub">${esc(t.isin||'sans ISIN')} · quantité ${QTY(b)} → <b>${QTY(q)}</b> après import</div>${q<0?'<div class="t-sub" style="color:var(--neg)">Quantité négative : il manque des achats plus anciens. Exportez une période plus longue.</div>':''}${b>0&&q>b?'<div class="t-sub" style="color:var(--warn)">Vous en aviez déjà : vérifiez que ces achats ne sont pas déjà comptés.</div>':''}
+      <div class="t-sub">${esc(t.isin||'sans ISIN')} · quantité ${QTY(b)} → <b>${QTY(q)}</b> après import</div>${q<0?'<div class="t-sub" style="color:var(--neg)">Quantité négative. Il manque des achats plus anciens. Exportez une période plus longue.</div>':''}${b>0&&q>b?'<div class="t-sub" style="color:var(--warn)">Vous en aviez déjà. Vérifiez que ces achats ne sont pas déjà comptés.</div>':''}
       <div class="two" style="margin-top:6px"><div class="field"><select aria-label="Actif" onchange="impStkT[${i}].asset=this.value;impStkMatch();impStkRender()"><option value="">+ Créer ce titre</option>${A.map(a=>`<option value="${esc(a.name)}" ${a.name===t.asset?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>${t.asset?'<div></div>':`<div class="field"><input aria-label="Symbole" value="${esc(t.sym)}" oninput="impStkT[${i}].sym=this.value" placeholder="Symbole, ex. CW8" autocapitalize="characters"></div>`}</div></div>`;}).join('')||'<div class="emptybox">Aucun titre dans ce relevé.</div>'}
-    <div class="sub" style="margin:10px 0 6px">${R.length} opérations — vérifiez puis importez</div>
+    <div class="sub" style="margin:10px 0 6px">${R.length} opération${R.length>1?'s':''} à vérifier avant l'import</div>
     <div id="stk_review" class="implist" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">${R.map((o,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis">${esc(o.name||o.raw)}</div>
-      <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.q!=null?' · '+QTY(o.q)+' × '+(o.pu!=null?eurUnit(o.pu):'—'):''} · ${eur(o.kind0==='Achat'?r2(o.m+o.fee):o.kind0==='Vente'?r2(o.m-o.fee):o.m)}${o.fee?' dont frais '+eur(o.fee):''}${o.raw?' · '+esc(o.raw):''}</div>${impDupeTxt(o)}${o.check?'<div class="t-sub" style="color:var(--warn)">Opération non reconnue : à saisir à la main si besoin</div>':''}</div>
+      <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.q!=null?' · '+QTY(o.q)+' × '+(o.pu!=null?eurUnit(o.pu):'—'):''} · ${eur(o.kind0==='Achat'?r2(o.m+o.fee):o.kind0==='Vente'?r2(o.m-o.fee):o.m)}${o.fee?' dont frais '+eur(o.fee):''}${o.raw?' · '+esc(o.raw):''}</div>${impDupeTxt(o)}${o.check?'<div class="t-sub" style="color:var(--warn)">Opération non reconnue, à saisir à la main si besoin</div>':''}</div>
       ${o.check?'<span class="t-sub">Ignorée</span>':`<select onchange="impStk.rows[${i}].kind=this.value;impStk.rows[${i}].touched=true;impStkRender()" style="width:auto;padding:5px;font-size:11px">${(o.kind0==='Ignorer'?['Ignorer']:[o.kind0,'Ignorer']).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select>`}${impX(i)}</div>`).join('')||impNone('Aucune opération.')}</div>
     ${stkPeaNote()}`;}
 const r8=v=>Math.round(v*1e8)/1e8;
@@ -3003,7 +3007,7 @@ const r8=v=>Math.round(v*1e8)/1e8;
 function stkPeaNote(){const V=impStk.rows.filter(o=>o.kind==='Versement');if(!V.length)return '';
   const all=((DB.pea||{}).versements||[]).concat(V.map(o=>({d:o.date,m:o.m}))),ops=peaOps().concat(impStk.rows.filter(o=>['Achat','Vente','Dividende'].includes(o.kind)).map(stkMv));
   const st=Fin.peaStatus({versements:all},ops,param('ceil.PEA')||0,ymd(today()));
-  return `<div class="note" id="stk_pea" style="margin-top:8px">${V.length} versement${V.length>1?'s':''} (${eur(V.reduce((a,o)=>a+o.m,0))}) ajouté${V.length>1?'s':''} à la fiche PEA.${st.cash<0?' <b>Attention</b> : vos achats dépassent vos versements connus. Complétez les versements plus anciens dans la fiche PEA, sinon le suivi du plafond sera sous-estimé.':''}</div>`;}
+  return `<div class="note" id="stk_pea" style="margin-top:8px">${V.length} versement${V.length>1?'s':''} (${eur(V.reduce((a,o)=>a+o.m,0))}) ajouté${V.length>1?'s':''} à la fiche PEA.${st.cash<0?' <b>Attention</b>. Vos achats dépassent vos versements connus. Complétez les versements plus anciens dans la fiche PEA, sinon le suivi du plafond sera sous-estimé.':''}</div>`;}
 function impDoStk(){const R=impStk.rows,add=R.filter(o=>o.kind!=='Ignorer'),dup=R.filter(o=>o.kind==='Ignorer'&&o.dupe).length,ign=R.filter(o=>o.kind==='Ignorer'&&!o.dupe).length;
   if(!add.length){toast('Rien à importer'+(dup?' · '+dup+' doublon'+(dup>1?'s':'')+' ignoré'+(dup>1?'s':''):''),true);return;}
   backupLocal('Avant import de bourse');let nt=0;
@@ -3043,17 +3047,17 @@ function movFields(){const t=$('#f_t').value,tr=(t==='Transfert');
   $('#w_free').style.display=canFree?'flex':'none';$('#w_pu').style.display=free?'none':'block';$('#w_mf').style.display=free?'none':'grid';
   $('#w_f').style.display=(t==='Achat'||t==='Vente')?'block':'none';$('#f_pl').textContent=tr?'Depuis (compte source)':'Produit / actif';
   $('#f_ph').style.display=tr?'none':'block';
-  $('#f_h2').textContent=free?'Bonus : ajouté à votre quantité et à la valeur, sans augmenter la somme investie.':tr?'Transfert interne : soldes et intérêts se mettent à jour automatiquement.'
-    :t==='Intérêts'?'Intérêts crédités sur le compte (ex. Livret A au 1er janvier) : augmentent le solde sans compter comme un versement.'
+  $('#f_h2').textContent=free?'Bonus ajouté à votre quantité et à la valeur, sans augmenter la somme investie.':tr?'Transfert entre vos comptes. L\'appli met à jour les soldes et les intérêts.'
+    :t==='Intérêts'?'Intérêts crédités sur le compte (ex. Livret A au 31 décembre). Ils augmentent le solde sans compter comme un versement.'
     :t==='Ajustement'?'Corrige le solde : montant positif ou négatif (ex. -12,50).'
-    :t==='Reprise'?'Argent que vous possédiez déjà avant de l\'enregistrer ici : compté dans votre patrimoine, mais ni comme une épargne nouvelle ni comme un gain.'
-    :t==='Dividende'?'Dividende reçu sur cette ligne : montant net crédité. Sans effet sur le prix de revient ; imposable seulement hors PEA.'
+    :t==='Reprise'?'Argent que vous possédiez déjà avant de l\'enregistrer ici. Il est compté dans votre patrimoine, mais ni comme une épargne nouvelle ni comme un gain.'
+    :t==='Dividende'?'Dividende reçu sur cette ligne, en montant net crédité. Il ne change pas le prix de revient et n\'est imposable que hors PEA.'
     :'Achat crypto : 2 champs sur 3 (Qté, Prix, Montant). Dépôt/retrait : juste le Montant.';}
 function saveMov(i){const t=$('#f_t').value,p=val('f_p');if(!p){toast('Indiquez un produit',true);return;}
   const old=(i>=0)?DB.movements[i]:null;let o;
   if(t==='Transfert'){const p2=val('f_p2'),amt=num('f_m');if(!p2){toast('Compte destinataire ?',true);return;}if(p2===p){toast('Source = destination',true);return;}if(!amt){toast('Montant ?',true);return;}
     o={d:val('f_d')||ymd(today()),p,p2,t:'Transfert',q:null,pu:null,m:amt,f:0,n:val('f_n')||''};}
-  else{if(t==='Dividende'&&(!DB.assets.some(a=>a.name===p)||!(num('f_m')>0))){toast('Dividende : choisissez une ligne de bourse et un montant',true);return;}
+  else{if(t==='Dividende'&&(!DB.assets.some(a=>a.name===p)||!(num('f_m')>0))){toast('Choisissez une ligne de bourse et un montant pour le dividende',true);return;}
     o={d:val('f_d')||ymd(today()),p,t,q:t==='Dividende'?null:num('f_q'),pu:t==='Dividende'?null:num('f_pu'),m:num('f_m'),f:t==='Dividende'?0:(num('f_f')||0),n:val('f_n')||''};
     if(t==='Achat'&&$('#f_free').checked&&DB.assets.some(a=>a.name===p)){if(!(o.q>0)){toast('Quantité reçue ?',true);return;}o.pu=null;o.m=0;o.f=0;}
     if(t==='Vente'&&$('#w_vg').style.display!=='none'){const vg=num('f_vg');if(vg!=null)o.vg=vg;}}
@@ -3065,7 +3069,7 @@ function delMov(i){closeSheet();dropMov(i);}
 
 function editPea(){const p=DB.pea||{open:'',bank:'',versements:[]},V=(p.versements||[]).slice().sort((a,b)=>a.d<b.d?1:-1);
   openSheet(`<div class="spread"><h2>Fiche PEA</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
-   <div class="two"><div class="field"><label>Date d'ouverture</label><input type="date" id="pe_open" value="${p.open||''}"></div><div class="field"><label>Établissement</label><input id="pe_bank" value="${esc(p.bank||'')}" placeholder="Boursorama, Fortuneo…"></div></div>
+   <div class="two"><div class="field"><label>Date d'ouverture</label><input type="date" id="pe_open" value="${p.open||''}"></div><div class="field"><label>Établissement</label><input id="pe_bank" value="${esc(p.bank||'')}" placeholder="BoursoBank, Fortuneo…"></div></div>
    <div class="field"><label>Ajouter un versement ${hq('peaVers')}</label><div class="two"><input type="date" id="pe_vd" value="${ymd(today())}"><input type="text" inputmode="decimal" autocomplete="off" id="pe_vm" placeholder="montant en €"></div>
      </div>
    ${V.length?`<div class="field"><label>Versements (${eur0(V.reduce((a,v)=>a+v.m,0))})</label>${V.map(v=>`<div class="spread" style="font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--line)"><span>${pd(v.d).toLocaleDateString('fr-FR')}</span><span>${eur(v.m)} <span class="del" onclick="delPeaVers('${v.d}',${v.m})">✕</span></span></div>`).join('')}</div>`:''}
@@ -3141,7 +3145,7 @@ function editProperty(i){const p=i>=0?DB.properties[i]:{id:'',name:'',type:'Appa
      <div class="field"><label>Usage / régime</label><select id="pr_regime" onchange="propFields()">${Object.entries(REGIMES).map(([k,l])=>`<option value="${k}" ${(p.regime||'nu')===k?'selected':''}>${l}</option>`).join('')}</select></div></div>
    <div class="two">${f('pr_surface','Surface (m²)',p.surface,'','decimal')}<div class="field"><label>Date d'achat</label><input type="date" id="pr_buyd" value="${p.buyD||''}"></div></div>
    <div class="sub" style="margin:10px 0 4px">Coût d'acquisition</div>
-   <div class="two">${f('pr_price',"Prix d'achat (€)",p.price)}${f('pr_notary','Frais de notaire (€)',p.notary,'environ 7–8 % dans l\'ancien')}</div>
+   <div class="two">${f('pr_price',"Prix d'achat (€)",p.price)}${f('pr_notary','Frais de notaire (€)',p.notary,'environ 7 à 8 % dans l\'ancien')}</div>
    ${f('pr_works','Travaux (€)',p.works)}
    <div id="pr_rentwrap"><div class="sub" style="margin:10px 0 4px">Revenus</div>
      <div class="two">${f('pr_rent','Loyer mensuel hors charges (€)',p.rent)}${f('pr_vac','Vacance (mois par an)',p.vacancy,'ex. 0,5')}</div>
@@ -3151,7 +3155,7 @@ function editProperty(i){const p=i>=0?DB.properties[i]:{id:'',name:'',type:'Appa
    <div class="two">${f('pr_pno','Assurance PNO / habitation (€/an)',p.pno)}${f('pr_maint','Entretien (€/an)',p.maintenance)}</div>
    ${f('pr_charges','Autres charges (€/mois)',p.charges)}
    <div class="field"><label>Nouvelle estimation de valeur (facultatif)</label><div class="two"><input type="text" inputmode="decimal" autocomplete="off" id="pr_val" placeholder="valeur en €"><input type="date" id="pr_vald" value="${t}"></div>
-     <div class="hint">Chaque estimation est ajoutée avec sa date : l'historique est conservé.</div></div>
+     <div class="hint">Chaque estimation est ajoutée avec sa date. L'historique est conservé.</div></div>
    ${vals.length?`<div class="field"><label>Estimations</label>${vals.map(v=>`<div class="spread" style="font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--line)"><span>${pd(v.d).toLocaleDateString('fr-FR')}</span><span>${eur0(v.v)} <span class="del" onclick="delPropertyValue(${i},'${v.d}')">✕</span></span></div>`).join('')}</div>`:''}
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveProperty(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delProperty(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);
   propFields();}
@@ -3259,7 +3263,7 @@ function editRecurring(i){const r=i>=0?DB.recurring[i]:{label:'',amt:'',cat:'Abo
    <div class="two"><div class="field"><label>Montant (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="r_amt" value="${fin(r.amt??'')}"></div><div class="field"><label>Jour du mois</label><input type="text" inputmode="numeric" autocomplete="off" min="1" max="28" id="r_day" value="${fin(r.day)}"></div></div>
    <div class="two"><div class="field"><label>Catégorie</label><select id="r_cat">${CATS.map(c=>`<option ${r.cat===c?'selected':''}>${c}</option>`).join('')}</select></div><div class="field"><label>Depuis</label><input type="date" id="r_start" value="${r.start}"></div></div>
    <div class="field"><label>Active</label><select id="r_active"><option value="1" ${r.active?'selected':''}>Oui</option><option value="0" ${!r.active?'selected':''}>Non</option></select></div>
-   <div class="hint">Déduite automatiquement du compte courant chaque mois, à l'ouverture de l'appli.</div>
+   <div class="hint">L'appli la déduit du compte courant chaque mois, à son ouverture.</div>
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveRecurring(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delRecurring(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
 function saveRecurring(i){const label=$('#r_label').value.trim();const amt=num('r_amt');if(!label||!amt){toast('Libellé et montant ?',true);return;}
   const o={label,amt,cat:$('#r_cat').value,day:num('r_day')||1,start:val('r_start')||ymd(today()),active:$('#r_active').value==='1'};
@@ -3291,13 +3295,14 @@ function openSettings(){const s=DB.settings,y=today().getFullYear();
      <div class="fiche" onclick="openDrive()"><div class="row" style="gap:12px"><span class="ricon">${svgI('cloud')}</span><div><div class="t-name sh-h">Synchronisation Google Drive</div><div class="t-sub">${driveSummary()}</div></div></div></div>
      <div class="fiche" onclick="closeSheet();openLegacy()"><div class="row" style="gap:12px"><span class="ricon">${svgI('shield')}</span><div><div class="t-name sh-h">Dossier de transmission</div><div class="t-sub">${legacySummary()}</div></div></div></div></div>
    <div class="field"><label>Logos des actions et ETF (Brandfetch)</label><input id="set_bf" value="${esc(s.brandfetchId||'')}" placeholder="Identifiant client" autocomplete="off" spellcheck="false"><div class="hint">Facultatif. Seul l'ISIN est envoyé à Brandfetch, jamais vos montants ${hq('logos')}</div></div>
-   <div class="field"><label>Thème</label><select id="set_theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Sombre</option><option value="light" ${s.theme==='light'?'selected':''}>Clair</option></select></div>
+   <div class="field"><label>Thème</label><select id="set_theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Sombre</option><option value="light" ${s.theme==='light'?'selected':''}>Clair</option><option value="auto" ${s.theme==='auto'?'selected':''}>Automatique (clair de 7 h à 19 h)</option></select></div>
+   <div class="field"><label style="display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;color:var(--ink);font-size:14px;margin:0"><span>Nouveau design<span class="hint" style="display:block;font-weight:400">Vos données ne changent pas. Vous pouvez revenir à l'ancien design à tout moment.</span></span><span class="switch"><input type="checkbox" id="set_ui" ${s.ui==='hz'?'checked':''} onchange="if(window.setUi)setUi(this.checked)"><span></span></span></label></div>
    <div class="field"><button class="btn" style="width:100%;justify-content:center" onclick="enableNotif()">${s.notif?svgI('bell')+' Rappels activés':svgI('bellOff')+' Activer les rappels'}</button><div class="hint">Ce qui déclenche une alerte ${hq('notif')}</div></div>
    <details class="field" style="border-top:1px solid var(--line);padding-top:12px"><summary style="cursor:pointer;color:var(--ink2);font-size:13px">Avancé : sources des cours et indices</summary>
      <div class="field"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:13.5px"><input type="checkbox" id="set_live" ${s.liveCrypto!==false?'checked':''}> Cours crypto en direct (Kraken) ${hq('live')}</label>
        </div>
      <div class="field"><label>Valeur au 1ᵉʳ janvier ${y} (€) ${hq('ref')}</label><input type="text" inputmode="decimal" autocomplete="off" id="set_snap" value="${fin((s.refManual||{})[y]??'')}" placeholder="automatique : ${fin(Math.round(yearRef(y).auto))}"><div class="hint">Laissez vide pour le calcul automatique.</div></div>
-     <div class="field"><label>Clé API Twelve Data (secours pour les actions US)</label><input id="set_key" value="${esc(s.stockKey||'')}" placeholder="facultatif"></div>
+     <div class="field"><label>Clé API Twelve Data (secours pour les actions américaines)</label><input id="set_key" value="${esc(s.stockKey||'')}" placeholder="facultatif"></div>
      <div class="two"><div class="field"><label>Symbole MSCI World</label><input id="set_bmsci" value="${esc((s.benchSym||{}).MSCI||'URTH')}"></div><div class="field"><label>Symbole CAC 40</label><input id="set_bcac" value="${esc((s.benchSym||{}).CAC||'CAC')}"></div></div>
    </details>
    <button class="btn primary" style="width:100%;margin-top:16px" onclick="saveSettings()">Enregistrer</button>
@@ -3309,7 +3314,7 @@ function openSettings(){const s=DB.settings,y=today().getFullYear();
    <div class="field" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px"><label>Version ${esc(APP_V)}${self.APP_RELEASE?' · '+pd(self.APP_RELEASE.date).toLocaleDateString('fr-FR'):''}</label>
      <div class="row" style="gap:8px"><button class="btn sm" style="flex:1" onclick="checkUpdate(true)">Vérifier les mises à jour</button><button class="btn sm" onclick="closeSheet();whatsNew(true)">Nouveautés</button></div></div>
    <div class="field"><label>Dernière sauvegarde de sécurité (automatique)</label>
- ${listBackups().slice(0,1).map((b,i)=>`<div class="spread" style="font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${new Date(b.at).toLocaleString('fr-FR')} · v${esc(b.version)}<br><span class="muted">${esc(b.reason)}</span></span><button class="btn sm" onclick="restoreBackup(${i})">Restaurer</button></div>`).join('')||'<div class="hint">Aucune pour l\'instant : une copie est faite avant chaque mise à jour.</div>'}</div>`);refreshSyncUI();}
+ ${listBackups().slice(0,1).map((b,i)=>`<div class="spread" style="font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)"><span>${new Date(b.at).toLocaleString('fr-FR')} · v${esc(b.version)}<br><span class="muted">${esc(b.reason)}</span></span><button class="btn sm" onclick="restoreBackup(${i})">Restaurer</button></div>`).join('')||'<div class="hint">Aucune pour l\'instant. L\'appli fait une copie avant chaque mise à jour.</div>'}</div>`);refreshSyncUI();}
 // ---- Paramètres réglementaires : consultation de l'historique, ajout d'une valeur datée (jamais d'écrasement)
 const pFmt=(p)=>p.unit==='%'?fin(r2(p.value*10000)/100)+' %':p.unit==='€'?eur(p.value):fin(p.value);
 function openParams(){const keys=Fin.paramKeys(),t=ymd(today());
@@ -3336,7 +3341,7 @@ function openTaxSettings(){const s=DB.settings;
      <div class="two"><div class="field"><label>Tranche marginale d'imposition (TMI)</label><select id="set_tmi">${[0,0.11,0.30,0.41,0.45].map(t=>`<option value="${t}" ${Math.abs((+s.tmi||0)-t)<1e-9?'selected':''}>${Math.round(t*100)} %</option>`).join('')}</select></div>
        <div class="field"><label>Objectif net de revente (%)</label><input type="text" inputmode="decimal" autocomplete="off" id="set_obj" value="${fin(s.objNet*100)}"></div></div>
      <div class="field"><label>Foyer fiscal (assurance-vie) ${hq('foyer')}</label><select id="set_foyer"><option value="seul" ${s.foyer!=='couple'?'selected':''}>Personne seule : abattement ${eur0(Fin.lifeAbattement('seul',ymd(today()),DB.params))}</option><option value="couple" ${s.foyer==='couple'?'selected':''}>Couple marié ou pacsé : abattement ${eur0(Fin.lifeAbattement('couple',ymd(today()),DB.params))}</option></select></div>
-     <div class="field"><label>Plus-values crypto / CTO</label><select id="set_crypto"><option value="pfu" ${s.cryptoRegime!=='bareme'?'selected':''}>PFU (flat tax)</option><option value="bareme" ${s.cryptoRegime==='bareme'?'selected':''}>Barème (TMI + prélèvements sociaux)</option></select></div>
+     <div class="field"><label>Plus-values (crypto et compte-titres)</label><select id="set_crypto"><option value="pfu" ${s.cryptoRegime!=='bareme'?'selected':''}>PFU (flat tax)</option><option value="bareme" ${s.cryptoRegime==='bareme'?'selected':''}>Barème (TMI + prélèvements sociaux)</option></select></div>
      <div class="field"><label>Intérêts Bricks / crowdfunding</label><select id="set_crowdtax"><option value="pfu" ${(s.crowdTax||'pfu')==='pfu'?'selected':''}>PFU (flat tax)</option><option value="bareme" ${s.crowdTax==='bareme'?'selected':''}>Barème (TMI + prélèvements sociaux)</option></select></div>
      <div class="field"><label>Achat-revente ${hq('resaleRegime')}</label><select id="set_resale"><option value="occasionnel" ${s.resaleRegime!=='microbic'?'selected':''}>Ventes occasionnelles d'objets personnels (non imposables)</option><option value="microbic" ${s.resaleRegime==='microbic'?'selected':''}>Activité d'achat-revente (micro-BIC)</option></select>
        </div>
@@ -3430,7 +3435,7 @@ async function refreshPrices(){
     if(lq&&Date.now()-lq.t<120000){a.price=lq.px;if(lq.chg!=null){a.chg=lq.chg;a.chgT=Date.now();}n++;rep.push([a.name,1,'Kraken (direct)']);return;}
     const id=cgId(a.ticker);if(id&&cg&&cg[id]&&cg[id].eur){a.price=cg[id].eur;const ch=Number(cg[id].eur_24h_change);
       if(Number.isFinite(ch)&&Math.abs(ch)<100){a.chg=Math.round(ch*1e4)/1e4;a.chgT=Date.now();}else{delete a.chg;delete a.chgT;}n++;rep.push([a.name,1,'CoinGecko']);}
-    else rep.push([a.name,0,'crypto introuvable — ticker type BTC-EUR']);});
+    else rep.push([a.name,0,'crypto introuvable, ticker attendu : BTC-EUR']);});
   // 2) Actions & ETF -> Yahoo (défaut, couvre Euronext) puis Twelve Data en secours
   const st=DB.assets.filter(a=>a.type!=='Crypto');
   for(const a of st){
@@ -3460,11 +3465,11 @@ async function refreshPrices(){
   dailySnap();save();renderAll();
   const okn=rep.filter(x=>x[1]===1).length,bad=rep.filter(x=>x[1]===0).length;
   if(okn)toast(okn+' cours à jour'+(bad?' · '+bad+' en échec (détail ⓘ)':''));
-  else toast(bad?'Aucun cours — appuyez sur ⓘ pour le détail':'Rien à actualiser',bad>0);
+  else toast(bad?'Aucun cours. Touchez ⓘ pour le détail':'Rien à actualiser',bad>0);
 }
 function priceDetail(){
   const r=DB.settings.lastPriceReport;
-  if(!r){openSheet(`<div class="spread"><h2>Détail des cours</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>${liveReportHtml()}<div class="note">Appuyez sur ↻ pour actualiser les autres cours.</div>`);return;}
+  if(!r){openSheet(`<div class="spread"><h2>Détail des cours</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>${liveReportHtml()}<div class="note">Touchez ↻ pour actualiser les autres cours.</div>`);return;}
   const rows=r.rep.map(x=>`<div class="spread" style="padding:9px 0;border-bottom:1px solid var(--line)"><span style="font-size:13px"><span class="ico-i" style="color:${x[1]===1?'var(--pos)':x[1]===2?'var(--ink2)':'var(--warn)'}">${svgI(x[1]===1?'check':x[1]===2?'hand':'alert')}</span> ${x[0]}</span><span style="font-size:11.5px;color:var(--ink3);text-align:right;max-width:55%">${x[2]}</span></div>`).join('');
   openSheet(`<div class="spread"><h2>Détail des cours ${hq('prices')}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
    ${liveReportHtml()}
@@ -3565,13 +3570,14 @@ function liveReportHtml(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')liveStop();else liveSync();});
 window.addEventListener('pagehide',()=>livePersist());
 
-function applyTheme(){document.documentElement.setAttribute('data-theme',DB.settings.theme||'dark');}
+const themeNow=()=>{const h=today().getHours(),s=DB.settings.theme||'dark';return s==='auto'?(h>=7&&h<19?'light':'dark'):s;}; // « auto » : clair de 7 h à 19 h
+function applyTheme(){document.documentElement.setAttribute('data-theme',themeNow());}
 function enableNotif(){if(!('Notification' in window)){toast('Non supporté ici',true);return;}
   Notification.requestPermission().then(p=>{DB.settings.notif=(p==='granted');save();closeSheet();toast(DB.settings.notif?'Rappels activés':'Refusé');});}
 function checkAlerts(){if(!DB.settings.notif||!('Notification'in window)||Notification.permission!=='granted')return;
   const msgs=alertsList().map(a=>a.txt);
   if(msgs.length){try{new Notification('Patrimeo',{body:msgs.slice(0,3).join('\n'),icon:'icon-192.png'});}catch(e){}}}
-function toggleTheme(){DB.settings.theme=(DB.settings.theme==='dark')?'light':'dark';applyTheme();save();renderAll();}
+function toggleTheme(){DB.settings.theme=(themeNow()==='dark')?'light':'dark';applyTheme();save();renderAll();}
 // v28.1 : le geste « retour » (balayage latéral d'Android, bouton retour) ne fait plus sortir de l'appli.
 // Il ferme d'abord l'aide ou la fenêtre ouverte, sinon revient à l'Accueil, sinon ne fait rien. Une entrée d'historique
 // « garde » (même adresse, aucune donnée) est remise après chaque retour ; Chrome n'en tient compte qu'après un toucher.
@@ -3671,7 +3677,7 @@ function unlock(){$('#lock').classList.remove('on');lockBuf='';lockSessionSet(tr
 async function lockBio(){const L=lk();if(!L.bio||!window.PublicKeyCredential)return;
   try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:unb64(L.bio)}],userVerification:'required',timeout:60000}});unlock();}
   catch(e){lockDraw('Empreinte non reconnue : utilisez votre code');}}
-function lockForgot(){if(!confirm('Sans le code, la seule solution est d\'effacer toutes les données de l\'application sur cet appareil.\n\nVous pourrez ensuite les restaurer depuis un export ou Google Drive.\n\nContinuer ?'))return;
+function lockForgot(){if(!confirm('Sans le code, il faut effacer toutes les données de l\'appli sur cet appareil.\n\nVous pourrez ensuite les restaurer depuis un export ou Google Drive.\n\nContinuer ?'))return;
   if(!confirm('Dernière confirmation : effacer toutes les données Patrimeo de cet appareil ?'))return;
   ['investco_v1','patrimoine_v1',BAK_KEY,'investco_lock_fails','investco_lock_until'].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});location.reload();}
 document.addEventListener('keydown',e=>{if(!lockIsOn())return;if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('<');});
@@ -3685,12 +3691,12 @@ function lockSettingsHtml(){const L=lk();
     ${L.enabled?`<div class="row" style="gap:8px;flex-wrap:wrap"><select id="lk_delay" onchange="DB.settings.lock.delay=+this.value;save();toast('Délai enregistré')" style="flex:1;min-width:140px">${[[-1,'À l\'ouverture de l\'appli'],[60,'Après 1 min hors de l\'appli'],[300,'Après 5 min hors de l\'appli'],[900,'Après 15 min hors de l\'appli']].map(([v,l])=>`<option value="${v}" ${lockDelay()===v?'selected':''}>${l}</option>`).join('')}</select>
       <button class="btn sm" onclick="lockBioToggle()">${L.bio?'Désactiver l\'empreinte':svgI('finger')+' Activer l\'empreinte'}</button><button class="btn sm" onclick="lockSetup(true)">Changer le code</button><button class="btn sm" style="color:var(--neg)" onclick="lockDisable()">Désactiver</button></div>
       `
-    :`<button class="btn" style="width:100%" onclick="lockSetup(false)">Activer le verrouillage par code</button><div class="hint">Code à 4 à 6 chiffres, et empreinte ou visage si votre téléphone le permet.</div>`}</div>`;}
+    :`<button class="btn" style="width:100%" onclick="lockSetup(false)">Activer le verrouillage par code</button><div class="hint">Code de 4 à 6 chiffres, et empreinte ou visage si votre téléphone le permet.</div>`}</div>`;}
 function lockSetup(change){openSheet(`<div class="spread"><h2>${change?'Changer le':'Choisir un'} code</h2><button class="btn sm" onclick="closeSheet();openSettings()">Retour</button></div>
    ${change?`<div class="field"><label>Code actuel</label><input type="password" inputmode="numeric" autocomplete="off" id="lk_old" maxlength="6"></div>`:''}
    <div class="field"><label>Nouveau code (4 à 6 chiffres)</label><input type="password" inputmode="numeric" autocomplete="off" id="lk_new" maxlength="6"></div>
    <div class="field"><label>Confirmez le code</label><input type="password" inputmode="numeric" autocomplete="off" id="lk_new2" maxlength="6"></div>
-   <div class="note" style="margin-top:6px">Retenez bien ce code : s'il est perdu, il faudra effacer les données et les restaurer depuis un export ou Google Drive.</div>
+   <div class="note" style="margin-top:6px">Retenez ce code. S'il est perdu, il faudra effacer les données et les restaurer depuis un export ou Google Drive.</div>
    <button class="btn primary" style="width:100%;margin-top:14px" onclick="lockSave(${change})">Enregistrer</button>`);}
 async function lockCheck(pin){const L=lk();return L.enabled&&(await Fin.hashPin(pin,L.salt,L.iter||LOCK_ITER))===L.hash;}
 async function lockSave(change){const a=$('#lk_new').value,b=$('#lk_new2').value;
@@ -3716,7 +3722,7 @@ function applyUpdate(){backupLocal('Avant mise à jour de l\'appli');
 async function checkUpdate(manual){
   if(!swReg){if(manual)toast('Vérification impossible (hors ligne ?)',true);return;}
   try{await swReg.update();}catch(e){if(manual)toast('Vérification impossible (hors ligne ?)',true);return;}
-  if(swReg.waiting){showUpdate();if(manual)toast('Nouvelle version prête : touchez la barre orange');}
+  if(swReg.waiting){showUpdate();if(manual)toast('Nouvelle version prête. Touchez la barre orange');}
   else if(manual)toast(swReg.installing?'Téléchargement de la nouvelle version…':'Vous avez la dernière version ('+APP_V+')');}
 // « Nouveautés » : affiché une fois après chaque mise à jour
 function whatsNew(force){let seen=null;try{seen=localStorage.getItem('investco_seen_version');}catch(e){}
@@ -3747,5 +3753,7 @@ try{boot();}catch(e){console.error(e);toast('Erreur au démarrage : '+e.message,
 try{if(!lockSessionOk())lockNow();}catch(e){}
 setTimeout(()=>{try{whatsNew(false);}catch(e){}},900);
 </script>
+<script src="js/horizon.js"></script>
+<script src="js/tuiles.js"></script>
 </body>
 </html>

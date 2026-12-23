@@ -3,12 +3,13 @@
    et l'appli (index.html) lisent tous les deux ce fichier. Changer APP_VERSION suffit
    pour que chaque appareil détecte la mise à jour et propose de l'installer.
    Les clés internes « investco… » (données, sauvegardes, Drive, cache) gardent leur nom : les changer ferait perdre les données. */
-self.APP_VERSION = '35.0';
+self.APP_VERSION = '36.0';
 self.APP_RELEASE = {
-  date: '2026-12-21',
+  date: '2026-12-23',
   notes: [
-    'Nouvel Accueil en tuiles : votre patrimoine et sa courbe en tête, puis la répartition, le disponible, les revenus passifs, la bourse du jour, l\'épargne du mois, « À faire », la projection, la transmission et l\'analyse.',
-    '« À faire » regroupe les alertes, le rappel de sauvegarde et vos objectifs.',
-    'Le relevé fiscal et le dossier de transmission adoptent le style de l\'appli : sommaire sur le côté, cases à remplir, marche à suivre, détail par compte.'
+    'Un nouveau design est disponible. Activez-le dans Réglages ▸ Nouveau design. Vos données ne changent pas et vous pouvez revenir à l\'ancien design quand vous voulez.',
+    'Dans ce design, l\'Accueil montre votre patrimoine, sa répartition et ce qu\'il y a à faire. Les autres écrans affichent une tuile par compte, titre ou catégorie.',
+    'Relevés bancaires en PDF : les montants à virgule sont maintenant bien lus. Avant, 23,40 € pouvait devenir 40 €. Vérifiez les relevés PDF déjà importés.',
+    'L\'appli garde aussi une copie de vos données avant l\'import d\'un relevé bancaire.'
   ]
 };

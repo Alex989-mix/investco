@@ -134,7 +134,7 @@ async function shots(browser) {
 function notesHtml() {
   const TYPES = { new: ['Nouveau', '#F7931A'], improved: ['Amélioré', '#3D82AF'], fixed: ['Corrigé', '#3DD1A0'] };
   const prev = CL.slice(1, 13);
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Patrimeo — Notes de version ${cur.version}</title><style>
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Patrimeo, notes de version ${cur.version}</title><style>
 @font-face{font-family:'Inter';src:url('../app/Inter.woff2') format('woff2');font-weight:100 900}
 @font-face{font-family:'Space Grotesk';src:url('../app/SpaceGrotesk.woff2') format('woff2');font-weight:300 700}
 @page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
@@ -166,7 +166,7 @@ ol{margin:1.5mm 0 0 5mm}li{margin-bottom:1mm}
 <h2>Ce qui change</h2>
 ${cur.highlights.map((h) => `<div class="item"><span class="tag" style="background:${TYPES[h.type][1]}">${TYPES[h.type][0]}</span><p>${esc(h.text)}</p></div>`).join('')}
 ${cur.migration ? `<div class="box b2"><b>Vos données.</b> ${esc(cur.migration)}</div>` : ''}
-<div class="foot"><span>Patrimeo — Notes de version ${esc(cur.version)}</span><span>1 / 2</span></div>
+<div class="foot"><span>Patrimeo, notes de version ${esc(cur.version)}</span><span>1 / 2</span></div>
 </section><section class="page">
 <span class="logo"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Patrimeo</span>
 <h2 style="margin-top:10mm">Installer la mise à jour</h2>
@@ -174,8 +174,8 @@ ${cur.migration ? `<div class="box b2"><b>Vos données.</b> ${esc(cur.migration)
 <div style="margin-top:2mm">Une copie de sécurité de vos données est réalisée juste avant, et elle est restaurable dans <b>Réglages › Sauvegardes de sécurité</b>. Pour forcer la vérification : <b>Réglages › Vérifier les mises à jour</b>.</div></div>
 <h2>Guide utilisateur</h2>
 <div class="box b2">${cur.guide ? `Le guide utilisateur a été mis à jour pour cette version (<b>Guide utilisateur v${esc(cur.version)}</b>) :<ol>${(cur.guideChanges || []).map((g) => `<li>${esc(g)}</li>`).join('')}</ol>` : `Le guide utilisateur reste valable sans changement ; ses captures d'écran ont été actualisées pour la version ${esc(cur.version)}.`}</div>
-${prev.length ? `<h2>Versions précédentes</h2><div class="hist">${prev.map((v) => `<b>${esc(v.version)}</b><span>${dateFr(v.date)} — ${esc(v.title)}</span>`).join('')}</div>` : ''}
-<div class="foot"><span>Patrimeo — Notes de version ${esc(cur.version)} · ${edition(cur.date)}</span><span>2 / 2</span></div>
+${prev.length ? `<h2>Versions précédentes</h2><div class="hist">${prev.map((v) => `<b>${esc(v.version)}</b><span>${dateFr(v.date)}. ${esc(v.title)}</span>`).join('')}</div>` : ''}
+<div class="foot"><span>Patrimeo, notes de version ${esc(cur.version)}, ${edition(cur.date)}</span><span>2 / 2</span></div>
 </section></body></html>`;
 }
 

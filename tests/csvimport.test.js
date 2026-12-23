@@ -120,5 +120,20 @@ log('Doublons : saisie à la main retrouvée (jour voisin, arrondi), identifiant
   && C.matchOps([mkA('2026-12-10', 0.002, 100, 0), mkA('2026-12-10', 0.002, 100, 0)], [mkA('2026-12-10', 0.002, 100, 0)]).join() === '0,-1'
   && C.matchOps([mkA('2026-12-11', 0.0002, 10, 0)], [mkA('2026-12-10', 0.00021, 10, 0, { n: 'import · DCA' })]).join() === '-1');
 
+// v36 : relevé PDF en texte, montants à virgule
+{ const f = (l) => { const r = C.textLine(l); return r && [r.date, r.amount, r.sign, r.label]; }, eq = (n, a, b) => log('Relevé en texte, ' + n, JSON.stringify(a) === JSON.stringify(b), a);
+  eq('négatif',f('19/12/2026 CB LIBRAIRIE -23,40'),['19/12/2026',23.4,-1,'CB LIBRAIRIE']);
+  eq('milliers, moins à la fin',f('19/12 CB AMAZON 1 234,56-'),['19/12',1234.56,-1,'CB AMAZON']);
+  eq('deux dates',f('19/12/2026 19/12/2026 VIREMENT SALAIRE 2 450,00'),['19/12/2026',2450,0,'VIREMENT SALAIRE']);
+  eq('solde en dernière colonne',f('19/12/2026 CARREFOUR -82,00 1 250,30 €'),['19/12/2026',82,-1,'CARREFOUR']);
+  eq('numéro collé au montant',f('20/12/2026 FACTURE 4512 23,40'),['20/12/2026',23.4,0,'FACTURE 4512']);
+  eq('date à points',f('19.12.2026 PRLV EDF 64,20'),['19.12.2026',64.2,0,'PRLV EDF']);
+  eq('plus',f('14/09/2026 VIR LIVRET A +200,00'),['14/09/2026',200,1,'VIR LIVRET A']);
+  eq('sans montant',f('Relevé de compte page 1'),null);
+  eq('texte PDF reconnu',C.looksPlainText('19/12 CB A -23,40\n20/12 CB B -11,20 €'),true);
+  eq('CSV à virgules non touché',C.looksPlainText('Date,Label,Amount\n2026-12-19,Shop,-23.40'),false);
+  eq('CSV à virgules, montant entre guillemets',C.looksPlainText('Date,Libellé,Montant\n19/12/2026,Shop,"-23,40"'),false);
+}
+
 console.log(out.every(Boolean) ? `\n✓ csvimport.js : ${out.length} tests OK` : '\n✗ csvimport.js : erreurs');
 process.exitCode = out.every(Boolean) ? 0 : 1;

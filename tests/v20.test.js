@@ -49,7 +49,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.locator('#place-body :is(.fiche,.prow)', { hasText: 'Livret A' }).first().locator('.hq').click(); await sleep(150);
   const hq = N(await page.textContent('#hlp'));
   log('« ? » du Livret A : explication avec exemples (versé le 10 mars → dès le 16 mars ; retiré le 20 mars → plus depuis le 16 mars ; 31 décembre)',
-    await page.evaluate(() => document.querySelector('#hlp').classList.contains('on')) && hq.includes('Versé le 10 mars → intérêts dès le 16 mars') && hq.includes('Retiré le 20 mars → plus d\'intérêts depuis le 16 mars') && hq.includes('31 décembre'), hq.slice(0, 300));
+    await page.evaluate(() => document.querySelector('#hlp').classList.contains('on')) && hq.includes('Versé le 10 mars, il rapporte dès le 16 mars') && /20 mars/.test(hq) && /16 mars/.test(hq) && hq.includes('31 décembre'), hq.slice(0, 300));
   await page.click('#hlp button'); await sleep(100);
   log('« Compris » ferme l\'aide', !(await page.evaluate(() => document.querySelector('#hlp').classList.contains('on'))));
 

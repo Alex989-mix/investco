@@ -2,29 +2,68 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
-      "version": "35.0",
-      "date": "2026-12-21",
-      "title": "Un Accueil plus clair, des documents soignés",
+      "version": "36.0",
+      "date": "2026-12-23",
+      "title": "Un nouveau design au choix, des relevés PDF mieux lus",
       "highlights": [
         {
-          "type": "improved",
-          "text": "Nouvel Accueil en tuiles : votre patrimoine net et sa courbe en tête, puis la répartition (anneau et détail), le disponible, les revenus passifs, la bourse du jour, l'épargne du mois, la projection, la transmission et l'analyse. Chaque tuile ouvre son détail."
+          "type": "new",
+          "text": "Un nouveau design est disponible dans Réglages, avec l'interrupteur « Nouveau design ». Il est éteint au départ. Vos données ne changent pas et vous pouvez revenir à l'ancien design à tout moment."
         },
         {
           "type": "new",
-          "text": "La tuile « À faire » regroupe les alertes, le rappel de sauvegarde et vos objectifs : l'Accueil reste léger, rien n'est perdu."
+          "text": "Dans ce design, l'Accueil montre votre patrimoine, sa courbe, sa répartition en anneau et ce que vous avez à faire. Les autres chiffres sont dans « Plus de détails »."
+        },
+        {
+          "type": "new",
+          "text": "Placements, Budget et Revente affichent une tuile par compte, titre, contrat, bien ou catégorie de dépense. Touchez une tuile pour ouvrir son détail."
+        },
+        {
+          "type": "new",
+          "text": "L'import du nouveau design a un seul bouton pour les fichiers PDF et CSV. « Revenir avant le dernier import » rétablit vos données telles qu'elles étaient."
+        },
+        {
+          "type": "fixed",
+          "text": "Les montants à virgule des relevés bancaires en PDF sont bien lus. Avant, 23,40 € pouvait devenir 40 €. Vérifiez les relevés PDF que vous avez déjà importés."
+        },
+        {
+          "type": "fixed",
+          "text": "L'appli garde une copie de vos données avant l'import d'un relevé bancaire, comme pour les autres imports."
         },
         {
           "type": "improved",
-          "text": "Relevé fiscal entièrement repensé : les cases à remplir avec leur montant (en général déjà remplie ou à saisir vous-même), ce qui n'est pas à déclarer, la marche à suivre en quelques étapes et le détail par compte."
+          "text": "Environ 140 textes de l'appli sont plus courts et plus clairs : aides, messages, confirmations et réglages."
+        }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "03 · Réglages : l'interrupteur « Nouveau design »"
+      ]
+    },
+    {
+      "version": "35.0",
+      "date": "2026-12-21",
+      "title": "Accueil en tuiles, relevé fiscal et dossier de transmission refaits",
+      "highlights": [
+        {
+          "type": "improved",
+          "text": "L'Accueil est maintenant en tuiles. Votre patrimoine net et sa courbe sont en tête. Viennent ensuite la répartition, le disponible, les revenus passifs, la bourse du jour, l'épargne du mois, la projection, la transmission et l'analyse. Touchez une tuile pour ouvrir son détail."
+        },
+        {
+          "type": "new",
+          "text": "La nouvelle tuile « À faire » regroupe les alertes, le rappel de sauvegarde et vos objectifs."
         },
         {
           "type": "improved",
-          "text": "Dossier de transmission repensé pour vos proches : à qui s'adresser en premier, les étapes dans l'ordre, chaque compte expliqué en mots simples, les bénéficiaires, les contacts et l'emplacement des documents."
+          "text": "Le relevé fiscal liste les cases à remplir avec leur montant. Il précise si la case est en général déjà remplie ou si vous devez la saisir. Il indique aussi ce que vous n'avez pas à déclarer, la marche à suivre et le détail par compte."
         },
         {
           "type": "improved",
-          "text": "Les deux documents prennent le style de l'appli (sommaire sur le côté, police Inter intégrée) et le relevé fiscal ne porte plus l'ancien nom."
+          "text": "Le dossier de transmission indique à vos proches qui contacter en premier et les étapes dans l'ordre. Il explique chaque compte en mots simples. Il donne aussi les bénéficiaires, les contacts et l'emplacement des documents."
+        },
+        {
+          "type": "improved",
+          "text": "Les deux documents reprennent le style de l'appli, avec un sommaire sur le côté et la police Inter. Le nom Invest.co n'apparaît plus sur le relevé fiscal."
         }
       ],
       "guide": true,
