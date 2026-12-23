@@ -53,6 +53,7 @@ h1{font-size:20px;font-weight:650}h2{font-size:15px;font-weight:600}
 .tag.warn{background:var(--warnbg);color:var(--warn)}.tag.or{background:var(--orange-soft);color:var(--orange)}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
   backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+@supports not (color:color-mix(in srgb,red,blue)){.top{background:var(--bg)}}
 .top .wrap{padding:12px 16px}
 .brandmark{width:34px;height:34px;border-radius:50%;background:var(--hero);display:flex;align-items:center;justify-content:center}
 .btn{font:inherit;font-size:13px;font-weight:550;color:var(--ink);background:var(--card);

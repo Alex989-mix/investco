@@ -9,6 +9,10 @@ const WIN = {more:"hzMore()",add:"quickAdd()",imp:"openImport()",todo:"openTodo(
 (async () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'app', 'sw.js'), 'utf8');
   log('Fichiers du nouveau design mis en cache hors ligne', ['js/horizon.js', 'js/tuiles.js', 'css/horizon.css', 'fonts/HankenGrotesk.woff2'].every((f) => fs.existsSync(path.join(__dirname, '..', 'app', f)) && sw.includes('./' + f)));
+  // Anciens iPhone (avant iOS 16.4) : une seule expression « (?<! » rend tout un fichier illisible ; color-mix demande un repli
+  const lit = (f) => fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
+  log('Anciens iPhone : aucune expression non comprise', ['index.html', 'js/finance.js', 'js/csvimport.js', 'js/modules.js', 'js/horizon.js', 'js/tuiles.js'].every((f) => !/\(\?<[!=]/.test(lit(f).replace(/\/\/.*$/gm, ''))));
+  log('Anciens iPhone : chaque color-mix a son repli', (() => { const c = lit('css/horizon.css').replace(/@supports not \(color:color-mix\(in srgb,red,blue\)\)/g, '@REPLI'); return (c.match(/\{[^{}]*color-mix[^{}]*\}/g) || []).length === (c.match(/\{[^{}]*color-mix[^{}]*\}@REPLI/g) || []).length; })());
   const browser = await chromium.launch();
   const { page: p, errors } = await openApp(browser, { fixedNow: '2026-12-23T11:00:00+01:00' });
   p.on('dialog', (d) => d.accept().catch(() => {}));

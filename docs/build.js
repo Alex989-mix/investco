@@ -37,6 +37,8 @@ async function shots(browser) {
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(cur.date + 'T10:00:00+02:00'));
   await page.goto('https://app.local/index.html'); await page.waitForTimeout(1500);
+  // v36 : captures dans le nouveau design (réglage « Nouveau design »)
+  await page.evaluate(() => { DB.settings.ui = 'hz'; renderAll(); const st = document.createElement('style'); st.textContent = '#toast{display:none!important}'; document.head.appendChild(st); }); await page.waitForTimeout(400);
   const shot = async (name, sel, clip) => { await page.waitForTimeout(500); await (sel ? page.locator(sel).first() : page).screenshot({ path: path.join(IMG, name + '.png'), ...(clip ? { clip } : {}) }); };
   const top = { x: 0, y: 0, width: 390, height: 760 };
   const BANK = 'Date;Libellé;Débit euros;Crédit euros;\n14/10/2026;PRLV SEPA FREE MOBILE;19,99;;\n12/10/2026;VIREMENT SALAIRE OCTOBRE;;1 850,00;\n10/10/2026;CB CARREFOUR 09/10;82,40;;\n08/10/2026;PRLV SEPA BITSTACK;25,00;;\n';
@@ -69,7 +71,7 @@ async function shots(browser) {
     DB.assets.filter((x) => x.type !== 'Crypto').forEach((x, k) => { x.chg = [0.62, -0.35, 1.1][k % 3]; x.chgT = Date.now(); });
     save(); renderAll(); nav('dash');
   });
-  await page.waitForTimeout(1200); await shot('tableau', null, top);
+  await page.waitForTimeout(1200);
   await page.evaluate(() => { openSettings(); document.querySelector('#sheet').scrollTop = 0; document.querySelector('#ov').scrollTop = 0; });
   await shot('reglages', '#sheet');
   await page.evaluate(() => { closeSheet(); DB.settings.modules = Mods.setOn(Mods.defaults(), 'resale', false); openModules(); document.querySelector('#sheet').scrollTop = 0; document.querySelector('#ov').scrollTop = 0; }); await shot('modules', '#sheet');
@@ -78,9 +80,7 @@ async function shots(browser) {
   await shot('import_banque', '#sheet');
   await page.evaluate((t) => { closeSheet(); openImport(); document.querySelector('#imp_txt').value = t; impAnalyze(); document.querySelector('#imp_result').scrollIntoView({ block: 'start' }); }, CRYPTO);
   await shot('import_bitstack', '#sheet');
-  // capture de l'élément entier : la barre de navigation fixe est masquée le temps de la capture
-  await page.evaluate(() => { closeSheet(); nav('placements'); setPlace('epargne'); document.querySelectorAll('a[data-v]').forEach((a) => { a.parentElement.style.visibility = 'hidden'; }); document.querySelector('.top').style.position = 'static'; window.scrollTo(0, 0); }); await shot('epargne', '#v-placements');
-  await page.evaluate(() => { document.querySelectorAll('a[data-v]').forEach((a) => { a.parentElement.style.visibility = ''; }); document.querySelector('.top').style.position = ''; });
+  await page.evaluate(() => { closeSheet(); nav('placements'); setPlace('epargne'); window.scrollTo(0, 0); }); await shot('epargne', null, top);
   // v28 : contrat d'assurance-vie complet (fonds en euros + une unité de compte), après conversion
   await page.evaluate(() => { const i = DB.savings.findIndex((s) => s.type === 'Assurance-vie'); const c0 = window.confirm; window.confirm = () => true; convertLife(i); window.confirm = c0; const s = DB.savings[i];
     s.life.funds.push({ id: 'f2', kind: 'uc', name: 'ETF MSCI World', sym: 'CW8.PA', px: 112.5, pxD: ymd(today()), vals: [] });
@@ -124,6 +124,7 @@ async function shots(browser) {
     for (let k = 12; k >= 1; k--) { const R = Fin.addMonthsYmd(ymd(today()).slice(0, 7) + '-01', -k + 1), eve = ymd(new Date(pd(R).getTime() - 864e5)); DB.history.push({ d: eve, net: Math.round(base * (0.9 + 0.1 * (12 - k) / 12) + 400 * Math.sin(k)), r: 1 }); }
     DB.history.sort((x, y) => (x.d < y.d ? -1 : 1)); DB.settings.histBuilt = true; histPer = '1A'; nav('dash'); renderDash(); const c = document.querySelector('#v-dash .hist'); window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 80); });
   await page.waitForTimeout(300); await shot('courbe', null, top);
+  await page.evaluate(() => window.scrollTo(0, 0)); await shot('tableau', null, top);
   await page.evaluate(() => { DB.settings.lock = { enabled: true, len: 4, delay: 0, bio: true, salt: '00', hash: '00', iter: 1 }; lockNow(); lockBuf = '12'; lockDraw(''); });
   await shot('verrou', null, top);
   await page.evaluate(() => { DB.settings.lock = { enabled: false }; document.querySelector('#lock').classList.remove('on'); });

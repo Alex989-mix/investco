@@ -43,8 +43,11 @@
   // Une ligne de relevé en texte libre → {date, amount, sign, label}. Deux montants ou plus : le dernier est le solde.
   function textLine(line) {
     line = String(line || '').replace(/\s+/g, ' ').trim(); if (!line) return null;
-    const D = /(?<![\d,.])\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?(?![\d,])/g, date = (line.match(D) || [])[0] || null, rest = line.replace(D, ' ').replace(/\s+/g, ' ').trim();
-    const A = [...rest.matchAll(/([-+−(]\s?)?((?<![\d.,])\d{1,3}(?:[ .]\d{3})+[.,]\d{2}|(?<![\d.,])\d+[.,]\d{2})(?!\d)\s?€?\s?(-(?=\s|$)|−(?=\s|$)|\))?/g)];
+    // Pas de « (?<! » dans les expressions : Safari avant iOS 16.4 refuserait tout le fichier
+    const D = /(^|[^\d,.])(\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?)(?![\d,])/g, date = (D.exec(line) || [])[2] || null; D.lastIndex = 0;
+    const rest = line.replace(D, '$1 ').replace(/\s+/g, ' ').trim(), A = [];
+    const R = /(?:([-+−(]\s?)|(^|[^\d.,]))(\d{1,3}(?:[ .]\d{3})+[.,]\d{2}|\d+[.,]\d{2})(?!\d)\s?€?\s?(-(?=\s|$)|−(?=\s|$)|\))?/g;
+    for (let m; (m = R.exec(rest));) { A.push([m[0].slice((m[2] || '').length), m[1], m[3], m[4]]); if (/[\s)€]$/.test(m[0])) R.lastIndex--; }
     if (!A.length) return null;
     const k = A.length >= 2 ? A[A.length - 2] : A[0], amount = parseAmount(k[2]); if (amount == null) return null;
     const b = (k[1] || '').trim(), e = k[3] || '', sign = /[-−(]/.test(b) || /[-−)]/.test(e) ? -1 : b === '+' ? 1 : 0;
