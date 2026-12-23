@@ -1,0 +1,28 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>chargement</title></head><body><script>
+// Page d'essai pour vrais téléphones : charge l'appli avec le jeu d'exemple (jamais de vraies données),
+// parcourt tous les écrans et écrit le bilan dans le titre. L'écran à montrer se choisit dans l'adresse (#dash, #budget…).
+(async()=>{
+ const [html,seed]=await Promise.all([fetch('../app/index.html').then(r=>r.text()),fetch('fixtures/demo_complete.js').then(r=>r.text())]);
+ const essai=`(async()=>{const ERR=[];addEventListener('error',e=>ERR.push(String(e.message)));addEventListener('unhandledrejection',e=>ERR.push('promesse '+String(e.reason)));
+ const SCR = {dash:()=>{nav('dash')},bourse:()=>{nav('placements');setPlace('bourse')},epargne:()=>{nav('placements');setPlace('epargne')},life:()=>{nav('placements');setPlace('life')},per:()=>{nav('placements');setPlace('per')},immo:()=>{nav('placements');setPlace('immo')},crowd:()=>{nav('placements');setPlace('crowd')},budget:()=>{nav('budget')},revente:()=>{nav('revente')},analyse:()=>{nav('analyse')}};const WIN = {more:()=>{hzMore()},add:()=>{quickAdd()},imp:()=>{openImport()},todo:()=>{openTodo()},etf:()=>{productDetail(DB.assets[0].name)},crypto:()=>{productDetail(DB.assets[3].name)},livret:()=>{productDetail('Livret A')},lifeD:()=>{productDetail('Linxea Avenir')},perD:()=>{productDetail('PER Linxea Spirit')},pea:()=>{hzPea()},crowdD:()=>{crowdDetail(0)},prop:()=>{propDetail(0)},loan:()=>{loanDetail(0)},tax:()=>{taxRecap()},proj:()=>{openProjection()},legacy:()=>{openLegacy()},sett:()=>{openSettings()},mods:()=>{openModules()},search:()=>{hzSearch()}};
+ const W=ms=>new Promise(r=>setTimeout(r,ms)),go=c=>{closeSheet();try{hzSearch(false)}catch(e){};c()};
+ await W(600);${seed};document.querySelector('#splash')?.remove();closeSheet();demoSeed();DB.settings.onboarded=true;DB.settings.ui='hz';try{localStorage.setItem('investco_seen_version',APP_V)}catch(e){}
+ renderAll();nav('dash');await document.fonts.ready;await W(300);
+ const large=[],bilan={};
+ const hors=(root,max)=>[...root.querySelectorAll('*')].filter(e=>{if(!e.offsetWidth||e.closest('svg,.subtabs,.tabs,[class*=scroll],.chips'))return false;const b=e.getBoundingClientRect();if(b.right<=max+1)return false;for(let q=e.parentElement;q&&q!==root;q=q.parentElement){if(/auto|scroll|hidden/.test(getComputedStyle(q).overflowX))return false}return true});
+ if(!/court/.test(location.hash)){
+ for(const [n,c] of Object.entries(SCR)){try{go(c);await W(120);const h=hors(document.querySelector('.view.on'),innerWidth);if(h.length||document.documentElement.scrollWidth>innerWidth+1)large.push(n+':'+(h[0]?.className||'page'))}catch(e){ERR.push(n+' '+e.message)}}
+ for(const [n,c] of Object.entries(WIN)){try{go(c);await W(120);const s=document.querySelector('#sheet'),h=hors(s,s.getBoundingClientRect().right);if((!s.offsetHeight&&n!=='search')||h.length)large.push('fen '+n+':'+(h[0]?.className||'fermee'))}catch(e){ERR.push(n+' '+e.message)}}
+ const lire=async f=>{go(()=>openImport());const i=document.querySelector('#imp_any'),d=new DataTransfer();d.items.add(f);i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}));for(let k=0;k<30;k++){await W(200);if(document.querySelectorAll('#imp_result select').length)break}return document.querySelector('#imp_result').innerText.replace(/\\s+/g,' ')};
+ try{const r=await lire(new File(['Date;Libellé;Montant\\n19/12/2026;BOULANGERIE;-7,31\\n'],'r.csv',{type:'text/csv'}));bilan.csv=/7,31/.test(r)?'ok':'KO '+r.slice(0,80)}catch(e){bilan.csv='KO '+e.message}
+ try{const d=new jspdf.jsPDF();d.setFontSize(10);d.text('Date        Libelle                 Montant',15,20);d.text('19/12/2026',15,30);d.text('BOULANGERIE DURAND',50,30);d.text('-23,40',150,30);d.text('20/12/2026',15,37);d.text('CARTE LIDL',50,37);d.text('-41,15',150,37);const r=await lire(new File([d.output('blob')],'r.pdf',{type:'application/pdf'}));bilan.pdf=/23,40/.test(r)&&/41,15/.test(r)?'ok':'KO '+r.slice(0,120)}catch(e){bilan.pdf='KO '+e.message}
+ }
+ dashAnimated=true;const h=location.hash.slice(1).replace('-court','')||'dash';go(SCR[h]||WIN[h]||SCR.dash);scrollTo(0,0);await W(500);
+ bilan.police=document.fonts.check('16px "Hanken Grotesk"')?'ok':'KO';bilan.largeur=innerWidth+'x'+innerHeight;bilan.ecrans=Object.keys(SCR).length+Object.keys(WIN).length;
+ document.title='BILAN '+JSON.stringify(Object.assign(bilan,{debord:large,erreurs:ERR}));
+ addEventListener('hashchange',()=>{const h=location.hash.slice(1);go(SCR[h]||WIN[h]||SCR.dash);scrollTo(0,0)});
+ })()`;
+ const doc=html.replace(/<head>/i,()=>'<head><base href="../app/">').replace(/<\/body>/i,()=>'<script>'+essai+'<\/script></body>');
+ document.open();document.write(doc);document.close();
+})().catch(e=>{document.title='BILAN KO '+e.message});
+</script></body></html>
