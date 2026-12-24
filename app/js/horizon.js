@@ -5,7 +5,6 @@
   const W = window, H = {};
   const wrap = (name, fn) => { const o = W[name]; if (typeof o !== 'function') { console.error('Horizon : fonction absente ' + name); return; }
     H[name] = o; W[name] = function (...a) { return HZ.on ? fn.call(this, o, ...a) : o.apply(this, a); }; };
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const strip = (s) => String(s == null ? '' : s).replace(/<[^>]+>/g, '');
   const dLong = (d) => pd(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const dShort = (d) => pd(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/^1 /, '1er ');
@@ -14,15 +13,13 @@
 
   // ---------- Grand chiffre : centimes en petit ----------
   // Le texte reste identique (« 47 190,78 € »), seule la taille des centimes change.
-  const big = (s) => { const m = /^([+\-−]?[\d\s\u00a0\u202f]+)(,\d+)?([\s\u00a0\u202f]*€)$/.exec(String(s)); return m ? m[1] + `<span class="ct">${m[2] || ''}${m[3]}</span>` : s; };
+  const big = (s) => { const m = /^([+\-−]?[\d\s\u00a0\u202f]+)(,\d+)?([\s\u00a0\u202f]*€)$/.exec(String(s)); return m ? m[1] + `<span class="ct${m[2] ? '' : ' r'}">${m[2] || ''}${m[3]}</span>` : s; };
   wrap('heroCard', (o, a) => {
     const t = a.pill && a.pill.tone || (a.boxes || []).map((b) => (/pbox (pos|neg)/.exec(b) || [])[1]).find(Boolean) || '';
     const len = Math.max(0, ...(a.stats || []).map((x) => strip(x.v).replace(/&nbsp;/g, ' ').length)), long = len > 11 ? ' long' : len > 8 ? ' mid' : '';
     return o(Object.assign({}, a, { value: big(a.value) })).replace('class="hero3"', `class="hero3${t === 'pos' || t === 'neg' ? ' t-' + t : ''}"`).replace('class="h-st"', `class="h-st${long}"`);
   });
-  wrap('countUp', (o, el, to) => { if (!el) return; const end = () => { el.innerHTML = big(eur(to)); }; if (reduced()) return end();
-    const t0 = performance.now(), run = (t) => { if (!el.isConnected || el.dataset.scrub) return; const p = Math.min(1, (t - t0) / 700); if (p < 1) { el.innerHTML = big(eur(Math.round(to * (1 - Math.pow(1 - p, 3))))); requestAnimationFrame(run); } else end(); };
-    requestAnimationFrame(run); });
+  wrap('countUp', (o, el, to) => { if (!el) return; el.innerHTML = big(eur(to)); }); // le montant exact s'affiche tout de suite, sans compteur animé
 
   // ---------- Barre du bas ----------
   wrap('renderNav', (o) => { o(); document.querySelectorAll('#nav a').forEach((a) => { const l = a.textContent.trim(); a.setAttribute('aria-label', l); a.innerHTML = a.querySelector('svg').outerHTML + `<span class="nl">${l}</span>`; }); });
@@ -45,7 +42,7 @@
     const L = Fin.historyWindow(all, histPer, ymd(today()));
     const tabs = `<div class="ptabs hper hz-bar" role="tablist" aria-label="Période">${['1M', '6M', '1A', 'Tout'].map((p) => `<button type="button" role="tab" aria-selected="${histPer === p}" class="ptab${histPer === p ? ' on' : ''}" onclick="setHistPer('${p}')">${{ '1M': '1 mois', '6M': '6 mois', '1A': '1 an', Tout: 'Tout' }[p]}</button>`).join('')}</div>`;
     if (L.length < 2) return `<div class="hist in"><div class="hz-read">${histBusy || !DB.settings.histBuilt ? 'Reconstitution de votre historique en cours…' : 'La courbe se construit. L\'appli ajoute un point chaque jour.'}</div>${tabs}</div>`;
-    const w = width(), CW = relOn ? w - 66 : w - 20, t0 = time(L[0].d), t1 = Math.max(t0 + 1, time(L[L.length - 1].d)), X = (d) => (time(d) - t0) / (t1 - t0) * CW;
+    const w = width(), CW = relOn ? w - 66 : w - 6, t0 = time(L[0].d), t1 = Math.max(t0 + 1, time(L[L.length - 1].d)), X = (d) => (time(d) - t0) / (t1 - t0) * CW;
     const tot = L.map((h) => ({ d: h.d, v: +h.net, r: !!h.r })), S = scale(tot.map((p) => p.v), 26, 150, .01);
     const cls0 = REL.filter(([k, , , , m]) => modOn(m)).map(([k, n, c, tab]) => ({ k, n, c, tab, pts: L.filter((h) => h[k] != null).map((h) => ({ d: h.d, v: +h[k] })) })).filter((r) => r.pts.length > 1 && r.pts.some((p) => p.v > .5)), cls = relOn ? cls0 : [];
     if (!cls.some((r) => r.k === focus)) focus = null;
@@ -55,15 +52,14 @@
     let lr = -1; tot.forEach((p, i) => { if (p.r) lr = i; });
     const rec = lr >= 0 ? tot.slice(0, Math.min(tot.length, lr + 2)) : [], real = lr >= 0 ? tot.slice(lr + 1) : tot;
     const grid = !relOn ? '' : [0, 1, 2, 3].map((i) => { const v = S.hi - (S.hi - S.lo) * i / 3, y = S.Y(v); return `<line x1="0" x2="${CW}" y1="${y}" y2="${y}" stroke="var(--line2)" stroke-dasharray="2 5"/>${Math.abs(y - S.Y(last.v)) > 16 ? `<text x="${w - 8}" y="${y + 4}" text-anchor="end">${lab(v)}</text>` : ''}`; }).join('');
-    const rel = cls.map((r) => { const e = r.pts[r.pts.length - 1], d = pathOf(r.pts, X, r.S.Y); return `<g data-k="${r.k}" class="hz-rel"><path d="${d} L${X(e.d).toFixed(1)},${h} L${X(r.pts[0].d).toFixed(1)},${h} Z" fill="url(#hzg-${r.k})"/><path d="${d}" fill="none" stroke="${r.c}" stroke-width="1.7" stroke-linejoin="round"/></g>`; }).join('');
+    const rel = cls.map((r) => { const e = r.pts[r.pts.length - 1], d = pathOf(r.pts, X, r.S.Y); return `<g data-k="${r.k}" class="hz-rel"><path d="${d} L${X(e.d).toFixed(1)},${h} L${X(r.pts[0].d).toFixed(1)},${h} Z" fill="${r.c}" fill-opacity=".16"/><path d="${d}" fill="none" stroke="${r.c}" stroke-width="1.7" stroke-linejoin="round"/></g>`; }).join('');
     const tag = lab(last.v), tw = tag.length * 6.6 + 14, ty = S.Y(last.v);
     RS = { L, tot, cls, X, S, CW, h, w, net: last.v };
     return `<div class="hist in"><div class="hzc" id="hzc"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Évolution de votre patrimoine net et de chaque catégorie, ${PERL[histPer] || ''}">
-      <defs>${cls.map((r) => `<linearGradient id="hzg-${r.k}" x1="0" y1="${r.S.Y(r.S.hi)}" x2="0" y2="${h}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${r.c}" stop-opacity=".34"/><stop offset="1" stop-color="${r.c}" stop-opacity=".02"/></linearGradient>`).join('')}</defs>
-      ${relOn ? '' : `<defs><linearGradient id="hzt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D98324" stop-opacity=".38"/><stop offset="1" stop-color="#D98324" stop-opacity="0"/></linearGradient></defs><path d="${pathOf(tot, X, S.Y)} L${CW},${h} L0,${h} Z" fill="url(#hzt)"/>`}${grid}${rel}
+      ${relOn ? '' : `<path d="${pathOf(tot, X, S.Y)} H${w} V${h} H0 Z" fill="#D98324" fill-opacity=".13"/>`}${grid}${rel}
       ${rec.length > 1 ? `<path class="hdash" d="${pathOf(rec, X, S.Y)}" fill="none" stroke="${relOn ? 'var(--ink)' : '#D98324'}" stroke-width="2" stroke-dasharray="4 4" stroke-opacity=".75"/>` : ''}${real.length > 1 ? `<path class="hline" d="${pathOf(real, X, S.Y)}" fill="none" stroke="${relOn ? 'var(--ink)' : '#D98324'}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
       ${relOn ? `<line x1="${CW}" x2="${CW}" y1="${ty}" y2="${h}" stroke="#F7931A" stroke-opacity=".5" stroke-dasharray="2 4"/><circle cx="${CW}" cy="${ty}" r="5" fill="#D98324"/>
-      <rect x="${w - tw - 2}" y="${ty - 11}" width="${tw}" height="22" rx="7" fill="#F7931A"/><text x="${w - 2 - tw / 2}" y="${ty + 4}" text-anchor="middle" style="fill:#0B1420;font-weight:600">${tag}</text>` : `<circle cx="${CW}" cy="${ty}" r="11" fill="#D98324" fill-opacity=".25"/><circle cx="${CW}" cy="${ty}" r="5" fill="#D98324"/>`}
+      <rect x="${w - tw - 2}" y="${ty - 11}" width="${tw}" height="22" rx="3" fill="#F7931A"/><text x="${w - 2 - tw / 2}" y="${ty + 4}" text-anchor="middle" style="fill:#0B1420;font-weight:600">${tag}</text>` : `<circle cx="${CW}" cy="${ty}" r="5" fill="#D98324"/>`}
       <g id="hzx" style="display:none"></g></svg></div>
       <div class="hz-read" id="hzr">${defRead()}</div>${tabs}
       ${cls.length ? `<div class="hz-leg">${cls.map((r) => `<button data-k="${r.k}" onclick="hzFocus('${r.k}')"><i style="background:${r.c}"></i>${r.n}</button>`).join('')}</div>
@@ -71,19 +67,19 @@
       <div class="hz-foot"><span>${rec.length > 1 ? 'Pointillés : estimation' : ''}</span>${cls0.length ? `<button type="button" class="hz-lnk" aria-expanded="${relOn}" onclick="hzRel()">${relOn ? 'Masquer le détail' : 'Voir par catégorie'}</button>` : ''}</div></div>`;
   });
   W.hzRel = () => { relOn = !relOn; focus = null; keepScroll(() => renderDash()); };
-  const defRead = () => { const f = RS.tot[0], l = RS.tot[RS.tot.length - 1], g = r2(RS.net - f.v); return `<b class="${tone(g)}">${sgnEur(g)}${f.v ? ' · ' + sgnPct(g / Math.abs(f.v)) : ''}</b> ${PERL[histPer] || ''}, versements compris${relOn ? `<br>${dShort(f.d)} : ${eur(f.v)} · ${dShort(l.d)} : ${eur(l.v)}` : ''}`; };
+  const defRead = () => { const f = RS.tot[0], l = RS.tot[RS.tot.length - 1], g = r2(RS.net - f.v); return `<b class="${tone(g)}">${sgnEur(g)}${f.v ? ' (' + sgnPct(g / Math.abs(f.v)) + ')' : ''}</b> ${PERL[histPer] || ''}, versements compris${relOn ? `<br>${dShort(f.d)} : ${eur(f.v)}, ${dShort(l.d)} : ${eur(l.v)}` : ''}`; };
   W.hzFocus = (k) => { if (!RS) return; if (k && k === focus) { const r = RS.cls.find((x) => x.k === k); nav('placements'); setPlace(r.tab); focus = null; return; }
     focus = k; document.querySelectorAll('.hz-rel').forEach((g) => { g.style.opacity = !k || g.dataset.k === k ? 1 : .22; });
     document.querySelectorAll('.hz-leg button').forEach((b) => { b.classList.toggle('on', b.dataset.k === k); const n = REL.find((r) => r[0] === b.dataset.k)[1]; b.lastChild.textContent = b.dataset.k === k ? 'Ouvrir ' + n + ' ›' : n; });
     const el = $('#hzr'); if (!el) return; if (!k) { el.innerHTML = defRead(); return; }
-    const r = RS.cls.find((x) => x.k === k), v = r.pts[r.pts.length - 1].v, g = r2(v - r.pts[0].v); el.innerHTML = `<b>${r.n} · ${eur(v)}</b> · <span class="${tone(g)}">${sgnEur(g)}</span> ${PERL[histPer] || ''}, versements compris`; };
+    const r = RS.cls.find((x) => x.k === k), v = r.pts[r.pts.length - 1].v, g = r2(v - r.pts[0].v); el.innerHTML = `<b>${r.n} : ${eur(v)}</b>, <span class="${tone(g)}">${sgnEur(g)}</span> ${PERL[histPer] || ''}, versements compris`; };
   // Lecture au doigt : on s'arrête toujours sur une valeur réellement enregistrée
   const scrubEnd = () => { const x = $('#hzx'), v = $('#heroval'); if (!x || !v || !v.dataset.scrub) return; x.style.display = 'none'; delete v.dataset.scrub; v.innerHTML = big(eur(RS.net)); const l = $('#v-dash .h-l'); if (l && l.dataset.o) { l.innerHTML = l.dataset.o; delete l.dataset.o; } focus ? (() => { const k = focus; focus = null; W.hzFocus(k); })() : ($('#hzr').innerHTML = defRead()); };
   const scrub = (px) => { const v = $('#heroval'), g = $('#hzx'); if (!v || !g) return; const p = xAt(RS.tot, RS.X, px), x = RS.X(p.d), diff = r2(p.v - RS.net); v.dataset.scrub = '1'; v.innerHTML = big(eur(p.v));
     const l = $('#v-dash .h-l'); if (l && !l.dataset.o) l.dataset.o = l.innerHTML; if (l) l.textContent = cap1(dLong(p.d));
     g.style.display = ''; g.innerHTML = `<line x1="${x}" x2="${x}" y1="14" y2="${RS.h}" stroke="var(--ink2)"/>` + RS.cls.map((r) => r.pts.some((q) => q.d === p.d) ? `<circle cx="${x}" cy="${yOn(r.pts, RS.X, r.S.Y, x)}" r="4" fill="${r.c}" stroke="var(--bg)" stroke-width="2"/>` : '').join('') + `<circle cx="${x}" cy="${RS.S.Y(p.v)}" r="5.5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
     const h = RS.L.find((q) => q.d === p.d), k = focus && RS.cls.find((r) => r.k === focus);
-    $('#hzr').innerHTML = k && h[k.k] != null ? `<b>${k.n} · ${eur(+h[k.k])}</b> à cette date` : Math.abs(diff) < .005 ? "Valeur d'aujourd'hui" : `<b>${eur(Math.abs(diff))}</b> de ${diff < 0 ? 'moins' : 'plus'} qu'aujourd'hui${p.r ? ' · reconstitué' : ''}`; };
+    $('#hzr').innerHTML = k && h[k.k] != null ? `<b>${k.n} : ${eur(+h[k.k])}</b> à cette date` : Math.abs(diff) < .005 ? "Valeur d'aujourd'hui" : `<b>${eur(Math.abs(diff))}</b> de ${diff < 0 ? 'moins' : 'plus'} qu'aujourd'hui${p.r ? ', reconstitué' : ''}`; };
   const hit = (x, y) => { for (let i = RS.cls.length - 1; i >= 0; i--) { const r = RS.cls[i]; if (y >= yOn(r.pts, RS.X, r.S.Y, x) - 3) return r.k; } return null; };
 
   // Petite courbe d'un écran ou d'une fiche ; pts = [{d, v, buy}]
@@ -93,8 +89,8 @@
     const buys = (note && note.buys || []).filter((b) => time(b) >= t0).map((b) => `<circle cx="${X(b).toFixed(1)}" cy="${yOn(pts, X, S.Y, X(b)).toFixed(1)}" r="3.6" fill="#F7931A" stroke="var(--bg)" stroke-width="1.6"/>`).join('');
     const g = r2(last.v - pts[0].v), def = `<b class="${tone(g)}">${sgnEur(g)}</b> depuis le ${dShort(pts[0].d)}${note && note.txt ? ', ' + note.txt : ''}`;
     SP[id] = { pts, X, S, w, h, def };
-    return `<div class="hzc" data-sp="${id}"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Évolution de ${eur(pts[0].v)} à ${eur(last.v)}"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".42"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      <path d="${d} L${X(last.d).toFixed(1)},${h} L0,${h} Z" fill="url(#g${id})"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>${buys}<circle cx="${X(last.d).toFixed(1)}" cy="${S.Y(last.v).toFixed(1)}" r="4.5" fill="${col}"/><g class="sx"></g></svg></div><div class="hz-read" id="r${id}">${def}</div>`; };
+    return `<div class="hzc" data-sp="${id}"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Évolution de ${eur(pts[0].v)} à ${eur(last.v)}">
+      <path d="${d} H${w} V${h} H0 Z" fill="${col}" fill-opacity=".15"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>${buys}<circle cx="${X(last.d).toFixed(1)}" cy="${S.Y(last.v).toFixed(1)}" r="4.5" fill="${col}"/><g class="sx"></g></svg></div><div class="hz-read" id="r${id}">${def}</div>`; };
   const spScrub = (box, px) => { const s = SP[box.dataset.sp]; if (!s) return; const p = xAt(s.pts, s.X, px), x = s.X(p.d); box.querySelector('.sx').innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${s.h}" stroke="var(--ink2)"/><circle cx="${x}" cy="${s.S.Y(p.v)}" r="5" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`; $('#r' + box.dataset.sp).innerHTML = `<b>${eur(p.v)}</b> le ${dShort(p.d)}`; };
   const spEnd = (box) => { const s = SP[box.dataset.sp]; if (!s) return; box.querySelector('.sx').innerHTML = ''; const r = $('#r' + box.dataset.sp); if (r) r.innerHTML = s.def; };
 
@@ -136,30 +132,48 @@
   const ico = (n) => `<span class="ricon">${svgI(n)}</span>`;
   W.hzCats = () => { const B = breakdownNow(), all = REL.map(([k, n, c, tab, m]) => ({ k, n: LONG[k] || n, c, tab, on: modOn(m), v: B[k] })).filter((x) => x.v > .5), L = all.filter((x) => x.on).sort((a, b) => b.v - a.v), hid = all.filter((x) => !x.on);
     return { L, hid, hv: r2(hid.reduce((a, x) => a + x.v, 0)), tot: r2(all.reduce((a, x) => a + x.v, 0)), debt: B.dt, net: B.net }; };
-  // Anneau de répartition : les parts sont exactes ; toucher une part affiche son nom, son montant et son pourcentage au centre
   const ICN = { ep: 'bank', av: 'shield', pe: 'sun', im: 'home', bo: 'chart', cr: 'gem', cf: 'build' };
   const disc = (n, c) => `<span class="dc" style="--c:${c}">${svgI(n)}</span>`;
   const pctOf = (v, t) => v / t < .01 ? '< 1 %' : fin(Math.round(v / t * 100)) + '\u00a0%';
-  let RG = null, ringSel = -1;
-  const ringMid = () => { const x = RG.P[ringSel]; return x ? `<small>${x.n}</small><b>${eur(x.v)}</b><em style="color:${x.c}">${pctOf(x.v, RG.tot)}</em>` : `<small>Vous possédez</small><b>${eur(RG.tot)}</b><em>${RG.P.length} catégorie${RG.P.length > 1 ? 's' : ''}</em>`; };
-  const ring = (C) => { const P = C.L.concat(C.hv ? [{ n: 'Modules masqués', v: C.hv, c: '#71849C' }] : []), R = 112, K = 2 * Math.PI * R; let a = 0; ringSel = -1;
-    RG = { tot: C.tot, P: P.map((x) => { const o = Object.assign({ a0: a / C.tot }, x); a += x.v; o.a1 = a / C.tot; return o; }) };
-    return `<div class="hz-ring" onclick="hzRing(event)"><svg viewBox="0 0 280 280" role="img" aria-label="Répartition : ${RG.P.map((x) => x.n + ' ' + pctOf(x.v, C.tot)).join(', ')}">${RG.P.map((x) => { const f = x.a1 - x.a0, len = Math.max(f * K - (P.length > 1 ? 4 : 0), 2); return `<circle cx="140" cy="140" r="${R}" fill="none" stroke="${x.c}" stroke-dasharray="${len.toFixed(2)} ${(K - len).toFixed(2)}" transform="rotate(${(x.a0 * 360 - 90).toFixed(2)} 140 140)"/>`; }).join('')}</svg><div class="mid" aria-live="polite">${ringMid()}</div></div>`; };
-  W.hzRing = (e) => { const el = e.currentTarget, b = el.querySelector('svg').getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 280 - 140, y = (e.clientY - b.top) / b.height * 280 - 140, d = Math.hypot(x, y); let k = -1;
-    if (d > 78 && d < 150) { const f = ((Math.atan2(x, -y) / (2 * Math.PI)) + 1) % 1; k = RG.P.findIndex((q) => f >= q.a0 && f < q.a1); if (k === ringSel) k = -1; }
-    ringSel = k; el.querySelectorAll('circle').forEach((c, i) => { c.classList.toggle('off', k >= 0 && i !== k); c.classList.toggle('sel', i === k); }); el.querySelector('.mid').innerHTML = ringMid(); };
+  // ---------- Tuiles à dessin : chaque catégorie montre ce qui compte pour elle ----------
+  // Tous les montants viennent des calculs de l'appli ; une donnée absente retire le dessin, jamais le montant.
+  const mini = (pts, c, h, lab) => { if (!pts || pts.length < 2) return ''; const X = (() => { const t0 = time(pts[0].d), t1 = Math.max(t0 + 1, time(pts[pts.length - 1].d)); return (d) => (time(d) - t0) / (t1 - t0) * 300; })(), S = scale(pts.map((p) => p.v), 5, h - 5, .02), d = pathOf(pts, X, S.Y);
+    return `<svg class="mini" viewBox="0 0 300 ${h}" preserveAspectRatio="none" style="height:${h}px" role="img" aria-label="${lab}, de ${eur(pts[0].v)} à ${eur(pts[pts.length - 1].v)}"><path d="${d} V${h} H0 Z" fill="${c}" fill-opacity=".2"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`; };
+  const segs = (n, done) => `<span class="segs">${Array.from({ length: n }, (_, i) => `<i><u style="width:${(Math.max(0, Math.min(1, done - i)) * 100).toFixed(0)}%"></u></i>`).join('')}</span>`;
+  const yearsSince = (d) => Math.max(0, (today() - pd(d)) / 31557600000);
+  const recent = (k) => { const from = ymd(new Date(today().getTime() - 60 * 864e5)); return (DB.history || []).filter((h) => h[k] != null && h.d >= from && !h.r).map((h) => ({ d: h.d, v: +h[k] })); };
+  const dayOf = (cr) => { const D = dayStats(DB.assets.filter((a) => (a.type === 'Crypto') === cr)); return D.amount == null ? null : D; };
+  const ART = {
+    im: () => { const R = realEstate(), own = r2(R.value - R.debt); if (!(R.value > 0)) return ''; if (R.debt < .5) return '<small class="nt">Sans crédit, entièrement à vous</small>';
+      const p = Math.max(0, Math.min(1, own / R.value)); return `<span class="own"><i style="flex:${p}"></i><u style="flex:${1 - p}"></u></span><span class="two"><span><small>À vous</small><b>${eur(own)}</b></span><span><small>À la banque</small><b>${eur(R.debt)}</b></span></span>`; },
+    ep: () => { const L = DB.savings.filter((s) => !s.life).map((s) => ({ s, x: ceilingInfo(s) })).filter((r) => r.x), free = r2(L.reduce((a, r) => a + Math.max(0, ceilFor(r.s) * (1 - r.x.ratio)), 0)); if (!L.length) return '';
+      const T = L.map((r) => r.s.type), top = L.slice().sort((a, b) => (b.s.cap || 0) - (a.s.cap || 0)).slice(0, 3);
+      return `<span class="jars">${top.map(({ s, x }) => `<span><i><u style="height:${Math.max(0, Math.min(100, x.ratio * 100)).toFixed(0)}%"></u></i><b>${esc(T.filter((t) => t === s.type).length > 1 ? s.name : s.type)}</b><small>${fin(Math.round(x.ratio * 100))} %</small></span>`).join('')}</span><small class="nt">${free > 0 ? `Encore ${eur(free)} de place sur vos livrets` : 'Vos livrets sont pleins'}</small>`; },
+    av: () => { const L = DB.savings.filter((s) => s.type === 'Assurance-vie' && s.open).sort((a, b) => (b.cap || 0) - (a.cap || 0)), s = L[0]; if (!s) return ''; const d8 = Fin.life8(s.open), ok = d8 <= ymd(today());
+      return segs(8, ok ? 8 : yearsSince(s.open)) + `<small class="nt">${L.length > 1 ? esc(s.name) + ' : ' : ''}${ok ? (L.length > 1 ? 'plus' : 'Plus') + ' de 8 ans' : '8 ans le ' + pd(d8).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ')}</small>`; },
+    pe: () => { const Y = perYear(); if (!(Y.plafond > 0)) return ''; const p = Math.max(0, Math.min(1, Y.deducted / Y.plafond)), K = Math.PI * 46;
+      return `<svg class="arc" viewBox="0 0 112 62" role="img" aria-label="${Math.round(p * 100)} % du plafond ${Y.y} utilisé"><path d="M10 56A46 46 0 0 1 102 56" class="tr"/><path d="M10 56A46 46 0 0 1 102 56" stroke="var(--c)" stroke-dasharray="${(K * p).toFixed(1)} ${K.toFixed(1)}"/><text x="56" y="54" text-anchor="middle">${Math.round(p * 100)} %</text></svg><small class="nt">${Y.left > 0 ? eur(Y.left) + ' encore déductibles' : 'Plafond ' + Y.y + ' atteint'}</small>`; },
+    cf: () => { const A = DB.crowd.filter((c) => crowdActive(c)).map((c) => ({ c, k: crowdCalc(c) })); if (!A.length) return ''; const bad = (r) => r.k.mature || r.c.st === 'Retard' || r.c.st === 'Défaut', back = r2(A.filter(bad).reduce((a, r) => a + r.k.capital, 0));
+      const L = A.sort((a, b) => bad(b) - bad(a) || b.k.capital - a.k.capital), rest = L.length > 5 ? L.length - 4 : 0;
+      return `<span class="prj">${(rest ? L.slice(0, 4) : L).map((r) => `<span${bad(r) ? ' class="bad"' : ''}><i><u style="width:${(r.k.total ? Math.min(1, r.k.elapsed / r.k.total) * 100 : 0).toFixed(0)}%"></u></i><small>${esc(r.c.name)}</small></span>`).join('')}</span><small class="nt${back > 0 ? ' bad' : ''}">${back > 0 ? eur(back) + ' à récupérer' : rest ? `et ${rest} autres projets` : 'Durée écoulée de chaque projet'}</small>`; },
+    bo: () => mini(recent('bo'), 'var(--c)', 70, 'Bourse sur deux mois'), cr: () => mini(recent('cr'), 'var(--c)', 70, 'Crypto sur deux mois') };
+  const EDGE = { bo: 1, cr: 1 };   // la courbe touche les bords de la tuile
+  const catTile = (x, tot, cls) => { let art = ''; try { art = ART[x.k] ? ART[x.k]() : ''; } catch (e) { console.error('Dessin ' + x.k, e); } const D = x.k === 'bo' ? dayOf(false) : x.k === 'cr' ? dayOf(true) : null;
+    return `<button type="button" class="dz ${cls}${art && EDGE[x.k] ? ' edge' : ''}" style="--c:${x.c}" onclick="${x.on || `nav('placements');setPlace('${x.tab}')`}"><span class="dh"><span class="ti">${svgI(ICN[x.k] || 'grid')}</span><b>${x.n}</b></span><span class="dv"><strong>${eur(x.v)}</strong><em>${pctOf(x.v, tot)}</em></span>${D ? `<span class="dd ${tone(D.amount)}">${sgnEur(D.amount)}${D.pct != null ? ' (' + sgnPct2(D.pct / 100) + ')' : ''} aujourd'hui</span>` : ''}${art || (x.d ? `<small class="nt">${x.d}</small>` : '')}</button>`; };
+  // Mise en page sans trou : une grande tuile, une tuile haute à côté de deux petites, puis des paires ; une tuile seule passe en pleine largeur
+  const dashTiles = (C) => { const L = C.L.map((x) => Object.assign({ d: WHAT[x.k] }, x, { on: '' })).concat(C.hid.length ? [{ k: 'hid', n: 'Modules masqués', c: '#71849C', v: C.hv, d: C.hid.map((x) => x.n).join(', '), on: 'openModules()' }] : []); if (!L.length) return '';
+    const one = (x, cls) => catTile(x, C.tot, cls || ''), first = L.shift(), out = [], tall = L.find((x) => x.k === 'ep' && DB.savings.some((s) => !s.life && ceilingInfo(s))), wide = L.filter((x) => x.k === 'bo' && recent('bo').length > 1), S = L.filter((x) => x !== tall && !wide.includes(x));
+    if (tall) { if (S.length > 1) { const a = S.splice(0, 2); out.push([tall.v, one(tall, 'tall') + a.map((x) => one(x)).join('')]); } else out.push([tall.v, one(tall, 'w')]); }
+    wide.forEach((x) => out.push([x.v, one(x, 'w')])); while (S.length) { const a = S.splice(0, 2); out.push([a[0].v, a.map((x) => one(x, a.length === 1 ? 'w' : '')).join('')]); }
+    return `<div class="dzs">${one(first, 'w big')}${out.sort((a, b) => b[0] - a[0]).map((x) => x[1]).join('')}</div>`; };
   wrap('renderDash', () => {
     const C = W.hzCats(), todo = todoItems(alertsList());
-const bar = C.tot > 0 ? ring(C) : '';
-    // Une tuile par catégorie, la plus grosse en pleine largeur ; les crédits sont à part, car ce sont des dettes
-    const tile = (on, ic, c, n, d, v, w) => `<button type="button" class="hz-tile${w ? ' w' : ''}" style="--c:${c}" onclick="${on}"><span class="top"><span class="ti">${svgI(ic)}</span><em>${pctOf(v, C.tot)}</em></span><b>${n}</b><small>${d}</small><strong>${eur(v)}</strong></button>`;
-    const TL = C.L.map((x) => [`nav('placements');setPlace('${x.tab}')`, ICN[x.k], x.c, x.n, WHAT[x.k], x.v]).concat(C.hid.length ? [['openModules()', 'grid', '#71849C', 'Modules masqués', C.hid.map((x) => x.n).join(', '), C.hv]] : []);
-    const cats = TL.map((t, k) => tile(...t, k === 0 || (k === TL.length - 1 && TL.length % 2 === 0))).join('');
-    const debt = C.debt > .5 ? `<div class="hz-debt">${row(modOn('realty') ? "nav('placements');setPlace('immo')" : 'openModules()', disc('card', '#E86C64'), 'Crédits', 'Reste à rembourser', '−' + eur(C.debt), 'neg')}</div>` : '';
+    const cats = C.tot > 0 ? dashTiles(C) : '';
+    const debt = C.debt > .5 ? `<div class="hz-debt">${row(modOn('realty') ? "nav('placements');setPlace('immo')" : 'openModules()', disc('card', '#E86C64'), 'Crédits', 'Reste à rembourser', '-' + eur(C.debt), 'neg')}</div>` : '';
     $('#v-dash').innerHTML = heroCard({ label: 'Votre patrimoine', value: eur0(C.net), valueId: 'heroval', sub: C.debt > .5 ? 'Ce que vous possédez, moins vos crédits' : 'Tout ce que vous possédez', after: histCard(true) })
       + (todo.n ? `<div class="hz-list todo">${row('openTodo()', `<span class="nb">${todo.n}</span>`, 'À faire', todo.txt)}</div>` : '')
-      + `<div class="grp"><span>Où est votre argent</span></div>`
-      + (cats ? `${bar}<div class="hz-tiles">${cats}</div>${debt}` : `<div class="hz-list">${row('quickAdd()', ico('plus'), 'Ajoutez votre premier compte', 'Un livret, un placement ou un bien')}</div>`)
+      + `<div class="grp hz-tot"><span>Où est votre argent</span>${C.tot > 0 ? `<b>${eur(C.tot)}</b>` : ''}</div>`
+      + (cats ? `${cats}${debt}` : `<div class="hz-list">${row('quickAdd()', ico('plus'), 'Ajoutez votre premier compte', 'Un livret, un placement ou un bien')}</div>`)
       + (modOn('import') ? `<button type="button" class="hz-imp" onclick="openImport()"><span class="m"><b>Importer un relevé</b><small>PDF ou CSV</small></span><span class="up">${svgI('upload')}</span></button>` : '')
       + `<div class="hz-list act">${row('hzMore()', ico('pie'), 'Plus de détails', 'Gains, impôts, projection')}</div>`;
     if (!dashAnimated) { countUp($('#heroval'), C.net); dashAnimated = true; }
@@ -231,24 +245,24 @@ const bar = C.tot > 0 ? ring(C) : '';
   wrap('maybeOnboard', (o, f) => { const was = $('#ov').classList.contains('on'); o(f); if ((f || !was) && $('#ov').classList.contains('on') && /Bienvenue/.test($('#sheet').textContent)) art(() => true); });
   wrap('onboardCompose', (o) => { o(); if (!obSel) return; const m = JSON.parse(JSON.stringify(obSel)); if (!$('#sheet .hz-ob')) art((id) => Mods.isOn(m, id) || (id === 'stocks' && Mods.isOn(m, 'crypto')) || (id === 'crowd' && Mods.isOn(m, 'realty'))); });
 
-  W.HZK = { wrap, spark, classPts, big, row, ico, disc, pctOf, REL, img, dShort, inHero, body };
+  W.HZK = { mini, segs, yearsSince, assetPts, wrap, spark, classPts, big, row, ico, disc, pctOf, REL, img, dShort, inHero, body };
 
   // ---------- Recherche ----------
   const box = document.createElement('div'); box.id = 'hz-s'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Recherche');
-  box.innerHTML = '<div class="in"><div class="sb"><input id="hz-in" type="search" placeholder="Un compte, une opération, une question…" autocomplete="off" aria-label="Rechercher"><button class="btn" type="button" onclick="hzSearch(false)">Fermer</button></div><div id="hz-out"></div></div>'; document.body.appendChild(box);
+  box.innerHTML = '<div class="in"><div class="sb"><input id="hz-in" type="search" placeholder="Compte, opération, question…" autocomplete="off" aria-label="Rechercher"><button class="btn" type="button" onclick="hzSearch(false)">Fermer</button></div><div id="hz-out"></div></div>'; document.body.appendChild(box);
   const norm = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let IX = [];
   const go = (v, tab) => () => { nav(v); if (tab) setPlace(tab); };
   const buildIx = () => { const L = [], add = (t, s, r, fn, kw, ic) => L.push({ t: String(t), s: String(s || ''), r: r || '', fn, k: norm(t + ' ' + (s || '') + ' ' + (kw || '')), ic: ic || 'list' });
-    DB.assets.filter(assetShown).forEach((a) => add(a.short || a.name, `${a.type} · ${assetGroup(a)}`, eur(assetCalc(a).value), () => productDetail(a.name), a.name + ' ' + (a.ticker || '') + ' ' + (a.isin || ''), 'chart'));
-    DB.savings.filter((s) => modOn(s.type === 'PER' ? 'per' : s.life ? 'life' : 'savings')).forEach((s) => add(s.name, `${s.type}${s.bank ? ' · ' + s.bank : ''}`, eur(s.cap || 0), () => productDetail(s.name), 'livret compte', 'bank'));
+    DB.assets.filter(assetShown).forEach((a) => add(a.short || a.name, `${a.type}, ${assetGroup(a).replace(/^Crypto · /, '')}`, eur(assetCalc(a).value), () => productDetail(a.name), a.name + ' ' + (a.ticker || '') + ' ' + (a.isin || ''), 'chart'));
+    DB.savings.filter((s) => modOn(s.type === 'PER' ? 'per' : s.life ? 'life' : 'savings')).forEach((s) => add(s.name, `${s.type}${s.bank ? ', ' + s.bank : ''}`, eur(s.cap || 0), () => productDetail(s.name), 'livret compte', 'bank'));
     if (modOn('crowd')) DB.crowd.forEach((c, i) => add(c.name, `Projet, ${c.st.toLowerCase()}`, eur(c.amt), () => crowdDetail(i), c.plat, 'build'));
     if (modOn('realty')) { (DB.properties || []).forEach((p, i) => add(p.name, 'Bien immobilier', eur(propertyCalc(p).value), () => propDetail(i), 'immobilier logement', 'home')); (DB.loans || []).forEach((l, i) => add(l.name, 'Crédit', eur(loanCalc(l).crd), () => loanDetail(i), 'emprunt pret immobilier', 'bank')); }
     [['Budget', 'Dépenses, prévu et réel, récurrentes', go('budget'), 'budget', 'wallet'], ['Achat-revente', 'Articles, marge, seuils', go('revente'), 'resale', 'bag'], ['Analyse', 'Évolution, performance, cash-flow', go('analyse'), 'analyse', 'pie'], ['Importer un relevé', 'Banque, plateforme, assureur, avis PDF', () => openImport(), 'import', 'upload']].forEach(([t, s, f, m, i]) => { if (modOn(m)) add(t, s, '', f, 'csv', i); });
     [['Récap fiscal', 'Cases à remplir', () => taxRecap(), 'impot impots declaration 2tr 6ns 2086', 'file'], ['Projection', 'Et dans 20 ans ?', () => openProjection(), 'simulation avenir retraite', 'up'], ['Dossier de transmission', 'Pour vos proches', () => openLegacy(), 'succession notaire beneficiaire heritage', 'shield'], ['À faire', 'Alertes, sauvegarde, objectifs', () => openTodo(), 'objectif alerte', 'check'], ['Fiche PEA', 'Versements, plafond, 5 ans', () => W.hzPea(), 'pea plan epargne actions', 'chart'],
       ['Réglages', 'Thème, sources des cours, sauvegarde', () => openSettings(), 'parametres theme sombre clair', 'sliders'], ['Modules', "Choisir ce que l'appli affiche", () => openModules(), '', 'grid'], ['Ma situation fiscale', "Tranche, foyer, régimes", () => openTaxSettings(), 'tmi impot', 'receipt'], ['Paramètres réglementaires', 'Taux et plafonds datés', () => openParams(), 'taux plafond livret', 'sliders'], ['Synchronisation Google Drive', 'Sauvegarde', () => openDrive(), 'drive cloud', 'cloud'], ['Règles de catégories', 'Classement des dépenses', () => openRules(), 'categorie', 'tag'], ['Exporter mes données', 'Un fichier à garder', () => exportData(), 'sauvegarde backup', 'download']].forEach(([t, s, f, k, i]) => { if (t !== 'Fiche PEA' || modOn('stocks')) add(t, s, '', f, k, i); });
-    DB.movements.map((m, i) => ({ m, i })).sort((a, b) => a.m.d < b.m.d ? 1 : -1).forEach(({ m, i }) => add(`${m.t} · ${m.p}`, `${dShort(m.d)}${m.n ? ' · ' + m.n : ''}`, m.q != null && m.pu != null ? eur(m.q * m.pu) : m.m != null ? eur(m.m) : '', () => editMov(i), 'operation', 'repeat'));
-    if (modOn('budget')) (DB.expenses || []).map((e, i) => ({ e, i })).sort((a, b) => a.e.d < b.e.d ? 1 : -1).forEach(({ e, i }) => add(e.label, `Dépense · ${dShort(e.d)} · ${e.cat}`, eur(e.amt), () => editExpense(i), 'depense', 'receipt'));
+    DB.movements.map((m, i) => ({ m, i })).sort((a, b) => a.m.d < b.m.d ? 1 : -1).forEach(({ m, i }) => add(`${m.t} ${m.p}`, `${dShort(m.d)}${m.n ? ', ' + m.n : ''}`, m.q != null && m.pu != null ? eur(m.q * m.pu) : m.m != null ? eur(m.m) : '', () => editMov(i), 'operation', 'repeat'));
+    if (modOn('budget')) (DB.expenses || []).map((e, i) => ({ e, i })).sort((a, b) => a.e.d < b.e.d ? 1 : -1).forEach(({ e, i }) => add(e.label, `${e.cat}, ${dShort(e.d)}`, eur(e.amt), () => editExpense(i), 'depense', 'receipt'));
     return L; };
   // Réponses directes : uniquement des calculs que l'appli fait déjà
   const QS = [[/interet/, () => { const L = DB.savings.map((s) => ({ s, n: savingCalc(s).net })).filter((x) => x.n > .005).sort((a, b) => b.n - a.n), t = r2(L.reduce((a, x) => a + x.n, 0)); return ['Intérêts estimés de ' + today().getFullYear() + ', nets', eur(t), L.slice(0, 4).map((x) => esc(x.s.name) + ' ' + eur(x.n)).join(', '), go('placements', 'epargne')]; }],

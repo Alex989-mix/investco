@@ -111,7 +111,7 @@ input:focus,select:focus{outline:none;border-color:var(--orange);box-shadow:0 0 
 .del{color:var(--neg);cursor:pointer;font-size:12px;font-weight:600}
 .empty{text-align:center;padding:34px 20px;color:var(--ink3);font-size:13.5px}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:80;background:var(--orange);color:#fff;
-  font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;max-width:90%}
+  font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none;width:max-content;max-width:90%}
 .toast{pointer-events:none}.toast.on.act{pointer-events:auto;display:flex;align-items:center;gap:14px}
 .toast button{background:none;border:0;border-left:1px solid rgba(255,255,255,.45);color:#fff;font:inherit;font-weight:700;padding:8px 4px 8px 14px;min-height:40px;cursor:pointer;text-decoration:underline}
 .rw .rx{flex:none;width:44px;height:44px;margin:-6px -12px -6px -6px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:12px;color:var(--ink3);cursor:pointer}
@@ -440,7 +440,7 @@ const r2=v=>Math.round((v||0)*100)/100;
 const PAL=['#6BA3C6','#A3C4DA','#D4E1EA','#14385C','#3D82AF','#1F5C8C','#0A1A2F','#F7931A'];
 const CATCOL={'Logement':'#F7931A','Courses':'#3D82AF','Transport':'#14385C','Loisirs':'#6BA3C6','Abonnements':'#A3C4DA','Santé':'#4E7A5E','Restau':'#B0743C','Shopping':'#8B5E83','Investissement':'#2BB673','Autres':'#63788A'};
 const CATS=Object.keys(CATCOL);
-let tT;function toast(m,e){const t=$('#toast');t.textContent=m;t.className='toast on'+(e?' err':'');clearTimeout(tT);delUndo=[];cutUndo=[];tT=setTimeout(()=>t.className='toast',2600);}
+let tT;function toast(m,e){const t=$('#toast');t.textContent=m;t.className='toast on'+(e?' err':'');clearTimeout(tT);delUndo=[];cutUndo=[];tT=setTimeout(()=>t.className='toast',e?5000:2600);} // une erreur reste plus longtemps, le temps de la lire
 // ---- Suppression d'une opération par la croix : immédiate, annulable pendant 7 secondes (plusieurs à la suite comprises)
 let delUndo=[];
 function dropMov(i){const m=DB.movements[i];if(!m)return false;const prev=delUndo;DB.movements.splice(i,1);save();renderAll();
@@ -868,7 +868,7 @@ function editGoal(i){const g=i>=0?DB.goals[i]:{name:'',target:'',deadline:'',acc
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveGoal(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="DB.goals.splice(${i},1);save();closeSheet();renderAll()" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
 function goalAccChange(el){const all=[...document.querySelectorAll('.g_acc')];
   if(el.value==='*'&&el.checked)all.forEach(x=>{if(x!==el)x.checked=false;});else if(el.checked)all.forEach(x=>{if(x.value==='*')x.checked=false;});}
-function saveGoal(i){const name=$('#g_name').value.trim()||'Objectif',target=num('g_val');if(!(target>0)){toast('Montant visé ?',true);return;}
+function saveGoal(i){const name=$('#g_name').value.trim()||'Objectif',target=num('g_val');if(!(target>0)){toast('Indiquez le montant à atteindre, supérieur à 0 €.',true);return;}
   // des comptes précis l'emportent sur « Patrimoine net total »
   const sel=[...document.querySelectorAll('.g_acc:checked')].map(x=>x.value),acc=sel.filter(x=>x!=='*').length?sel.filter(x=>x!=='*'):['*'];
   const o={id:i>=0?DB.goals[i].id:'g'+Date.now(),name,target,deadline:val('g_dl'),accounts:acc};
@@ -2027,7 +2027,7 @@ function editLife(i){if(i>=0&&DB.savings[i]&&DB.savings[i].type==='PER'){editPer
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:-4px 0 10px"><input type="checkbox" id="l_held" checked style="width:auto"> Argent déjà détenu (pas un nouveau versement) ${hq('reprise')}</label>
    <div class="hint">Les unités de compte s'ajoutent ensuite depuis la fiche du contrat (« + Support »).</div>`:''}
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveLife(${isNew?-1:i})">Enregistrer</button>${isNew?'':`<button class="btn" onclick="delSaving(${i})" style="color:var(--neg)">Supprimer</button>`}</div>`);}
-function saveLife(i){const name=$('#l_name').value.trim();if(!name){toast('Nom du contrat ?',true);return;}
+function saveLife(i){const name=$('#l_name').value.trim();if(!name){toast('Donnez un nom au contrat.',true);return;}
   if(DB.savings.some((x,k)=>k!==i&&x.name===name)){toast('Un produit porte déjà ce nom',true);return;}
   const open=val('l_open'),bank=$('#l_bank').value.trim();
   if(i>=0){const s=DB.savings[i],old=s.name;
@@ -2097,13 +2097,13 @@ function editFund(i,fid){const s=DB.savings[i],f=fid?lifeFund(s,fid):{id:'',kind
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveFund(${i},'${fid||''}')">Enregistrer</button>${fid&&!used&&s.life.funds.length>1?`<button class="btn" onclick="delFund(${i},'${fid}')" style="color:var(--neg)">Supprimer</button>`:''}</div>`);
   fundFields();}
 function fundFields(){const k=$('#u_kind')&&$('#u_kind').value;if(!k)return;$('#u_euro').style.display=k==='euro'?'':'none';$('#u_uc').style.display=k==='euro'?'none':'';}
-function saveFund(i,fid){const s=DB.savings[i],name=$('#u_name').value.trim();if(!name){toast('Nom du support ?',true);return;}
+function saveFund(i,fid){const s=DB.savings[i],name=$('#u_name').value.trim();if(!name){toast('Donnez un nom au support.',true);return;}
   const kind=$('#u_kind').value,F=s.life.funds;let f=fid?lifeFund(s,fid):null;
   if(!f){let n=1;while(F.some(x=>x.id==='f'+n))n++;f={id:'f'+n,kind,name,rates:[],vals:[]};F.push(f);}
   if(!$('#u_kind').disabled)f.kind=kind;f.name=name;
   if(f.kind==='euro'){const r=num('u_rate');if(r!=null){if(r<0||r>30){toast('Taux entre 0 et 30 %',true);return;}const from=val('u_rated')||ymd(today()),nr=Math.round(r*1e4)/1e6;
       f.rates=(f.rates||[]).filter(x=>x.from!==from);if(!f.rates.length||Math.abs(Fin.rateOn(f.rates,from)-nr)>1e-9)f.rates.push({from:f.rates.length?from:(s.open&&s.open<from?s.open:from),rate:nr});}} // historique jamais écrasé
-  else{f.sym=$('#u_sym').value.trim().toUpperCase()||'';const px=num('u_px');if(px!=null&&px!==+f.px){if(px<0){toast('Cours invalide',true);return;}f.px=px;f.pxD=ymd(today());}
+  else{f.sym=$('#u_sym').value.trim().toUpperCase()||'';const px=num('u_px');if(px!=null&&px!==+f.px){if(px<0){toast('Le cours ne peut pas être négatif.',true);return;}f.px=px;f.pxD=ymd(today());}
     const v=num('u_val');if(v!=null){const d=val('u_vald')||ymd(today());f.vals=(f.vals||[]).filter(x=>x.d!==d);f.vals.push({d,v:r2(v)});}}
   save();renderAll();lifeDetail(i);toast('Support enregistré');}
 function delFund(i,fid){const s=DB.savings[i];if(DB.movements.some(m=>(m.p===s.name||m.p2===s.name)&&(m.fund===fid||m.fund2===fid))){toast('Ce support a des opérations',true);return;}
@@ -2135,11 +2135,11 @@ function lifeOpFields(){const t=$('#o_t').value,s=DB.savings[lifeOpI];if(!s)retu
     Arbitrage:'Déplacement entre supports. La valeur du contrat ne change pas. Ce n\'est ni un versement ni un rachat.',Frais:'Frais de gestion ou d\'arbitrage prélevés par l\'assureur. Ils réduisent la valeur sans être un retrait.',
     Intérêts:'Intérêts du fonds en euros crédités (nets de prélèvements sociaux). C\'est un gain, pas un versement.',Ajustement:'Corrige la valeur d\'un support. Le montant peut être positif ou négatif.',Reprise:'Argent déjà détenu au début du suivi. Ce n\'est ni un versement ni un gain.'}[t]||'';}
 function saveLifeOp(i,gi){const s=DB.savings[i],t=$('#o_t').value,d=val('o_d'),m=num('o_m'),fund=$('#o_f').value;
-  if(!d){toast('Date ?',true);return;}if(m==null||(t!=='Ajustement'&&!(m>0))){toast('Montant ?',true);return;}
+  if(!d){toast('Indiquez la date de l\'opération.',true);return;}if(m==null||(t!=='Ajustement'&&!(m>0))){toast('Indiquez le montant de l\'opération.',true);return;}
   const fund2=t==='Arbitrage'?$('#o_f2').value:null;if(t==='Arbitrage'&&fund2===fund){toast('Choisissez deux supports différents',true);return;}
   const isUc=id=>{const f=lifeFund(s,id);return !!f&&f.kind!=='euro';};
   const q=isUc(fund)?num('o_q'):null,q2=t==='Arbitrage'&&isUc(fund2)?num('o_q2'):null;
-  if((q!=null&&q<0)||(q2!=null&&q2<0)){toast('Nombre de parts invalide',true);return;}
+  if((q!=null&&q<0)||(q2!=null&&q2<0)){toast('Le nombre de parts ne peut pas être négatif.',true);return;}
   const gp=t==='Retrait'&&s.type!=='PER'?num('o_gp'):null;if(gp!=null&&(gp<0||gp>m)){toast('Part de gains entre 0 et le montant du rachat',true);return;}
   const o={d,p:s.name,t,q,pu:null,m:r2(m),f:0,n:($('#o_n').value||'').trim(),fund};if(fund2)o.fund2=fund2;if(q2!=null)o.q2=q2;if(gp!=null)o.gp=r2(gp);
   if(s.type==='PER'&&(t==='Dépôt'||t==='Reprise')&&$('#o_ded')&&!$('#o_ded').checked)o.ded=false; // v29 : versement non déduit (exonéré à la sortie)
@@ -2169,7 +2169,7 @@ function lifeSimCalc(i){const s=DB.savings[i],t=ymd(today()),B=lifeRachatBase(s,
     ${C.versedAll>C.seuil&&T.over8?`<div class="hint">Vos versements dépassent ${eur0(C.seuil)}, tous contrats compris. Une partie des gains est imposée à 12,8 %.</div>`:''}
     ${B.est?'<div class="hint">Une unité de compte est estimée à son montant investi. Le résultat est approximatif.</div>':''}`;
   return T;}
-function lifeSimSave(i){const R=num('sim_m');if(!(R>0)){toast('Montant ?',true);return;}editLifeOp(i,-1,'Retrait');$('#o_m').value=fin(r2(R));}
+function lifeSimSave(i){const R=num('sim_m');if(!(R>0)){toast('Indiquez le montant du rachat à simuler.',true);return;}editLifeOp(i,-1,'Retrait');$('#o_m').value=fin(r2(R));}
 function delLifeOp(i,gi){if(dropMov(gi))lifeDetail(i);}
 // Cours des unités de compte qui ont un symbole (Yahoo, déjà autorisé par la CSP)
 async function lifeUcPrices(fx,rep){let n=0;
@@ -2227,13 +2227,13 @@ function editPer(i){const s=i>=0?DB.savings[i]:{name:'',bank:'',open:ymd(today()
    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:0 0 10px"><input type="checkbox" id="p_ded" checked style="width:auto"> Ces versements ont été déduits de mes revenus ${hq('perDed')}</label>
    <div class="hint">Les unités de compte s'ajoutent ensuite depuis la fiche du plan (« + Support »).</div>`:''}
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="savePer(${isNew?-1:i})">Enregistrer</button>${isNew?'':`<button class="btn" onclick="delSaving(${i})" style="color:var(--neg)">Supprimer</button>`}</div>`);}
-function savePer(i){const name=$('#p_name').value.trim();if(!name){toast('Nom du plan ?',true);return;}
+function savePer(i){const name=$('#p_name').value.trim();if(!name){toast('Donnez un nom au plan.',true);return;}
   if(DB.savings.some((x,k)=>k!==i&&x.name===name)){toast('Un produit porte déjà ce nom',true);return;}
   const open=val('p_open'),bank=$('#p_bank').value.trim();
   if(i>=0){const s=DB.savings[i],old=s.name;
     if(old!==name)DB.movements.forEach(m=>{if(m.p===old)m.p=name;if(m.p2===old)m.p2=name;});
     Object.assign(s,{name,bank,open});save();closeSheet();renderAll();perDetail(i);toast('Plan enregistré');return;}
-  const r=num('p_rate'),cap=num('p_cap');if(r!=null&&(r<0||r>30)){toast('Taux entre 0 et 30 %',true);return;}if(cap!=null&&cap<0){toast('Montant invalide',true);return;}
+  const r=num('p_rate'),cap=num('p_cap');if(r!=null&&(r<0||r>30)){toast('Taux entre 0 et 30 %',true);return;}if(cap!=null&&cap<0){toast('Le montant ne peut pas être négatif.',true);return;}
   const rates=r!=null?[{from:open||ymd(today()),rate:Math.round(r*1e4)/1e6}]:[];
   DB.savings.push({name,type:'PER',bank,cap:0,open,rate:null,rates:[],tax:'PER',ceil:null,life:{since:ymd(today()),funds:[{id:'f1',kind:'euro',name:'Fonds en euros',rates}]}});
   if(cap){const o={d:open||ymd(today()),p:name,t:($('#p_held')&&!$('#p_held').checked)?'Dépôt':'Reprise',q:null,pu:null,m:r2(cap),f:0,n:'Solde à l\'ouverture',fund:'f1'};
@@ -2264,7 +2264,7 @@ function perTax(){const Y=perYear(),y=Y.y,av=(DB.settings.perPlafond||{})[String
    <div class="hint" style="margin-top:-4px">Elle figure sur votre avis d'impôt (« taux marginal d'imposition ») ou dans le simulateur d'impots.gouv.fr. L'économie = versements déduits × cette tranche.</div>
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="savePerTax(${y})">Enregistrer</button></div>`);}
 function savePerTax(y){const k=String(y),pl=num('pt_plaf'),inc=num('pt_inc'),tmi=num('pt_tmi');
-  if((pl!=null&&pl<0)||(inc!=null&&inc<0)){toast('Montant invalide',true);return;}if(tmi!=null&&(tmi<0||tmi>60)){toast('Tranche entre 0 et 60 %',true);return;}
+  if((pl!=null&&pl<0)||(inc!=null&&inc<0)){toast('Le plafond et le revenu ne peuvent pas être négatifs.',true);return;}if(tmi!=null&&(tmi<0||tmi>60)){toast('Tranche entre 0 et 60 %',true);return;}
   const st=DB.settings;st.perPlafond=Object.assign({},st.perPlafond);st.perIncome=Object.assign({},st.perIncome);
   if(pl!=null)st.perPlafond[k]=r2(pl);else delete st.perPlafond[k];if(inc!=null)st.perIncome[k]=r2(inc);else delete st.perIncome[k];
   st.perTmi=tmi!=null?Math.round(tmi*100)/10000:null;save();closeSheet();renderAll();toast('Plafond et tranche enregistrés');}
@@ -2363,7 +2363,7 @@ function editDue(i,mk){const c=DB.crowd[i],p=crowdSchedule(c).find(x=>x.mk===mk)
    <div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" style="flex:1" onclick="saveDue(${i},'${mk}')">Enregistrer</button><button class="btn" onclick="saveDue(${i},'${mk}',true)">Montant prévu</button></div>`);}
 function saveDue(i,mk,reset){const c=DB.crowd[i],p=crowdSchedule(c).find(x=>x.mk===mk);if(!p)return;
   const on=$('#du_st').value==='1',m=num('du_m'),plan=r2(p.gross*(1-taxPFU()));
-  if(on&&!reset&&!(m>=0)){toast('Montant reçu ?',true);return;}
+  if(on&&!reset&&!(m>=0)){toast('Indiquez le montant net reçu.',true);return;}
   c.recv=(c.recv||[]).filter(r=>r.mk!==mk);c.paid=(c.paid||[]).filter(x=>x!==mk);c.hold=(c.hold||[]).filter(x=>x!==mk);
   if(on){c.paid.push(mk);if(!reset&&Math.abs(m-plan)>=0.005)c.recv.push({mk,m:r2(m),n:val('du_n')||''});crowdCredit(c,p);}
   else{crowdUnlink(c,mk);if((DB.settings.crowdAuto||{}).on)c.hold.push(mk);}
@@ -2380,7 +2380,7 @@ function repPreview(i){const c=DB.crowd[i],d=val('rp_d')||ymd(today()),tot=$('#r
   const after=r2(left-m),nx=Fin.crowdDues(Object.assign({},c,{reps:(c.reps||[]).concat([{d,m}])})).find(x=>x.d>d);
   $('#rp_prev').innerHTML=m>0?`Après ce remboursement :<br>• capital restant : <b style="color:var(--ink)">${eur(Math.max(0,after))}</b>${after>0&&nx?`<br>• versement mensuel : <b style="color:var(--ink)">${eur(nx.gross)} brut</b> dès l'échéance du ${pd(nx.d).toLocaleDateString('fr-FR')}`:''}${w?`<br>• ${eur(m)} crédités sur <b style="color:var(--ink)">${esc(w.name)}</b>`:''}`:'Indiquez le montant remboursé.';}
 function saveRep(i){const c=DB.crowd[i],d=val('rp_d')||ymd(today()),tot=$('#rp_t').value==='total',left=Fin.crowdCapitalAt(c,d),m=tot?left:num('rp_m');
-  if(!(m>0)){toast('Montant remboursé ?',true);return;}if(m>left+0.005){toast('Plus que le capital restant ('+eur(left)+')',true);return;}
+  if(!(m>0)){toast('Indiquez le montant remboursé, supérieur à 0 €.',true);return;}if(m>left+0.005){toast('Plus que le capital restant ('+eur(left)+')',true);return;}
   c.reps=(c.reps||[]).filter(r=>r.d!==d);c.reps.push({d,m:r2(m)});
   const w=walletFor(c);if(w)crowdSetLink(c,'rep'+d,{d,p:w.name,t:'Dépôt',m:r2(m),n:'Remboursement anticipé « '+c.name+' »'});
   // échéances qui n'existent plus (après un remboursement total) : retirées, ainsi que leurs crédits
@@ -2589,7 +2589,7 @@ function openRules(){const R=DB.settings.catRules||[];
    <div class="card" style="margin-top:10px"><div class="twrap"><table><tbody>${R.map((r,i)=>`<tr><td>« ${esc(r.kw)} »</td><td>→ ${esc(r.cat)}</td><td><span class="del" onclick="delRule(${i})">✕</span></td></tr>`).join('')||'<tr><td class="emptybox">Aucune règle personnelle.</td></tr>'}</tbody></table></div></div>
    <div class="two" style="margin-top:12px"><div class="field"><label>Mot-clé</label><input id="ru_kw" placeholder="ex. boulangerie"></div><div class="field"><label>Catégorie</label><select id="ru_cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div></div>
    <div class="row" style="gap:8px"><button class="btn primary" style="flex:1" onclick="addRule()">Ajouter la règle</button><button class="btn" onclick="applyRules()">Recatégoriser mes dépenses</button></div>`);}
-function addRule(){const kw=$('#ru_kw').value.trim();if(kw.length<2){toast('Mot-clé ?',true);return;}
+function addRule(){const kw=$('#ru_kw').value.trim();if(kw.length<2){toast('Tapez un mot-clé d\'au moins 2 lettres.',true);return;}
   DB.settings.catRules=(DB.settings.catRules||[]).filter(r=>r.kw.toLowerCase()!==kw.toLowerCase());DB.settings.catRules.push({kw,cat:$('#ru_cat').value});save();openRules();toast('Règle ajoutée');}
 function delRule(i){DB.settings.catRules.splice(i,1);save();openRules();}
 function applyRules(){let n=0;DB.expenses.forEach(e=>{if(e.auto)return;const l=(e.label||'').toLowerCase();const r=(DB.settings.catRules||[]).find(r=>l.includes(r.kw.toLowerCase()));if(r&&e.cat!==r.cat){e.cat=r.cat;n++;}});
@@ -2602,8 +2602,8 @@ function openImport(){openSheet(`<div class="spread"><h2>Importer un relevé ${h
   
   <div id="imp_result"></div>`);}
 function impFile(e,kind){const f=e.target.files[0];if(!f)return;
-  if(kind==='csv'){const r=new FileReader();r.onload=()=>{$('#imp_txt').value=CsvImp.decode(new Uint8Array(r.result));impAnalyze();};r.onerror=()=>toast('Lecture impossible',true);r.readAsArrayBuffer(f);}
-  else{if(!window.pdfjsLib){toast('Lecture PDF indisponible ici',true);return;}toast('Lecture du PDF…');
+  if(kind==='csv'){const r=new FileReader();r.onload=()=>{$('#imp_txt').value=CsvImp.decode(new Uint8Array(r.result));impAnalyze();};r.onerror=()=>toast('Le fichier n\'a pas pu être lu. Téléchargez-le à nouveau, puis réessayez.',true);r.readAsArrayBuffer(f);}
+  else{if(!window.pdfjsLib){toast('La lecture des PDF demande une connexion. Reconnectez-vous, puis réessayez.',true);return;}toast('Lecture du PDF…');
     const r=new FileReader();r.onload=async()=>{try{const pdf=await pdfjsLib.getDocument({data:new Uint8Array(r.result)}).promise;let txt='';
       for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const c=await pg.getTextContent();const lines={};
         c.items.forEach(it=>{const yk=Math.round(it.transform[5]);(lines[yk]=lines[yk]||[]).push(it.str);});
@@ -3056,11 +3056,11 @@ function movFields(){const t=$('#f_t').value,tr=(t==='Transfert');
     :'Achat crypto : 2 champs sur 3 (Qté, Prix, Montant). Dépôt/retrait : juste le Montant.';}
 function saveMov(i){const t=$('#f_t').value,p=val('f_p');if(!p){toast('Indiquez un produit',true);return;}
   const old=(i>=0)?DB.movements[i]:null;let o;
-  if(t==='Transfert'){const p2=val('f_p2'),amt=num('f_m');if(!p2){toast('Compte destinataire ?',true);return;}if(p2===p){toast('Source = destination',true);return;}if(!amt){toast('Montant ?',true);return;}
+  if(t==='Transfert'){const p2=val('f_p2'),amt=num('f_m');if(!p2){toast('Choisissez le compte qui reçoit l\'argent.',true);return;}if(p2===p){toast('Choisissez deux comptes différents.',true);return;}if(!amt){toast('Indiquez le montant du transfert.',true);return;}
     o={d:val('f_d')||ymd(today()),p,p2,t:'Transfert',q:null,pu:null,m:amt,f:0,n:val('f_n')||''};}
   else{if(t==='Dividende'&&(!DB.assets.some(a=>a.name===p)||!(num('f_m')>0))){toast('Choisissez une ligne de bourse et un montant pour le dividende',true);return;}
     o={d:val('f_d')||ymd(today()),p,t,q:t==='Dividende'?null:num('f_q'),pu:t==='Dividende'?null:num('f_pu'),m:num('f_m'),f:t==='Dividende'?0:(num('f_f')||0),n:val('f_n')||''};
-    if(t==='Achat'&&$('#f_free').checked&&DB.assets.some(a=>a.name===p)){if(!(o.q>0)){toast('Quantité reçue ?',true);return;}o.pu=null;o.m=0;o.f=0;}
+    if(t==='Achat'&&$('#f_free').checked&&DB.assets.some(a=>a.name===p)){if(!(o.q>0)){toast('Indiquez la quantité reçue, supérieure à 0.',true);return;}o.pu=null;o.m=0;o.f=0;}
     if(t==='Vente'&&$('#w_vg').style.display!=='none'){const vg=num('f_vg');if(vg!=null)o.vg=vg;}}
   if(old&&old.xid)o.xid=old.xid; // identifiant de la plateforme : évite les doublons à l'import suivant
   if(old&&old.link)o.link=old.link; // opération créée par un projet : le lien est conservé
@@ -3077,7 +3077,7 @@ function editPea(){const p=DB.pea||{open:'',bank:'',versements:[]},V=(p.versemen
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="savePea()">Enregistrer</button></div>`);}
 function savePea(){const vm=num('pe_vm'),vd=val('pe_vd');DB.pea=DB.pea||{versements:[]};DB.pea.versements=DB.pea.versements||[];
   DB.pea.open=val('pe_open')||null;DB.pea.bank=$('#pe_bank').value.trim();
-  if(vm!=null){if(!(vm>0)||!vd){toast('Montant et date du versement ?',true);return;}DB.pea.versements.push({d:vd,m:r2(vm)});}
+  if(vm!=null){if(!(vm>0)||!vd){toast('Indiquez le montant et la date du versement.',true);return;}DB.pea.versements.push({d:vd,m:r2(vm)});}
   save();renderAll();editPea();toast(vm!=null?'Versement ajouté':'Fiche PEA enregistrée');}
 function delPeaVers(d,m){const i=DB.pea.versements.findIndex(v=>v.d===d&&Math.abs(v.m-m)<0.005);if(i>=0)DB.pea.versements.splice(i,1);save();renderAll();editPea();}
 function editAsset(i){const a=i>=0?DB.assets[i]:{name:'',ticker:'',type:'Crypto',env:'Bitstack',price:'',sellFee:0.01,cur:'EUR'};
@@ -3090,7 +3090,7 @@ function editAsset(i){const a=i>=0?DB.assets[i]:{name:'',ticker:'',type:'Crypto'
    <div class="two"><div class="field"><label>Source du cours</label><select id="a_src">${[['auto','Auto'],['yahoo','Yahoo (Euronext/PEA)'],['twelvedata','Twelve Data'],['manuel','Manuel']].map(s=>`<option value="${s[0]}" ${(a.src||'auto')===s[0]?'selected':''}>${s[1]}</option>`).join('')}</select></div><div class="field"><label>Symbole Yahoo ${hq('src')}</label><input id="a_ysym" value="${a.ysym||''}" placeholder="auto (ex: CW8.PA)"></div></div>
    
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveAsset(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delAsset(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
-function saveAsset(i){const name=$('#a_name').value.trim();if(!name){toast('Nom ?',true);return;}
+function saveAsset(i){const name=$('#a_name').value.trim();if(!name){toast('Donnez un nom au placement.',true);return;}
   const isin=$('#a_isin').value.trim().toUpperCase().replace(/\s/g,'');if(isin&&!Fin.isinValid(isin)){toast('ISIN invalide (12 caractères, ex. FR0010315770)',true);$('#a_isin').classList.add('bad');return;}
   const o={name,ticker:$('#a_ticker').value.trim(),type:$('#a_type').value,env:$('#a_env').value,cur:$('#a_cur').value,price:num('a_price'),sellFee:(num('a_fee')||0)/100,src:$('#a_src').value,ysym:$('#a_ysym').value.trim(),isin:isin||undefined,short:$('#a_short').value.trim()||undefined};
   if(i>=0){const old=DB.assets[i].name;if(old!==name)DB.movements.forEach(m=>{if(m.p===old)m.p=name;});DB.assets[i]=Object.assign({},DB.assets[i],o);} // garde les champs non affichés (cours de la veille…)else DB.assets.push(o);
@@ -3108,7 +3108,7 @@ function editSaving(i,wallet){if(i>=0&&DB.savings[i]&&DB.savings[i].life){editLi
    <div class="two"><div class="field"><label>Fiscalité</label><select id="s_tax">${taxes.map(t=>`<option ${s.tax===t?'selected':''}>${t}</option>`).join('')}</select></div><div class="field"><label>Plafond de versements (€)</label><input type="text" inputmode="decimal" autocomplete="off" id="s_ceil" value="${fin(s.ceil??'')}" placeholder="${param('ceil.'+(s.type||'Livret A'))!=null?'réglementaire : '+fin(param('ceil.'+(s.type||'Livret A'))):'aucun'}"></div></div>
    
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveSaving(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delSaving(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
-function saveSaving(i){const name=$('#s_name').value.trim();if(!name){toast('Nom ?',true);return;}const r=num('s_rate');
+function saveSaving(i){const name=$('#s_name').value.trim();if(!name){toast('Donnez un nom au compte.',true);return;}const r=num('s_rate');
   const capIn=num('s_cap'),ceil=num('s_ceil');
   if(DB.savings.some((x,k)=>k!==i&&x.name===name)){toast('Un produit porte déjà ce nom',true);return;}
   // Taux : historique daté, jamais écrasé ; un nouveau taux s'ajoute à sa date d'entrée en vigueur
@@ -3161,10 +3161,10 @@ function editProperty(i){const p=i>=0?DB.properties[i]:{id:'',name:'',type:'Appa
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveProperty(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delProperty(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);
   propFields();}
 function propFields(){$('#pr_rentwrap').style.display=$('#pr_regime').value==='RP'?'none':'block';}
-function saveProperty(i){const name=$('#pr_name').value.trim();if(!name){toast('Nom ?',true);return;}
+function saveProperty(i){const name=$('#pr_name').value.trim();if(!name){toast('Donnez un nom au bien.',true);return;}
   const g=id=>num(id),price=g('pr_price'),regime=$('#pr_regime').value,vac=g('pr_vac'),mg=g('pr_mgmt'),v=g('pr_val'),vd=val('pr_vald');
   const n={notary:g('pr_notary'),works:g('pr_works'),rent:g('pr_rent'),copro:g('pr_copro'),taxFonciere:g('pr_tf'),pno:g('pr_pno'),maintenance:g('pr_maint'),charges:g('pr_charges'),surface:g('pr_surface')};
-  if(!(price>0)){toast('Prix d\'achat ?',true);return;}
+  if(!(price>0)){toast('Indiquez le prix d\'achat du bien, supérieur à 0 €.',true);return;}
   if(vac!=null&&(vac<0||vac>12)){toast('Vacance : entre 0 et 12 mois',true);return;}
   if(mg!=null&&(mg<0||mg>30)){toast('Gestion : entre 0 et 30 %',true);return;}
   const old=i>=0?DB.properties[i]:null;
@@ -3184,10 +3184,10 @@ function editLoan(i){const l=i>=0?DB.loans[i]:{name:'Crédit immobilier',capital
    <div class="hint">Prêt amortissable à mensualités constantes. Première échéance un mois après le déblocage.</div>
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveLoan(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delLoan(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
 function saveLoan(i){const name=$('#ln_name').value.trim()||'Crédit',cap=num('ln_cap'),rate=num('ln_rate'),months=num('ln_months'),start=val('ln_start'),ins=num('ln_ins');
-  if(!(cap>0)){toast('Capital emprunté ?',true);return;}
+  if(!(cap>0)){toast('Indiquez le capital emprunté, supérieur à 0 €.',true);return;}
   if(rate==null||rate<0||rate>20){toast('Taux entre 0 et 20 % (ex. 3,45)',true);return;}
   if(!(Number.isInteger(months)&&months>0&&months<=480)){toast('Durée en mois (ex. 240)',true);return;}
-  if(!start){toast('Date de déblocage ?',true);return;}
+  if(!start){toast('Indiquez la date de déblocage du crédit.',true);return;}
   const old=i>=0?DB.loans[i]:null;
   const o={id:old?old.id:'l'+Date.now(),name,capital:cap,rate:Math.round(rate*1e4)/1e6,months,start,insurance:ins||0,propertyId:$('#ln_prop').value||null};
   DB.loans=DB.loans||[];if(i>=0)DB.loans[i]=o;else DB.loans.push(o);save();closeSheet();renderAll();nav('placements');setPlace('immo');toast('Crédit enregistré');}
@@ -3210,9 +3210,9 @@ function editCrowd(i){const c=i>=0?DB.crowd[i]:{name:'',plat:'Bricks',amt:'',rat
      return `<div class="field"><label>Portefeuille lié ${hq('wallet')}</label><select id="c_wallet" onchange="$('#c_debit').disabled=!this.value"><option value="">Aucun</option>${W.map(w=>`<option ${w.name===cur?'selected':''}>${esc(w.name)}</option>`).join('')}</select>
        <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--ink)"><input type="checkbox" id="c_debit" ${deb?'checked':''} ${cur?'':'disabled'}> Payé depuis ce portefeuille (le montant en est débité)</label></div>`;})()}
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveCrowd(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delCrowd(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
-function saveCrowd(i){const name=$('#c_name').value.trim();if(!name){toast('Nom ?',true);return;}
+function saveCrowd(i){const name=$('#c_name').value.trim();if(!name){toast('Donnez un nom au projet.',true);return;}
   const amt=num('c_amt'),rate=num('c_rate'),dur=num('c_dur'),day=num('c_day');
-  if(!(amt>0)){toast('Montant investi ?',true);return;}
+  if(!(amt>0)){toast('Indiquez le montant investi, supérieur à 0 €.',true);return;}
   if(rate==null||rate<0||rate>30){toast('Taux annuel entre 0 et 30 % (ex. 10,5)',true);return;}
   if(dur!=null&&!(Number.isInteger(dur)&&dur>0)){toast('Durée en mois entiers',true);return;}
   if(day!=null&&!(Number.isInteger(day)&&day>=1&&day<=31)){toast('Jour de versement entre 1 et 31',true);return;}
@@ -3252,7 +3252,7 @@ function editExpense(i){const e=i>=0?DB.expenses[i]:{d:ymd(today()),label:'',amt
    <div class="field"><label>Catégorie</label><select id="e_cat">${CATS.map(c=>`<option ${e.cat===c?'selected':''}>${c}</option>`).join('')}</select></div>
    <div class="hint">La dépense est déduite du solde du compte courant.</div>
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveExpense(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delExpense(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
-function saveExpense(i){const label=$('#e_label').value.trim();const amt=num('e_amt');if(!label||!amt){toast('Libellé et montant ?',true);return;}
+function saveExpense(i){const label=$('#e_label').value.trim();const amt=num('e_amt');if(!label||!amt){toast('Indiquez le libellé et le montant de la dépense.',true);return;}
   const cc=compteCourant();const o={d:val('e_d')||ymd(today()),label,amt,cat:$('#e_cat').value};
   if(i>=0)DB.expenses[i]=o;else DB.expenses.push(o);
   save();closeSheet();renderAll();toast('Dépense enregistrée');}
@@ -3266,7 +3266,7 @@ function editRecurring(i){const r=i>=0?DB.recurring[i]:{label:'',amt:'',cat:'Abo
    <div class="field"><label>Active</label><select id="r_active"><option value="1" ${r.active?'selected':''}>Oui</option><option value="0" ${!r.active?'selected':''}>Non</option></select></div>
    <div class="hint">L'appli la déduit du compte courant chaque mois, à son ouverture.</div>
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveRecurring(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delRecurring(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);}
-function saveRecurring(i){const label=$('#r_label').value.trim();const amt=num('r_amt');if(!label||!amt){toast('Libellé et montant ?',true);return;}
+function saveRecurring(i){const label=$('#r_label').value.trim();const amt=num('r_amt');if(!label||!amt){toast('Indiquez le libellé et le montant de la dépense mensuelle.',true);return;}
   const o={label,amt,cat:$('#r_cat').value,day:num('r_day')||1,start:val('r_start')||ymd(today()),active:$('#r_active').value==='1'};
   if(i>=0)DB.recurring[i]=o;else DB.recurring.push(o);save();closeSheet();renderAll();toast('Récurrente enregistrée');}
 function delRecurring(i){DB.recurring.splice(i,1);save();closeSheet();renderAll();toast('Supprimé');}
@@ -3281,9 +3281,9 @@ function editResale(i){const r=i>=0?DB.resale[i]:{name:'',buyD:ymd(today()),buy:
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="saveResale(${i})">Enregistrer</button>${i>=0?`<button class="btn" onclick="delResale(${i})" style="color:var(--neg)">Supprimer</button>`:''}</div>`);
   resaleFields();}
 function resaleFields(){$('#x_soldwrap').style.display=$('#x_st').value==='Vendu'?'block':'none';}
-function saveResale(i){const name=$('#x_name').value.trim();if(!name){toast('Nom ?',true);return;}
+function saveResale(i){const name=$('#x_name').value.trim();if(!name){toast('Donnez un nom à l\'article.',true);return;}
   const st=$('#x_st').value,buy=num('x_buy'),fees=num('x_fees'),sell=num('x_sell'),sf=num('x_sfee'),sh=num('x_ship');
-  if(st==='Vendu'&&(sell==null||!val('x_selld'))){toast('Prix et date de vente ?',true);return;}
+  if(st==='Vendu'&&(sell==null||!val('x_selld'))){toast('Indiquez le prix et la date de vente.',true);return;}
   const o={name,plat:$('#x_plat').value,buyD:val('x_buyd'),buy:buy||0,fees:fees||0,st,sell:st==='Vendu'?sell:null,sellD:st==='Vendu'?val('x_selld'):null,sellFees:st==='Vendu'?(sf||0):0,shipFees:st==='Vendu'?(sh||0):0};
   if(i>=0)DB.resale[i]=o;else DB.resale.push(o);save();closeSheet();renderAll();toast('Article enregistré');}
 function delResale(i){DB.resale.splice(i,1);save();closeSheet();renderAll();toast('Supprimé');}
@@ -3327,7 +3327,7 @@ function openParams(){const keys=Fin.paramKeys(),t=ymd(today());
          ${h.map(p=>`<div class="spread" style="font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)"><span>${pd(p.from).toLocaleDateString('fr-FR')}${p.user?' · <span style="color:var(--orange)">ajoutée par vous</span>':''}</span><span>${pFmt(p)}${p.user?` <span class="del" onclick="delParam('${esc(k)}','${p.from}')">✕</span>`:''}</span></div>`).join('')}
          <div class="two" style="margin-top:8px"><input type="date" id="pf_${keys.indexOf(k)}" value="${t}"><input type="text" inputmode="decimal" autocomplete="off" id="pv_${keys.indexOf(k)}" placeholder="${cur.unit==='%'?'ex. 1,7 (en %)':cur.unit==='€'?'montant en €':'valeur'}"></div>
          <button class="btn sm" style="width:100%;margin-top:6px" onclick="addParam(${keys.indexOf(k)})">Ajouter cette valeur</button></details></div>`;}).join('')}`);}
-function addParam(i){const k=Fin.paramKeys()[i],from=val('pf_'+i),v=num('pv_'+i);if(!from||v==null){toast('Date et valeur ?',true);return;}
+function addParam(i){const k=Fin.paramKeys()[i],from=val('pf_'+i),v=num('pv_'+i);if(!from||v==null){toast('Indiquez la nouvelle valeur et sa date de début.',true);return;}
   const ref=Fin.paramHistory(k,[])[0];DB.params=(DB.params||[]).filter(p=>!(p.key===k&&p.from===from));
   DB.params.push({key:k,from,value:ref.unit==='%'?v/100:v,unit:ref.unit,label:ref.label,src:'Ajouté par vous'});save();renderAll();openParams();toast('Valeur ajoutée');}
 function delParam(k,from){DB.params=(DB.params||[]).filter(p=>!(p.key===k&&p.from===from));save();renderAll();openParams();toast('Valeur retirée');}
@@ -3350,7 +3350,7 @@ function openTaxSettings(){const s=DB.settings;
      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1" onclick="closeSheet();openParams()">${svgI('sliders')} Paramètres réglementaires</button><button class="btn sm" style="flex:1" onclick="closeSheet();openRules()">${svgI('tag')} Règles de catégories</button></div>
    </div>
    <button class="btn primary" style="width:100%;margin-top:16px" onclick="saveTaxSettings()">Enregistrer</button>`);}
-function saveTaxSettings(){const s=DB.settings,vObj=num('set_obj');if(vObj!=null&&(vObj<0||vObj>1000)){toast('Objectif invalide',true);return;}
+function saveTaxSettings(){const s=DB.settings,vObj=num('set_obj');if(vObj!=null&&(vObj<0||vObj>1000)){toast('L\'objectif doit être compris entre 0 et 1 000 %.',true);return;}
   s.tmi=+$('#set_tmi').value;s.cryptoRegime=$('#set_crypto').value;s.crowdTax=$('#set_crowdtax').value;s.resaleRegime=$('#set_resale').value;if($('#set_foyer'))s.foyer=$('#set_foyer').value;
   if(vObj!=null)s.objNet=vObj/100;save();renderAll();openSettings();toast('Situation fiscale enregistrée');}
 function openDrive(){const s=DB.settings;
@@ -3378,7 +3378,7 @@ function saveSettings(doSync){const y=today().getFullYear(),s=DB.settings;
   if(doSync===true){closeSheet();renderAll();syncNow(true);return;}
   closeSheet();renderAll();toast('Réglages enregistrés');}
 function exportData(){const b=new Blob([JSON.stringify(Fin.serialize(DB),null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='patrimeo.json';a.click();URL.revokeObjectURL(u);DB.settings.lastBackup=ymd(today());save();}
-function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.movements))throw 0;backupLocal('Avant import d\'un fichier');DB=Fin.deserialize(x);load2();save();closeSheet();renderAll();toast('Importé');}catch(x){toast('Fichier invalide',true);}};r.readAsText(f);}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.movements))throw 0;backupLocal('Avant import d\'un fichier');DB=Fin.deserialize(x);load2();save();closeSheet();renderAll();toast('Importé');}catch(x){toast('Ce fichier n\'est pas une sauvegarde Patrimeo. Choisissez un fichier exporté depuis les Réglages.',true);}};r.readAsText(f);}
 function load2(){DB.expenses=DB.expenses||[];DB.recurring=DB.recurring||[];DB.resale=DB.resale||[];DB.settings=Object.assign({},DEF.settings,DB.settings);DB.crowd.forEach(c=>c.paid=c.paid||[]);DB.meta=DB.meta||{updatedAt:0};DB.settings.benchSym=Object.assign({},DEF.settings.benchSym,DB.settings.benchSym);DB.settings.indexCache=DB.settings.indexCache||{};migrate();recalcBalances();}
 function resetData(){if(confirm('Revenir aux données d\'exemple ?')){DB=structuredClone(DEF);isFresh=true;migrate();save();closeSheet();applyTheme();renderAll();toast('Réinitialisé');}}
 
@@ -3573,7 +3573,7 @@ window.addEventListener('pagehide',()=>livePersist());
 
 const themeNow=()=>{const h=today().getHours(),s=DB.settings.theme||'dark';return s==='auto'?(h>=7&&h<19?'light':'dark'):s;}; // « auto » : clair de 7 h à 19 h
 function applyTheme(){document.documentElement.setAttribute('data-theme',themeNow());}
-function enableNotif(){if(!('Notification' in window)){toast('Non supporté ici',true);return;}
+function enableNotif(){if(!('Notification' in window)){toast('Cet appareil ne permet pas les rappels.',true);return;}
   Notification.requestPermission().then(p=>{DB.settings.notif=(p==='granted');save();closeSheet();toast(DB.settings.notif?'Rappels activés':'Refusé');});}
 function checkAlerts(){if(!DB.settings.notif||!('Notification'in window)||Notification.permission!=='granted')return;
   const msgs=alertsList().map(a=>a.txt);
@@ -3586,7 +3586,7 @@ let backArmed=false,backNeedGesture=true;
 function backPush(){try{history.pushState({investco:'garde'},'');backArmed=true;}catch(e){}}
 function backArm(){if(!backArmed||backNeedGesture){backNeedGesture=false;backPush();}}
 // Heure de la dernière actualisation des cours (aujourd'hui seulement) : « Cours actualisés à 19 h 32 · glissez vers le bas pour actualiser »
-function pullTime(){const r=DB.settings.lastPriceReport,t=r&&r.t?new Date(r.t):null,on=t&&ymd(t)===ymd(today());
+function pullTime(){const r=DB.settings.lastPriceReport,t=r&&r.t?new Date(r.t):null,on=t&&ymd(t)===ymd(today())&&(r.rep||[]).some(x=>x[1]===1);
   return `<div class="ptr-time">${on?'Cours actualisés à '+String(t.getHours())+' h '+String(t.getMinutes()).padStart(2,'0')+' · ':''}glissez l'écran vers le bas pour actualiser</div>`;}
 // ---- v29 : glisser vers le bas, en haut d'un écran, pour actualiser les cours sans recharger la page
 const PTR={y0:null,x0:0,dy:0,busy:false,TH:72};
@@ -3598,7 +3598,7 @@ function ptrAllowed(){return !PTR.busy&&(window.scrollY||document.documentElemen
   &&!($('#lock')&&$('#lock').classList.contains('on'))&&!$('#splash')&&!($('#hlp')&&$('#hlp').classList.contains('on'));}
 async function pullRefresh(){if(PTR.busy)return;PTR.busy=true;const e=ptrEl();e.classList.remove('drag');e.classList.add('busy');e.style.opacity='1';e.style.transform='translate(-50%,10px)';
   e.querySelector('svg').style.transform='';e.querySelector('span').textContent='Actualisation des cours…';
-  try{await refreshPrices();DB.settings.lastPull=Date.now();save();}catch(err){toast('Actualisation impossible',true);}
+  try{await refreshPrices();DB.settings.lastPull=Date.now();save();}catch(err){toast('Les cours n\'ont pas pu être actualisés. Réessayez dans un instant.',true);}
   finally{PTR.busy=false;ptrHide();}}
 document.addEventListener('touchstart',ev=>{if(ev.touches.length!==1||!ptrAllowed()){PTR.y0=null;return;}PTR.y0=ev.touches[0].clientY;PTR.x0=ev.touches[0].clientX;PTR.dy=0;},{passive:true});
 document.addEventListener('touchmove',ev=>{if(PTR.y0==null)return;const t=ev.touches[0],dy=t.clientY-PTR.y0,dx=Math.abs(t.clientX-PTR.x0);

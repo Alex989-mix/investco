@@ -2,6 +2,48 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "37.0",
+      "date": "2026-12-24",
+      "title": "Des tuiles qui ont chacune leur dessin, des messages plus clairs",
+      "highlights": [
+        {
+          "type": "new",
+          "text": "Nouveau design : chaque tuile de l'Accueil a son dessin. L'immobilier montre votre part et celle de la banque. L'épargne montre le remplissage de vos livrets. L'assurance-vie compte les années jusqu'aux 8 ans. La retraite montre la part utilisée de votre plafond."
+        },
+        {
+          "type": "new",
+          "text": "Nouveau design : la bourse et les cryptos affichent leur courbe des deux derniers mois et leur variation du jour. Les projets montrent leur avancement et le capital à récupérer."
+        },
+        {
+          "type": "improved",
+          "text": "Bourse : une barre montre la part de chaque enveloppe. Votre plus gros placement s'affiche en grand avec sa courbe. Les titres hors PEA tiennent sur une ligne, avec le jour et le total."
+        },
+        {
+          "type": "improved",
+          "text": "Nouveau design plus sobre : couleurs unies, une couleur par catégorie, barre du bas fixe. Les textes ressortent mieux et les petits boutons sont plus faciles à toucher."
+        },
+        {
+          "type": "improved",
+          "text": "Quand une saisie est incomplète, le message indique ce qu'il faut remplir. « Nom ? » devient « Donnez un nom au compte ». Le message reste affiché 5 secondes. Ce changement vaut aussi pour l'ancien design."
+        },
+        {
+          "type": "fixed",
+          "text": "Nouveau design : si aucun cours n'est reçu, la Bourse le signale au lieu d'afficher la date du jour. Les valeurs affichées sont alors plus anciennes."
+        },
+        {
+          "type": "fixed",
+          "text": "Nouveau design : le montant de l'Accueil s'affiche tout de suite. Avant, un compteur animé montrait d'autres montants pendant moins d'une seconde."
+        }
+      ],
+      "guide": true,
+      "guideChanges": [
+        "Captures refaites avec les nouvelles tuiles",
+        "05 · Bourse : la barre de répartition",
+        "08 · Projets : le signalement sur la tuile",
+        "09 · Accueil : les dessins des tuiles"
+      ]
+    },
+    {
       "version": "36.0",
       "date": "2026-12-23",
       "title": "Un nouveau design au choix, des relevés PDF mieux lus",

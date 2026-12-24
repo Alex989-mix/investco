@@ -91,7 +91,7 @@ b{color:var(--ink);font-weight:600}
 .mods .m{display:flex;align-items:center;gap:3mm;font:600 9.5pt 'Sora';letter-spacing:-.01em}
 .ico{width:9mm;height:9mm;border-radius:50%;background:rgba(247,147,26,.14);display:flex;align-items:center;justify-content:center;flex:none}
 .ico svg{width:4.6mm;height:4.6mm;stroke:var(--or);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mods .m span{display:block;font:400 7.8pt 'Inter';color:var(--ink3)}
+.mods .m span:not(.ico){display:block;font:400 7.8pt 'Inter';color:var(--ink3)}
 .os{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm}
 .os .o{border-top:2px solid var(--or);padding-top:4mm}.os .o h4{font:700 12pt 'Sora';margin:3mm 0 2mm}.os .o p{font-size:9pt}
 .os .o ol{list-style:none;counter-reset:s}.os .o li{counter-increment:s;padding-left:6mm;position:relative;color:var(--ink2);font-size:9pt;margin-bottom:1.6mm}
@@ -145,11 +145,11 @@ OS = [('Android', 'Chrome', ["Ouvrez le lien d'accès dans <b>Chrome</b>.", 'Men
       ('iPhone', 'Safari', ["Ouvrez le lien d'accès dans <b>Safari</b>.", '<span class="k">Partager</span> › <b>Sur l\'écran d\'accueil</b>.', 'Lancez Patrimeo depuis son icône.']),
       ('Ordinateur', 'Chrome, Edge, Safari', ["Ouvrez le lien d'accès.", 'Chrome et Edge proposent de l\'installer.', 'Chaque appareil garde ses propres données.'])]
 opener('01', 'Socle commun', "Installer<br>l'appli", "Une application web qui s'installe sur votre écran d'accueil, sans passer par un store.", 'accueil.png',
-  '<div class="os" style="clear:both;margin-top:30mm">' + ''.join(f'<div class="o"><span class="ico">{I("card" if i == 2 else "lock")}</span><h4>{a}</h4><p class="small" style="margin-bottom:3mm">{b}</p><ol>' + ''.join(f'<li>{x}</li>' for x in L) + '</ol></div>' for i, (a, b, L) in enumerate(OS)) + '</div>'
+  '<div class="os" style="clear:both;margin-top:14mm">' + ''.join(f'<div class="o"><span class="ico">{I("screen" if i == 2 else "phone")}</span><h4>{a}</h4><p class="small" style="margin-bottom:3mm">{b}</p><ol>' + ''.join(f'<li>{x}</li>' for x in L) + '</ol></div>' for i, (a, b, L) in enumerate(OS)) + '</div>'
   + figs([('Hors ligne', "L'appli s'ouvre sans réseau. Seuls les cours ont besoin d'une connexion."), ('Mises à jour', 'Touchez le bandeau orange « Nouvelle version ».'), ('Sauvegarde', 'L\'appli copie vos données avant chaque mise à jour.')]), h=0, short=True)
 # 4 · 02 à la carte
 MODS = [('bank', 'Épargne', '04'), ('shield', 'Assurance-vie', '04'), ('sun', 'Retraite (PER)', '04'), ('chart', 'Bourse', '05'), ('bolt', 'Crypto', '05'), ('home', 'Immobilier', '08'), ('build', 'Projets', '08'), ('wallet', 'Budget', '07'), ('bag', 'Achat-revente', '09'), ('pie', 'Analyse', '09'), ('upload', 'Import', '06')]
-opener('02', 'Démarrer · modules', 'Votre appli<br>à la carte', "N'affichez que ce que vous suivez. Vous pouvez ajouter ou masquer un module à tout moment, sans perdre de données.", 'composer.png',
+opener('02', 'Démarrer · modules', 'Votre appli<br>à la carte', "Affichez ce que vous suivez. Masquez un module à tout moment, sans perdre de données.", 'composer.png',
   st([('Partir de vos données', 'Au premier lancement, touchez « Partir de mes données ».'), ('Choisir un point de départ', 'Épargnant, Bourse, Immobilier ou Tout.'), ('Ajuster', 'Touchez les tuiles pour ajouter ou retirer un module.'), ('Continuer', "L'appli s'ouvre avec vos seuls onglets.")])
   + '<h3 style="clear:both;margin-top:9mm">Onze modules au choix</h3><div class="mods">' + ''.join(f'<div class="m"><span class="ico">{I(k)}</span><div>{n}<span>Chapitre {c}</span></div></div>' for k, n, c in MODS) + '</div>'
   + '<p class="small" style="margin-top:4mm">En préparation : SCPI, or, comptes à l\'étranger, autres actifs.</p>', top=120, h=30)
@@ -200,8 +200,8 @@ cont('04', 'Retraite (PER)', 'per.png',
 # 9 · 05 bourse
 opener('05', 'Modules Bourse et Crypto', 'Bourse<br>et crypto', "Vos titres regroupés par enveloppe, avec leur logo, la variation du jour et le gain depuis l'achat.", 'pea.png',
   '<div style="height:12mm"></div>' + figs([('150 000 €', 'Plafond de versements du PEA.'), ('5 ans', 'Avant 5 ans, un retrait clôture le PEA.'), ('En direct', 'Les cours crypto se mettent à jour en continu.')])
-  + '<div class="cols"><div><h3 class="first">Ajouter un titre</h3><p><span class="path">Placements › Bourse › Ajouter</span> : nom, symbole et enveloppe. Un ETF parisien se saisit avec son code Euronext, par exemple <b>CW8</b>.</p><h3>Suivre vos titres</h3><p>Touchez une tuile pour ouvrir sa fiche : prix moyen, frais, <b>seuils de revente</b>, opérations. La <b>croix</b> supprime une opération. Glissez l\'écran vers le bas pour actualiser.</p></div>'
-  + '<div><h3 class="first">Lire la page</h3><p>L\'<b>anneau</b> montre la part de chaque enveloppe. Les boutons « Actions et fonds » et « Crypto » filtrent la liste. Logos : identifiant <b>Brandfetch</b> gratuit dans Réglages.</p><h3>La fiche PEA</h3><p>Indiquez l\'ouverture et vos versements. L\'appli calcule le plafond restant, les liquidités et l\'âge.</p><h3>Dividendes</h3><p><span class="path">Ajouter › Opération › Dividende</span>, montant net reçu. Le total apparaît dans l\'écran « Impôts ».</p></div></div>'
+  + '<div class="cols"><div><h3 class="first">Ajouter un titre</h3><p><span class="path">Placements › Bourse › Ajouter</span> : nom, symbole et enveloppe. Un ETF parisien se saisit avec son code Euronext, par exemple <b>CW8</b>.</p><h3>Suivre vos titres</h3><p>Touchez un titre pour ouvrir sa fiche : prix moyen, frais, <b>seuils de revente</b>, opérations. La <b>croix</b> supprime une opération. Glissez l\'écran vers le bas pour actualiser.</p></div>'
+  + '<div><h3 class="first">Lire la page</h3><p>La <b>barre</b> montre la part de chaque enveloppe. Les boutons « Actions et fonds » et « Crypto » filtrent la liste. Logos : identifiant <b>Brandfetch</b> gratuit dans Réglages.</p><h3>La fiche PEA</h3><p>Indiquez l\'ouverture et vos versements. L\'appli calcule le plafond restant, les liquidités et l\'âge.</p><h3>Dividendes</h3><p><span class="path">Ajouter › Opération › Dividende</span>, montant net reçu. Le total apparaît dans l\'écran « Impôts ».</p></div></div>'
   + tip('Astuce', 'Pour ne voir que vos cryptos, masquez la Bourse dans Réglages › Modules.'), h=0)
 # 10 · 06 import
 opener('06', 'Module Import de relevés', 'Importer<br>vos relevés', 'Importez le relevé de votre banque au lieu de tout saisir. L\'appli reconnaît le format.', 'import_banque.png',
@@ -237,7 +237,7 @@ cont('08', 'Immobilier et projets', 'bricks.png',
   '<h3>Crédits</h3><p>Touchez <b>Crédit</b> et saisissez le capital, taux nominal, durée, date de déblocage et assurance, puis rattachez-le à son bien. L\'appli calcule la mensualité, le tableau d\'amortissement et le capital restant dû, déduit de votre patrimoine net.</p>'
   + tip('À vérifier', 'Le capital restant dû doit concorder avec le tableau de votre banque.')
   + '<h3>Valeur estimée</h3><p>Ajoutez une estimation datée à chaque nouvelle évaluation. L\'appli garde les précédentes et utilise la plus récente.</p>'
-  + '<h3>Projets (crowdfunding)</h3><p><span class="path">Placements › Projets</span> : capital placé, revenus mensuels nets, portefeuille de la plateforme et une tuile par projet avec sa progression.</p><p>Une pastille signale les versements à pointer et le capital à récupérer.</p>', h=124)
+  + '<h3>Projets (crowdfunding)</h3><p><span class="path">Placements › Projets</span> : capital placé, revenus mensuels nets, portefeuille de la plateforme et une tuile par projet avec sa progression.</p><p>La tuile signale les versements à pointer et le capital à récupérer.</p>', h=124)
 # 15 · 08 suite projets
 cont('08', 'Projets', 'bricks_detail.png',
   '<h3>L\'échéancier d\'un projet</h3><p>Touchez un projet pour voir ses versements, du plus récent au plus ancien, avec le montant net de chacun.</p>'
@@ -246,9 +246,9 @@ cont('08', 'Projets', 'bricks_detail.png',
   + figs([('Partiel', 'Le capital remboursé revient au portefeuille. Les intérêts sont recalculés.'), ('Total', 'Le projet passe en « Remboursé ». Les échéances suivantes disparaissent.')], 'two')
   + '<h3>Le portefeuille</h3><p>L\'argent non investi reste dans le portefeuille et rapporte chaque jour. L\'achat d\'un projet le débite. Les versements le créditent.</p>', h=124)
 # 16 · 09 accueil
-opener('09', 'Socle · Analyse · Achat-revente', 'Accueil, analyse<br>et sécurité', 'Votre patrimoine net, sa variation du jour et sa variation depuis le 1<sup>er</sup> janvier.', 'tableau.png',
+opener('09', 'Socle · Analyse · Achat-revente', 'Accueil, analyse<br>et sécurité', 'Votre patrimoine net, sa variation du jour et sa variation depuis le 1<sup>er</sup> janvier.', 'tuiles.png',
   '<div style="height:26mm"></div>' + figs([('Disponible', 'Livrets et comptes, exprimés en mois de dépenses.'), ('Revenus passifs', 'Intérêts, crowdfunding et dividendes, par mois.'), ('Épargné', 'Ce mois-ci, face à votre moyenne.')])
-  + '<div class="cols"><div><h3 class="first">Un Accueil en tuiles</h3><p>Votre patrimoine et sa courbe sont en tête. L\'anneau et ses tuiles montrent où est votre argent. Touchez une tuile pour l\'ouvrir. <b>À faire</b> regroupe les alertes et vos <b>objectifs</b>. Les trois chiffres ci-dessus sont dans <b>Plus de détails</b>.</p></div>'
+  + '<div class="cols"><div><h3 class="first">Un Accueil en tuiles</h3><p>Votre patrimoine et sa courbe sont en tête. Les tuiles montrent où est votre argent, avec un dessin par catégorie : votre part du bien, vos livrets, les 8 ans de l\'assurance-vie. Touchez une tuile pour l\'ouvrir. <b>À faire</b> regroupe les alertes et vos <b>objectifs</b>. Les trois chiffres ci-dessus sont dans <b>Plus de détails</b>.</p></div>'
   + '<div><h3 class="first">L\'écran Analyse</h3><p>Gains de l\'année, évolution, répartition brute ou nette de crédits, performance, entrées et sorties, <b>impôts</b>. Ouvrez-le depuis <b>Plus de détails</b>. L\'<b>Achat-revente</b> a son onglet « Revente ».</p></div></div>', h=0)
 # 17 · 09 suite chiffres
 cont('09', 'Accueil, analyse et sécurité', 'cashflow.png',
@@ -295,6 +295,8 @@ body = ''
 for i, (kind, h) in enumerate(pages):
     f = '' if kind == 'cover' else foot(i + 1)
     body += f'<section class="page {kind}">\n  {h}\n  {f}\n</section>\n'
+# Espaces insécables dans les guillemets : jamais de « ou de » seul en bout de ligne
+body = body.replace('« ', '«\u00a0').replace(' »', '\u00a0»')
 html = f'<!doctype html>\n<html lang="fr"><head><meta charset="utf-8"><title>Patrimeo, guide utilisateur</title>\n<style>{CSS}</style></head><body>\n{body}</body></html>\n'
 open(OUT, 'w', encoding='utf-8').write(html)
 print(len(pages), 'pages')

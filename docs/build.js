@@ -14,7 +14,7 @@ if (cur.version !== appVersion) { console.error(`✗ docs/changelog.json (${cur.
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const edition = (d) => { const [y, m] = d.split('-'); return MOIS[+m - 1] + ' ' + y; };
 const dateFr = (d) => { const [y, m, j] = d.split('-'); return `${+j} ${MOIS[+m - 1]} ${y}`; };
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»');
 
 // ---------- 1. Captures de l'application (données d'exemple, date figée) ----------
 async function shots(browser) {
@@ -125,6 +125,9 @@ async function shots(browser) {
     DB.history.sort((x, y) => (x.d < y.d ? -1 : 1)); DB.settings.histBuilt = true; histPer = '1A'; nav('dash'); renderDash(); const c = document.querySelector('#v-dash .hist'); window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 80); });
   await page.waitForTimeout(300); await shot('courbe', null, top);
   await page.evaluate(() => window.scrollTo(0, 0)); await shot('tableau', null, top);
+  // v37 : les tuiles à dessin de l'Accueil
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#v-dash .dzs').getBoundingClientRect().top + window.scrollY - 130)); await shot('tuiles', null, top);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.evaluate(() => { DB.settings.lock = { enabled: true, len: 4, delay: 0, bio: true, salt: '00', hash: '00', iter: 1 }; lockNow(); lockBuf = '12'; lockDraw(''); });
   await shot('verrou', null, top);
   await page.evaluate(() => { DB.settings.lock = { enabled: false }; document.querySelector('#lock').classList.remove('on'); });
@@ -140,7 +143,7 @@ function notesHtml() {
 @font-face{font-family:'Space Grotesk';src:url('../app/SpaceGrotesk.woff2') format('woff2');font-weight:300 700}
 @page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#0B1420;color:#E6EDF5;font-family:'Inter',sans-serif;font-size:10pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page{width:210mm;height:297mm;overflow:hidden;page-break-after:always;padding:16mm 18mm 20mm;position:relative;background:radial-gradient(110mm 90mm at 100% 0%,rgba(247,147,26,.18),transparent 70%),#0B1420}
+.page{width:210mm;height:297mm;overflow:hidden;page-break-after:always;padding:16mm 18mm 20mm;position:relative;background:#0B1420}
 .logo{display:inline-flex;align-items:center;gap:13px;font:700 18pt 'Space Grotesk';letter-spacing:-.01em}
 .logo i{width:44px;height:44px;border-radius:50%;background:#091120;border:1px solid #28374a;display:inline-flex;align-items:center;justify-content:center}
 .eyebrow{font-size:8pt;letter-spacing:.22em;text-transform:uppercase;color:#F7931A;font-weight:600;margin-top:10mm}
@@ -171,7 +174,7 @@ ${cur.migration ? `<div class="box b2"><b>Vos données.</b> ${esc(cur.migration)
 </section><section class="page">
 <span class="logo"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Patrimeo</span>
 <h2 style="margin-top:10mm">Installer la mise à jour</h2>
-<div class="box b1">La mise à jour est proposée automatiquement à l'ouverture de l'application.<ol><li>Touchez le bandeau orange <b>« Nouvelle version »</b>.</li><li>L'application redémarre et affiche l'écran <b>Nouveautés de la version ${esc(cur.version)}</b>.</li></ol>
+<div class="box b1">La mise à jour est proposée automatiquement à l'ouverture de l'application.<ol><li>Touchez le bandeau orange <b>« Nouvelle version »</b>.</li><li>L'application redémarre et affiche l'écran <b>Nouveautés de la version ${esc(cur.version)}</b>.</li></ol>
 <div style="margin-top:2mm">Une copie de sécurité de vos données est réalisée juste avant, et elle est restaurable dans <b>Réglages › Sauvegardes de sécurité</b>. Pour forcer la vérification : <b>Réglages › Vérifier les mises à jour</b>.</div></div>
 <h2>Guide utilisateur</h2>
 <div class="box b2">${cur.guide ? `Le guide utilisateur a été mis à jour pour cette version (<b>Guide utilisateur v${esc(cur.version)}</b>) :<ol>${(cur.guideChanges || []).map((g) => `<li>${esc(g)}</li>`).join('')}</ol>` : `Le guide utilisateur reste valable sans changement ; ses captures d'écran ont été actualisées pour la version ${esc(cur.version)}.`}</div>

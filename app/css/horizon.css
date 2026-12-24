@@ -336,3 +336,205 @@ html[data-ui="hz"] .hz-row .dc{color:color-mix(in oklab,var(--c) 60%,#fff);backg
 html[data-ui="hz"] .hz-bars i{background:#3474D0}html[data-ui="hz"] .hz-bars .on i{background:#D98324}
 html[data-ui="hz"] .sheet svg [stroke="#3DD1A0"]{stroke:#2F8F74}html[data-ui="hz"] .sheet svg [stroke="#F7931A"]{stroke:#D98324}html[data-ui="hz"] .sheet svg [stroke="#7FA7D9"]{stroke:#3474D0}
 html[data-ui="hz"] .sheet [style*="#3DD1A0"]{border-top-color:#2F8F74!important}html[data-ui="hz"] .sheet [style*="#F7931A"]{border-top-color:#D98324!important}html[data-ui="hz"] .sheet [style*="#7FA7D9"]{border-top-color:#3474D0!important}
+
+/* ================= v37 : épuration. Aplats au lieu des dégradés, filets au lieu des boîtes, un rayon par rôle. =================
+   Rayons : 12 px pour ce qui s'ouvre (tuiles, listes), 8 px pour ce qui se presse, 16 px pour une fenêtre, 2 px pour une barre.
+   Orange : action, courbe du patrimoine, écran en cours. Aucune ombre, aucun flou, aucun halo. */
+html[data-ui="hz"]{--band:#14273F;--radius:12px}
+html[data-ui="hz"][data-theme="light"]{--band:#DDE7F2}
+
+/* En-tête : un seul aplat bleu nuit, le même sur tous les écrans ; il s'arrête net sous les périodes */
+html[data-ui="hz"] :is(#v-dash,#v-placements,#v-budget,#v-revente,#v-analyse) .hero3::before,html[data-ui="hz"][data-theme="light"] :is(#v-dash,#v-placements,#v-budget,#v-revente,#v-analyse) .hero3::before{inset:-190px 0 0;background:var(--band)}
+html[data-ui="hz"] .sheet .hero3::before,html[data-ui="hz"][data-theme="light"] .sheet .hero3::before{display:none}
+html[data-ui="hz"] .hero3{padding-bottom:16px}
+html[data-ui="hz"] .sheet .hero3{padding-bottom:4px}
+html[data-ui="hz"] #v-dash .hero3{padding-top:16px;padding-bottom:6px}
+html[data-ui="hz"] .hero3 .h-v,html[data-ui="hz"] .hero3 .h-v.sm{font-size:42px;font-weight:600;letter-spacing:-.02em}
+html[data-ui="hz"] #v-dash .hero3 .h-v{font-size:clamp(42px,13vw,56px);font-weight:600;letter-spacing:-.025em}
+html[data-ui="hz"] .hero3 .h-v .ct{font-size:.52em;vertical-align:baseline;top:0;letter-spacing:0;font-weight:500}
+html[data-ui="hz"] .top:has(>.wrap),html[data-ui="hz"]:has(.view.on) .top:has(>.wrap){background:var(--band)}html[data-ui="hz"] :is(.hz-tile .top,.hz-line.top){background:none!important}
+html[data-ui="hz"][data-scrolled]:has(.view.on) .top{background:var(--band);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-ui="hz"] .top .btn.icon,html[data-ui="hz"]:has(#v-dash.on) .top .btn.icon{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:8px;width:44px}
+html[data-ui="hz"] .top .wrap>.row:last-child{gap:0;margin-right:-12px}
+html[data-ui="hz"] .brandmark{border-radius:8px;box-shadow:none}
+
+/* Barre du bas : posée au bord de l'écran, un trait orange marque l'écran en cours */
+html[data-ui="hz"] .nav,html[data-ui="hz"][data-theme="light"] .nav{left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;padding:0 8px env(safe-area-inset-bottom,0);border-radius:0;border-top:1px solid var(--line2);justify-content:center;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+html[data-ui="hz"][data-theme="light"] .nav{background:#fff}
+html[data-ui="hz"] .nav a,html[data-ui="hz"] .nav a.on{max-width:120px;height:60px;border-radius:0;background:none;color:var(--ink2)}
+html[data-ui="hz"] .nav a.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--orange)}
+html[data-ui="hz"] body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0))}
+html[data-ui="hz"] :is(.updbar,.toast){border-radius:8px;bottom:calc(72px + env(safe-area-inset-bottom,0))}
+
+/* Boutons, champs, onglets */
+html[data-ui="hz"] .btn,html[data-ui="hz"] .acts .btn,html[data-ui="hz"] input:not([type=checkbox]):not([type=radio]),html[data-ui="hz"] select,html[data-ui="hz"] textarea,html[data-ui="hz"] .al .chip,html[data-ui="hz"] :is(.seg2,.seg2 button){border-radius:8px}
+html[data-ui="hz"] .al .chip{background:var(--line2);border-color:transparent;color:var(--ink)}
+html[data-ui="hz"] :is(.ptabs,.hero3 .ptabs,#v-dash .ptabs),html[data-ui="hz"][data-theme="light"] :is(.ptabs,.hero3 .ptabs,#v-dash .ptabs){padding:0;gap:0;border-radius:8px;border:1px solid var(--line2);background:none}
+html[data-ui="hz"] .hero3 .ptabs{border-color:rgba(230,237,245,.2)}html[data-ui="hz"][data-theme="light"] .hero3 .ptabs{border-color:rgba(15,27,42,.2)}
+html[data-ui="hz"] .ptab{border-radius:7px;min-height:42px}
+html[data-ui="hz"] #v-placements .subtabs{gap:22px;margin:2px -16px 0;padding:0 20px}
+html[data-ui="hz"] #v-placements .subtab,html[data-ui="hz"] #v-placements .subtab.on{padding:0;border:0;border-radius:0;background:none;font-size:15px;color:var(--ink2)}
+html[data-ui="hz"] #v-placements .subtab.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--orange)}
+html[data-ui="hz"] #v-placements .subtab svg{display:none}
+html[data-ui="hz"] .switch input:checked+span{background:var(--orange)}
+html[data-ui="hz"] #v-analyse>.spread{justify-content:flex-start;gap:14px}html[data-ui="hz"] #v-analyse>.spread>span:last-child{display:none}
+
+/* Chiffres clés : un filet au-dessus de chaque chiffre, comme dans un relevé. Plus de petites cartes. */
+html[data-ui="hz"] :is(.hz-kpi,.hz-kpi.n3,.pboxes,.hero3 .pboxes,.hero3 .h-st,.hz-3:not(.long)){gap:0 14px}
+html[data-ui="hz"] .hz-kpi .k,html[data-ui="hz"] .hz-kpi.n3 .k,html[data-ui="hz"] .sheet .hz-kpi .k,html[data-ui="hz"] .hero3 .h-st>div,html[data-ui="hz"] .hero3 .h-st.mid>div,html[data-ui="hz"] .sheet .hero3 .h-st>div,html[data-ui="hz"] .hz-3:not(.long) .rw{border:0;border-top:1px solid var(--line2);border-radius:0;background:none;padding:10px 0 12px}
+html[data-ui="hz"] .pbox,html[data-ui="hz"] .sheet .pbox,html[data-ui="hz"] .pbox:is(.pos,.neg,.mut),html[data-ui="hz"][data-theme="light"] .pbox:is(.pos,.neg),html[data-ui="hz"] .hero3 .pbox.mut{border-top:1px solid var(--line2);border-radius:0;background:none;padding:10px 0 4px}
+html[data-ui="hz"] .hero3:not(.sheet *) .pbox{border-top-color:rgba(141,160,181,.32)}
+html[data-ui="hz"] .hz-lines,html[data-ui="hz"] .hz-3.long{background:none!important;border-radius:0!important;padding:0 0 4px!important}
+html[data-ui="hz"] .pill,html[data-ui="hz"] .pill:is(.pos,.neg,.or){background:none;padding:0;font-size:14px}
+html[data-ui="hz"] .hz-line{padding-left:4px;padding-right:4px}html[data-ui="hz"] .hz-lines .hz-line{padding-left:0;padding-right:0}
+
+/* Tuiles : un aplat, une icône au trait dans la couleur de la catégorie */
+html[data-ui="hz"] :is(.hz-tile,.hz-tools button),html[data-ui="hz"][data-theme="light"] .hz-tile{background:var(--tb);border-radius:12px;box-shadow:none}
+html[data-ui="hz"] .sheet :is(.hz-tile,.hz-tools button),html[data-ui="hz"][data-theme="light"] .sheet :is(.hz-tile,.hz-tools button){background:var(--card2)}
+html[data-ui="hz"] .hz-tile:active{transform:none;background:var(--line)}
+html[data-ui="hz"] .hz-tile{min-height:0}
+html[data-ui="hz"] :is(.hz-tile,.hz-tools) .ti,html[data-ui="hz"] .hz-tile .ti{width:24px;height:24px;border-radius:0;background:none;color:var(--c);flex:none;place-items:center start}
+html[data-ui="hz"] :is(.hz-tile,.hz-tools) .ti svg{width:23px;height:23px;stroke-width:1.9}
+html[data-ui="hz"]:not([data-theme="light"]) :is(.hz-tile .ti,.hz-tools .ti,.hz-row .dc) svg{filter:brightness(1.28)}
+html[data-ui="hz"] .hz-tile .top{margin-bottom:10px}
+html[data-ui="hz"] .hz-tile em:not(.pos,.neg,.soft),html[data-ui="hz"][data-theme="light"] .hz-tile em:not(.pos,.neg,.soft){color:var(--ink2);font-weight:500}
+html[data-ui="hz"] .hz-tile.w:first-child em{font-size:20px}
+html[data-ui="hz"] .hz-tile strong,html[data-ui="hz"] .hz-kpi b,html[data-ui="hz"] .hz-ring .mid b{letter-spacing:-.015em}
+html[data-ui="hz"] .hz-tile.w:first-child:not(.tl) strong{font-size:28px}
+html[data-ui="hz"] .hz-tile .hd{min-height:36px}
+html[data-ui="hz"] .hz-tile .pb,html[data-ui="hz"] .hz-tile .pb i,html[data-ui="hz"] .progress,html[data-ui="hz"] .progress>span,html[data-ui="hz"] .peab .bar,html[data-ui="hz"] .peab .bar i{border-radius:2px}
+html[data-ui="hz"] .hz-tile .pb{height:5px}
+html[data-ui="hz"] .hz-tile.debt,html[data-ui="hz"] .hz-debt{box-shadow:none;border:0;background:var(--tb);border-radius:12px}
+html[data-ui="hz"] .hz-tools button{min-height:92px}
+
+/* Listes et cartes */
+html[data-ui="hz"] :is(.card,.lgrp,.rep,.pcard,.kpi,.fiche,.hz-list,.hz-empty,.hz-warn,.peab,.hz-wal>.card,.tile){border-radius:12px!important}
+html[data-ui="hz"] .lgrp .fiche{border-radius:0!important}
+html[data-ui="hz"] .hz-row .dc,html[data-ui="hz"][data-theme="light"] .hz-row .dc{width:24px;height:24px;border-radius:0;background:none;color:var(--c)}html[data-ui="hz"] .hz-row .dc svg{width:21px;height:21px}
+html[data-ui="hz"] .ricon,html[data-ui="hz"] .rw .ricon,html[data-ui="hz"] .rw .ricon:is(.pos,.neg){width:24px;height:24px;border-radius:0;background:none}
+html[data-ui="hz"] .mrow .ricon svg{stroke:var(--ink2)}
+html[data-ui="hz"] .hz-row{min-height:60px}html[data-ui="hz"] .hz-row .nb{width:24px;height:auto;border-radius:0;background:none;color:var(--orange);font-size:20px;place-items:center start}
+html[data-ui="hz"][data-theme="light"] .hz-row .nb{color:#A85A00}
+html[data-ui="hz"] .hz-sec h3,html[data-ui="hz"] .grp{font-size:18px;font-weight:600}html[data-ui="hz"] .hz-sec i{width:10px;height:10px;border-radius:2px}
+html[data-ui="hz"] .hz-empty{align-items:flex-start;text-align:left;padding:20px}html[data-ui="hz"] .hz-empty>svg{display:none}
+html[data-ui="hz"] .hz-upd{text-align:left;padding:0 4px}
+
+/* Anneau : la légende est un petit tableau aligné, pas un nuage de pastilles */
+html[data-ui="hz"] .hz-ringbox .lg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;padding:0 4px}
+html[data-ui="hz"] .hz-ringbox .lg button{padding:0;min-height:42px;border-radius:0;border-top:1px solid var(--line);background:none;text-align:left;font-size:14px}
+html[data-ui="hz"] :is(.hz-ringbox .lg,.hz-leg) i{border-radius:2px;flex:none}html[data-ui="hz"] .hz-ringbox .lg b{margin-left:auto;white-space:nowrap}
+html[data-ui="hz"] .hz-leg button{border-radius:8px}
+html[data-ui="hz"] .hz-cmp{justify-content:space-between;padding:12px 4px 0;margin-top:0;border-top:1px solid var(--line)}
+html[data-ui="hz"] .hz-bars{padding:8px 0 0;border-radius:0;background:none;gap:6px}html[data-ui="hz"] .hz-bars i{max-width:none;border-radius:2px 2px 0 0}
+
+/* Import */
+html[data-ui="hz"] .hz-imp{border-radius:8px;padding:14px 16px;gap:12px}
+html[data-ui="hz"] .hz-imp .up{order:-1;width:24px;height:24px;border-radius:0;background:none;color:inherit}
+html[data-ui="hz"] .hz-drop{display:grid;grid-template-columns:24px 1fr;column-gap:12px;row-gap:2px;align-items:center;justify-items:start;text-align:left;padding:16px;border:0;border-radius:8px;background:var(--orange);color:#0B1420}
+html[data-ui="hz"] .hz-drop svg{grid-row:1/3;width:22px;height:22px;color:inherit}html[data-ui="hz"] .hz-drop small{color:inherit}
+html[data-ui="hz"] .hz-safe svg{display:none}html[data-ui="hz"] .hz-safe li{display:block;padding:4px 0}
+
+/* Fenêtres : fond uni ; la poignée est retirée car aucun geste ne lui répondait */
+html[data-ui="hz"] .ov{background:rgba(3,7,13,.7);backdrop-filter:none}
+html[data-ui="hz"] .sheet,html[data-ui="hz"] #hlp .hlp-card{border-radius:16px 16px 0 0;padding-top:20px;animation-duration:.22s;animation-timing-function:ease-out}
+html[data-ui="hz"] .sheet::before{display:none}
+@media(min-width:640px){html[data-ui="hz"] .sheet,html[data-ui="hz"] #hlp .hlp-card{border-radius:16px}}
+html[data-ui="hz"] .sheet h2{font-size:22px;font-weight:600}
+html[data-ui="hz"] .pj .pjv{color:var(--ink)}html[data-ui="hz"] .pjres{gap:14px}html[data-ui="hz"] .pjres>div{background:none;border-radius:0;padding:8px 0 0}
+html[data-ui="hz"] #splash .sp-logo{animation:none;border-radius:16px}html[data-ui="hz"] #lock .lk-logo{border-radius:16px}
+/* cases fiscales : dessinées comme les cases du formulaire */
+html[data-ui="hz"] .hz-case span{border:1px solid var(--line2);border-radius:3px;background:none;padding:5px 9px}html[data-ui="hz"] .hz-case .no{border:0;padding:0}
+
+/* Recherche */
+#hz-s .sb input{border-radius:8px!important}
+#hz-s .sq{display:block}#hz-s .sq button{display:block;width:100%;min-height:48px;padding:0 4px;text-align:left;border-radius:0;border-top:1px solid var(--line);background:none;font-size:15px}
+#hz-s .ans{border-radius:12px;background:var(--card)}#hz-s .ans b{font-size:28px;letter-spacing:-.015em}
+
+/* Ajustements d'alignement */
+html[data-ui="hz"] :is(.view,.sheet) .hz-kpi{margin-left:4px;margin-right:4px}html[data-ui="hz"] .sheet .hz-kpi{margin-left:0;margin-right:0}
+html[data-ui="hz"] .hero3+.hz-kpi{margin-top:6px}html[data-ui="hz"] .hero3+.hz-kpi:not(.sheet *) .k{border-top:0}
+html[data-ui="hz"] .chip:is(.ok,.warn,.neg):not(button){background:none;border:0;padding:0;font-size:13px}
+html[data-ui="hz"] .bud-nav button{border:0;background:none}
+html[data-ui="hz"] .bud-nav button{font-size:22px}
+html[data-ui="hz"] .sh-sec :is(.pill,.chip,.tag){background:none;padding:0;border:0}
+@media(max-width:374px){html[data-ui="hz"] .hz-ringbox .lg{gap:0 14px}html[data-ui="hz"] .hz-ringbox .lg button{font-size:12.5px;gap:5px}}
+html[data-ui="hz"] .seg2 button.on{box-shadow:none}
+html[data-ui="hz"] .sh-sec span[style*="bg)"]{background:none!important;padding:0!important}
+/* Ordinateur : l'aplat d'en-tête et les courbes vont jusqu'aux bords de la fenêtre */
+@media(min-width:640px){html[data-ui="hz"]{overflow-x:clip}html[data-ui="hz"] .view .hero3::before{left:calc(50% - 50vw)!important;right:calc(50% - 50vw)!important}}
+
+/* ================= Contrôle design : lisibilité, zones à toucher ================= */
+html[data-ui="hz"]{color-scheme:dark}html[data-ui="hz"][data-theme="light"]{color-scheme:light}
+/* montant rond : le symbole € reste près du chiffre */
+html[data-ui="hz"] .hero3 .h-v .ct.r{margin-left:-.35em}
+/* contrastes : 4,5 au moins */
+html[data-ui="hz"][data-theme="light"] :is(.lnk,.chip.warn,.bkline){color:#8F4A00!important}
+html[data-ui="hz"][data-theme="light"] #v-analyse .kpis [style*="--orange"]{color:#8F4A00!important}
+html[data-ui="hz"]:not([data-theme="light"]) :is(.chip.neg,.pill.neg){color:#F29A93}
+/* initiales : voile uni qui assombrit la teinte sous le texte blanc */
+html[data-ui="hz"] :is(.hz-lo .ini,.hz-tile .ini){box-shadow:inset 0 0 0 40px rgba(11,20,32,.26)}
+/* zones à toucher de 44 px, dessin inchangé */
+html[data-ui="hz"] .hq{position:relative}html[data-ui="hz"] .hq::after{content:'';position:absolute;inset:-14px}
+html[data-ui="hz"] .hz-pen:not(.btn){position:relative}html[data-ui="hz"] .hz-pen:not(.btn)::after{content:'';position:absolute;inset:-14px -8px}
+html[data-ui="hz"] .bkline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}html[data-ui="hz"] .bkline svg{width:16px;height:16px;flex:none}html[data-ui="hz"] .bkline .lnk{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+html[data-ui="hz"] .sheet details>summary{min-height:44px;align-content:center}html[data-ui="hz"] .sheet .t-sub[onclick]{min-height:44px;display:flex;align-items:center}
+html[data-ui="hz"] .hero3 .bud-nav button{width:44px;height:44px;font-size:24px;line-height:1;display:grid;place-items:center;padding:0 0 3px}
+html[data-ui="hz"] .btn{justify-content:center}
+/* une seule action orange par fiche */
+html[data-ui="hz"] .sheet .sh-sec .btn.sm.primary{background:var(--card2);color:var(--ink)}
+/* respirations et états vides */
+html[data-ui="hz"] .sheet>.spread:first-child+:is(.card,.pj){margin-top:16px}
+html[data-ui="hz"] .hz-empty p{margin:0;max-width:30ch;font-size:14px;line-height:1.45;color:var(--ink2)}
+html[data-ui="hz"] .hz-upd.ko{color:var(--warn)}html[data-ui="hz"][data-theme="light"] .hz-upd.ko{color:#8F4A00}
+@media(max-width:480px){html[data-ui="hz"] #v-analyse .kpis[style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}}
+/* rien à importer : pas de bouton « Importer » */
+html[data-ui="hz"] .sheet:has(.emptybox) .btn.primary[onclick^="impDo"]{display:none}
+/* message d'erreur : rouge plus foncé, pour que le texte blanc reste lisible */
+html[data-ui="hz"] .toast.err{background:#B23A32;font-size:14px;line-height:1.4;padding:12px 16px}
+
+/* ================= Tuiles à dessin (maquette v46 B) ================= */
+html[data-ui="hz"]{--track:rgba(130,148,172,.2)}
+html[data-ui="hz"] .hz-tot{display:flex;justify-content:space-between;align-items:baseline}html[data-ui="hz"] .hz-tot b{font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+html[data-ui="hz"] .dzs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html[data-ui="hz"] .dz{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:14px;border:0;border-radius:12px;background:var(--tb);color:var(--ink);text-align:left;cursor:pointer;overflow:hidden;font-variant-numeric:tabular-nums}
+html[data-ui="hz"] .dz:active,html[data-ui="hz"] .hz-pos:active{background:var(--line)}
+html[data-ui="hz"] .dz.w{grid-column:1/3}html[data-ui="hz"] .dz.tall{grid-row:span 2}
+html[data-ui="hz"] .dz .dh{display:flex;align-items:center;gap:9px}html[data-ui="hz"] .dz .dh b{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.2;overflow-wrap:break-word}
+html[data-ui="hz"] .dz .ti{flex:none;width:22px;height:22px;color:var(--c)}html[data-ui="hz"] .dz .ti svg{display:block;width:22px;height:22px;stroke-width:1.9}
+html[data-ui="hz"]:not([data-theme="light"]) .dz .ti svg{filter:brightness(1.28)}
+html[data-ui="hz"] .dz .dv{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px;margin-top:8px}
+html[data-ui="hz"] .dz strong{font-size:19px;font-weight:600;letter-spacing:-.015em;white-space:nowrap}html[data-ui="hz"] .dz.w .dv strong{font-size:21px}html[data-ui="hz"] .dz.big .dv strong{font-size:28px}
+html[data-ui="hz"] .dz em{font-style:normal;font-size:13.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
+html[data-ui="hz"] .dz .dd{margin-top:4px;font-size:13px;font-weight:500}
+html[data-ui="hz"] .dz .nt{display:block;margin-top:8px;font-size:12.5px;line-height:1.35;color:var(--ink2)}html[data-ui="hz"] .dz .nt+.nt{margin-top:3px}html[data-ui="hz"] .dz .bad,html[data-ui="hz"] .dz .bad small{color:var(--warn)}
+html[data-ui="hz"][data-theme="light"] .dz .bad,html[data-ui="hz"][data-theme="light"] .dz .bad small{color:#8F4A00}
+html[data-ui="hz"] .dz i,html[data-ui="hz"] .dz u{display:block;text-decoration:none}
+/* immobilier : la part à vous, la part de la banque */
+html[data-ui="hz"] .dz .own{display:flex;gap:3px;height:40px;margin-top:14px}html[data-ui="hz"] .dz .own i{min-width:3px;background:var(--c);border-radius:4px 0 0 4px}html[data-ui="hz"] .dz .own u{box-sizing:border-box;border:1.5px solid var(--c);border-radius:0 4px 4px 0}
+html[data-ui="hz"] .dz .two{display:flex;justify-content:space-between;gap:12px;margin-top:8px}html[data-ui="hz"] .dz .two>span:last-child{text-align:right}html[data-ui="hz"] .dz .two small{display:block;font-size:12.5px;color:var(--ink2)}html[data-ui="hz"] .dz .two b{font-size:15px;font-weight:600;white-space:nowrap}
+/* épargne : le remplissage de chaque livret */
+html[data-ui="hz"] .dz .jars{display:flex;gap:8px;flex:1;margin-top:14px}html[data-ui="hz"] .dz .jars>span{flex:1 1 0;min-width:0;max-width:96px;display:flex;flex-direction:column;text-align:center}
+html[data-ui="hz"] .dz .jars i{flex:1;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px;background:var(--track);overflow:hidden}html[data-ui="hz"] .dz .jars u{background:var(--c)}
+html[data-ui="hz"] .dz .jars b{margin-top:6px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html[data-ui="hz"] .dz .jars small{font-size:12.5px;color:var(--ink2)}
+/* années écoulées */
+html[data-ui="hz"] .dz .segs{display:flex;gap:3px;margin-top:12px}html[data-ui="hz"] .dz .segs i{flex:1;height:14px;border-radius:2px;background:var(--track);overflow:hidden}html[data-ui="hz"] .dz .segs u{height:100%;background:var(--c)}
+/* plafond déductible */
+html[data-ui="hz"] .dz .arc{display:block;width:112px;margin:12px auto 0;fill:none;stroke-width:11}html[data-ui="hz"] .dz.w .arc{margin-left:0}html[data-ui="hz"] .dz .arc .tr{stroke:var(--track)}html[data-ui="hz"] .dz .arc text{fill:var(--ink);stroke:none;font-size:17px;font-weight:600}
+/* projets : durée écoulée */
+html[data-ui="hz"] .dz .prj{display:flex;flex-direction:column;gap:6px;margin-top:11px}html[data-ui="hz"] .dz .prj>span{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr);gap:8px;align-items:center}html[data-ui="hz"] .dz .prj i{height:7px;border-radius:2px;background:var(--track);overflow:hidden}html[data-ui="hz"] .dz .prj u{height:100%;background:var(--c)}html[data-ui="hz"] .dz .prj .bad u{background:var(--warn)}
+html[data-ui="hz"] .dz .prj small{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* courbes */
+html[data-ui="hz"] .mini{display:block;width:100%}html[data-ui="hz"] .dz.edge{padding-bottom:0}html[data-ui="hz"] .dz.edge .mini{width:calc(100% + 28px);margin:auto -14px 0}html[data-ui="hz"] .dz.edge .dd,html[data-ui="hz"] .dz.edge .jt{margin-bottom:10px}
+/* bourse */
+html[data-ui="hz"] .spl .bar{display:flex;gap:3px;height:26px;margin:0 4px 12px}html[data-ui="hz"] .spl .bar i{min-width:3px}
+html[data-ui="hz"] .spl .lg div{display:flex;align-items:center;gap:7px;min-height:38px;border-top:1px solid var(--line);font-size:14px}html[data-ui="hz"] .spl .lg i{width:9px;height:9px}html[data-ui="hz"] .spl .lg b{font-weight:600}
+html[data-ui="hz"] .dzs .hz-tile .ft{flex-wrap:wrap}
+html[data-ui="hz"] .dz .hz-lo,html[data-ui="hz"] .dz .hz-lo .ini,html[data-ui="hz"] .hz-pos .hz-lo,html[data-ui="hz"] .hz-pos .hz-lo .ini{width:36px;height:36px;flex:none}html[data-ui="hz"] :is(.dz,.hz-pos) .ini{color:#fff;box-shadow:inset 0 0 0 40px rgba(11,20,32,.26)}
+html[data-ui="hz"] .jt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:12.5px;font-weight:500}html[data-ui="hz"] .jt small{font-size:12.5px;font-weight:400;color:var(--ink2)}html[data-ui="hz"] .jt>span{white-space:nowrap}html[data-ui="hz"] .dz .jt{margin-top:10px}
+html[data-ui="hz"] .hz-poss{border-bottom:1px solid var(--line)}html[data-ui="hz"] .dzs+.hz-poss{margin-top:10px}
+html[data-ui="hz"] .hz-pos{display:flex;align-items:center;gap:11px;width:100%;padding:12px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+html[data-ui="hz"] .hz-pos .m{flex:1;min-width:0}html[data-ui="hz"] .hz-pos .r1{display:flex;align-items:center;gap:10px;margin-bottom:4px}html[data-ui="hz"] .hz-pos b{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.2}html[data-ui="hz"] .hz-pos strong{font-size:15.5px;font-weight:600;white-space:nowrap}html[data-ui="hz"] .hz-pos .mini{flex:none;width:64px}html[data-ui="hz"] .hz-pos .mini path:first-child{display:none}
+@media(max-width:374px){html[data-ui="hz"] .dz{padding:12px}html[data-ui="hz"] .dz.edge{padding-bottom:0}html[data-ui="hz"] .dz strong{font-size:17px}html[data-ui="hz"] .dz.big .dv strong{font-size:25px}html[data-ui="hz"] .dz .dh{gap:7px}html[data-ui="hz"] .dz .dh b{font-size:14px}html[data-ui="hz"] .dz .jars{gap:5px}html[data-ui="hz"] .dz .jars b{font-size:11px}}
+/* cases à cocher des formulaires : taille fixe, texte sur toute la ligne */
+html[data-ui="hz"] .sheet input[type=checkbox]:not(.switch input){flex:none;width:20px!important;height:20px;min-height:0;margin:0;accent-color:var(--orange)}
+html[data-ui="hz"] .sheet label:has(#s_held){margin:8px 0 0!important;align-items:flex-start!important;line-height:1.35}

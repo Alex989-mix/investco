@@ -3,13 +3,14 @@
    et l'appli (index.html) lisent tous les deux ce fichier. Changer APP_VERSION suffit
    pour que chaque appareil détecte la mise à jour et propose de l'installer.
    Les clés internes « investco… » (données, sauvegardes, Drive, cache) gardent leur nom : les changer ferait perdre les données. */
-self.APP_VERSION = '36.0';
+self.APP_VERSION = '37.0';
 self.APP_RELEASE = {
-  date: '2026-12-23',
+  date: '2026-12-24',
   notes: [
-    'Un nouveau design est disponible. Activez-le dans Réglages ▸ Nouveau design. Vos données ne changent pas et vous pouvez revenir à l\'ancien design quand vous voulez.',
-    'Dans ce design, l\'Accueil montre votre patrimoine, sa répartition et ce qu\'il y a à faire. Les autres écrans affichent une tuile par compte, titre ou catégorie.',
-    'Relevés bancaires en PDF : les montants à virgule sont maintenant bien lus. Avant, 23,40 € pouvait devenir 40 €. Vérifiez les relevés PDF déjà importés.',
-    'L\'appli garde aussi une copie de vos données avant l\'import d\'un relevé bancaire.'
+    'Dans le nouveau design, chaque tuile de l\'Accueil a son dessin : votre part du bien immobilier, le remplissage de vos livrets, les 8 ans de l\'assurance-vie, la courbe de la bourse.',
+    'Dans la Bourse, une barre montre la part de chaque enveloppe. Votre plus gros placement s\'affiche en grand, et les titres hors PEA tiennent sur une ligne.',
+    'Quand une saisie est incomplète, le message indique ce qu\'il faut remplir. Il reste affiché 5 secondes.',
+    'Si aucun cours n\'est reçu, la Bourse le signale au lieu d\'afficher la date du jour.',
+    'Pour voir le nouveau design, ouvrez Réglages ▸ Nouveau design. Vos données ne changent pas.'
   ]
 };
