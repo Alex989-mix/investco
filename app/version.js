@@ -5,7 +5,7 @@
    Les clés internes « investco… » (données, sauvegardes, Drive, cache) gardent leur nom : les changer ferait perdre les données. */
 self.APP_VERSION = '37.0';
 self.APP_RELEASE = {
-  date: '2026-12-24',
+  date: '2026-12-25',
   notes: [
     'Dans le nouveau design, chaque tuile de l\'Accueil a son dessin : votre part du bien immobilier, le remplissage de vos livrets, les 8 ans de l\'assurance-vie, la courbe de la bourse.',
     'Dans la Bourse, une barre montre la part de chaque enveloppe. Votre plus gros placement s\'affiche en grand, et les titres hors PEA tiennent sur une ligne.',
