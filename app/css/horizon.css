@@ -353,7 +353,7 @@ html[data-ui="hz"] .hero3 .h-v,html[data-ui="hz"] .hero3 .h-v.sm{font-size:42px;
 html[data-ui="hz"] #v-dash .hero3 .h-v{font-size:clamp(42px,13vw,56px);font-weight:600;letter-spacing:-.025em}
 html[data-ui="hz"] .hero3 .h-v .ct{font-size:.52em;vertical-align:baseline;top:0;letter-spacing:0;font-weight:500}
 html[data-ui="hz"] .top:has(>.wrap),html[data-ui="hz"]:has(.view.on) .top:has(>.wrap){background:var(--band)}html[data-ui="hz"] :is(.hz-tile .top,.hz-line.top){background:none!important}
-html[data-ui="hz"][data-scrolled]:has(.view.on) .top{background:var(--band);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-ui="hz"][data-scrolled]:has(#v-dash.on) .top,html[data-ui="hz"][data-scrolled]:has(.view.on) .top{background:var(--band);backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-ui="hz"] .top .btn.icon,html[data-ui="hz"]:has(#v-dash.on) .top .btn.icon{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:8px;width:44px}
 html[data-ui="hz"] .top .wrap>.row:last-child{gap:0;margin-right:-12px}
 html[data-ui="hz"] .brandmark{border-radius:8px;box-shadow:none}
