@@ -6,7 +6,8 @@ const SRC = process.argv[2];
 // Stub Chart.js (CDN inaccessible ici) : objet neutre
 const CHART_STUB = `window.Chart=function(){return{destroy(){},update(){},data:{datasets:[]},options:{}}};`;
 
-async function openApp(browser, { seed, fixedNow } = {}) {
+// v38 : une base neuve s'ouvre avec le nouveau design. Les séries écrites pour l'ancien le remettent ; newUi: true garde le premier lancement réel.
+async function openApp(browser, { seed, fixedNow, newUi } = {}) {
   const ctx = await browser.newContext({ locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   await ctx.route('**/*', async (route) => {
     const u = new URL(route.request().url());
@@ -39,6 +40,7 @@ async function openApp(browser, { seed, fixedNow } = {}) {
   if (seed) await page.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('investco_v1', s); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(seed));
   await page.goto('https://app.local/index.html');
   await page.waitForTimeout(600);
+  if (!seed && !newUi) await page.evaluate(() => { if (typeof DB === 'object' && DB.settings) { DB.settings.ui = 'old'; save(); renderAll(); } });
   return { ctx, page, errors };
 }
 module.exports = { openApp, chromium, SRC };

@@ -517,6 +517,7 @@ const DEF={
 let DB;
 function load(){const raw=localStorage.getItem('investco_v1')||localStorage.getItem('patrimoine_v1');isFresh=!raw;
   try{DB=raw?Fin.deserialize(JSON.parse(raw)):structuredClone(DEF);}catch(e){DB=structuredClone(DEF);}
+  if(!raw)DB.settings.ui='hz'; // v38 : une nouvelle installation s'ouvre avec le nouveau design
   DB.expenses=DB.expenses||[];DB.recurring=DB.recurring||[];DB.resale=DB.resale||[];DB.history=DB.history||[];DB.histPx=DB.histPx||[];
   DB.settings=Object.assign({},DEF.settings,DB.settings);DB.crowd.forEach(c=>c.paid=c.paid||[]);
   DB.meta=DB.meta||{updatedAt:0};DB.settings.benchSym=Object.assign({},DEF.settings.benchSym,DB.settings.benchSym);DB.settings.indexCache=DB.settings.indexCache||{};migrate();recalcBalances();}
@@ -719,7 +720,8 @@ const MIGRATIONS={
     Object.keys(sn).filter(k=>/^\d{4}-\d{2}$/.test(k)&&sn[k]!=null&&isFinite(+sn[k])).forEach(k=>{const d=ymd(new Date(+k.slice(0,4),+k.slice(5,7),0));if(!DB.history.some(h=>h.d===d))DB.history.push({d,net:+sn[k],m:1});});
     DB.history.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);DB.settings.histBuilt=false;},
   // v38 : relevés horodatés de la journée (courbe « Jour »), à part de l'historique quotidien, qui n'est pas modifié
-  13(){DB.intraday=DB.intraday||[];},
+  // Design : jusqu'à la v37, l'ancien design était une absence de réglage. Il devient un choix écrit ('old'), pour ne pas le confondre avec « jamais choisi ».
+  13(){DB.intraday=DB.intraday||[];const st=DB.settings=DB.settings||{};if(st.ui!=='hz')st.ui='old';},
 };
 function migrate(){DB.meta=DB.meta||{updatedAt:0};let v=DB.meta.schema||1;if(v>=SCHEMA)return;
   if(!isFresh)backupLocal('Avant migration des données (schéma '+v+' → '+SCHEMA+')');
@@ -3445,7 +3447,7 @@ function saveSettings(doSync){const y=today().getFullYear(),s=DB.settings;
 function exportData(){const b=new Blob([JSON.stringify(Fin.serialize(DB),null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='patrimeo.json';a.click();URL.revokeObjectURL(u);DB.settings.lastBackup=ymd(today());save();}
 function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||!Array.isArray(x.movements))throw 0;backupLocal('Avant import d\'un fichier');DB=Fin.deserialize(x);load2();save();closeSheet();renderAll();toast('Importé');}catch(x){toast('Ce fichier n\'est pas une sauvegarde Patrimeo. Choisissez un fichier exporté depuis les Réglages.',true);}};r.readAsText(f);}
 function load2(){DB.expenses=DB.expenses||[];DB.recurring=DB.recurring||[];DB.resale=DB.resale||[];DB.settings=Object.assign({},DEF.settings,DB.settings);DB.crowd.forEach(c=>c.paid=c.paid||[]);DB.meta=DB.meta||{updatedAt:0};DB.settings.benchSym=Object.assign({},DEF.settings.benchSym,DB.settings.benchSym);DB.settings.indexCache=DB.settings.indexCache||{};migrate();recalcBalances();}
-function resetData(){if(confirm('Revenir aux données d\'exemple ?')){DB=structuredClone(DEF);isFresh=true;migrate();save();closeSheet();applyTheme();renderAll();toast('Réinitialisé');}}
+function resetData(){if(confirm('Revenir aux données d\'exemple ?')){const ui=DB.settings.ui;DB=structuredClone(DEF);DB.settings.ui=ui||'hz';isFresh=true;migrate();save();closeSheet();applyTheme();renderAll();toast('Réinitialisé');}}
 
 const cgId=t=>{const u=(t||'').toUpperCase();return CG[u]||CG[u.replace(/[-\/ ]?EUR$/,'')];};
 const CG={LTC:'litecoin',XLM:'stellar',LINK:'chainlink',AVAX:'avalanche-2',TRX:'tron',ATOM:'cosmos',USDC:'usd-coin',USDT:'tether',BTC:'bitcoin','BTC-EUR':'bitcoin',ETH:'ethereum','ETH-EUR':'ethereum',SOL:'solana','SOL-EUR':'solana',ADA:'cardano',XRP:'ripple',DOGE:'dogecoin',BNB:'binancecoin',DOT:'polkadot'};

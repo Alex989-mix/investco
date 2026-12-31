@@ -50,6 +50,7 @@ for (const [name, args] of [
   ['Nouveau design épuré (v37)', [path.join(__dirname, 'v37.test.js'), APP]],
   ['Chiffres justes : crypto, Bricks, budget, courbe (v38)', [path.join(__dirname, 'v38.test.js'), APP]],
   ['Lot 2 : livrets, logos, tailles de texte, accessibilité (v38)', [path.join(__dirname, 'v38_2.test.js'), APP]],
+  ['Lot 3 : nouveau design au premier lancement (v38)', [path.join(__dirname, 'v38_3.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {

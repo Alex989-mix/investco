@@ -328,7 +328,7 @@
   const apply = () => { HZ.on = DB.settings.ui === 'hz'; HZ.on ? document.documentElement.setAttribute('data-ui', 'hz') : document.documentElement.removeAttribute('data-ui'); if (bar) HZ.on ? bar.prepend(sb) : sb.remove(); paint(HZ.on); applyTheme(); };
   // Données remplacées (restauration, Drive, réinitialisation) : le design suit le réglage qu'elles contiennent
   const ra0 = W.renderAll; W.renderAll = function () { if (HZ.on !== (DB.settings.ui === 'hz')) { apply(); if (W.hzPal) W.hzPal(); } return ra0.apply(this, arguments); };
-  W.setUi = (on) => { if (on) DB.settings.ui = 'hz'; else delete DB.settings.ui; save(); apply(); renderAll(); openSettings(); toast(on ? 'Nouveau design activé' : 'Ancien design rétabli'); };
+  W.setUi = (on) => { DB.settings.ui = on ? 'hz' : 'old'; save(); apply(); renderAll(); openSettings(); toast(on ? 'Nouveau design activé' : 'Ancien design rétabli'); };
   let rz; W.addEventListener('resize', () => { if (!HZ.on) return; clearTimeout(rz); const w = W.innerWidth; if (w === W.__hzW) return; rz = setTimeout(() => { W.__hzW = W.innerWidth; keepScroll(() => renderAll()); }, 200); }); W.__hzW = W.innerWidth;
   setInterval(() => { if (DB && DB.settings.theme === 'auto' && document.documentElement.getAttribute('data-theme') !== themeNow()) applyTheme(); }, 60000);
   try { apply(); if (HZ.on) { dashAnimated = false; renderAll(); if ($('#ov').classList.contains('on') && /Bienvenue/.test($('#sheet').textContent)) maybeOnboard(true); } } catch (e) { console.error(e); HZ.on = false; document.documentElement.removeAttribute('data-ui'); }
