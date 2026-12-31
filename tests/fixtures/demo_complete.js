@@ -36,8 +36,8 @@ const demoSeed=()=>{
  DB.assets.forEach((a,k)=>{const L=[];let p=a.price;for(let i=0;i<620;i++){L.push(p);p=p/(1+DR[k]/30+R()*VOL[k]*.55);}P[a.name]=L;});
  const pxAt=(a,d)=>+P[a.name][Math.max(0,Math.min(619,Math.round((pd(ymd(t))-pd(d))/864e5)))].toFixed(6);
  DB.history=[];DB.histPx=[];DB.dayPx=[];recalcBalances();
- for(let k=18;k>=1;k--){const m=ymKey(addMonths(t,-k)),{R:Rr,eve}=monthEnd(m);DB.assets.forEach(a=>{if(qtyAt(a,Rr)>1e-12)DB.histPx.push({name:a.name,m,px:pxAt(a,eve)});});if(k>2){const b=breakdownAt(Rr,eve,a=>pxAt(a,eve));DB.history.push(Object.assign({d:eve,r:1},b));}}
- for(let i=Math.round((pd(ymd(t))-pd(ymKey(addMonths(t,-2))+'-01'))/864e5);i>=1;i--){const d=ymd(new Date(pd(ymd(t)).getTime()-i*864e5+36e5)),n=ymd(new Date(pd(d).getTime()+36e5*30));DB.history.push(Object.assign({d},breakdownAt(n,d,a=>pxAt(a,d))));DB.assets.forEach(a=>{if(qtyAt(a,n)>1e-12)DB.dayPx.push({name:a.name,d,px:pxAt(a,d)});});}
+ for(let k=18;k>=1;k--){const m=ymKey(addMonths(t,-k)),{R:Rr,eve}=monthEnd(m);DB.assets.forEach(a=>{if(qtyAt(a,Rr)>1e-12)DB.histPx.push({name:a.name,m,px:pxAt(a,eve)});});if(k>2){const b=breakdownAt(Rr,eve,a=>pxAt(a,eve));DB.history.push(Object.assign({d:eve,r:1,w:1},b));}}
+ for(let i=Math.round((pd(ymd(t))-pd(ymKey(addMonths(t,-2))+'-01'))/864e5);i>=1;i--){const d=ymd(new Date(pd(ymd(t)).getTime()-i*864e5+36e5)),n=ymd(new Date(pd(d).getTime()+36e5*30));DB.history.push(Object.assign({d,w:1},breakdownAt(n,d,a=>pxAt(a,d))));DB.assets.forEach(a=>{if(qtyAt(a,n)>1e-12)DB.dayPx.push({name:a.name,d,px:pxAt(a,d)});});}
  DB.settings.snapshots={};DB.history.forEach(h=>{DB.settings.snapshots[h.d.slice(0,7)]=h.net;});
  DB.history.forEach(h=>{delete h.approx;});hSort(DB.history);dailySnap();save();
 };

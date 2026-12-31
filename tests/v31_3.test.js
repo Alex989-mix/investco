@@ -31,7 +31,7 @@ const BAD = [[/(^|[^\d,])[-−]0(,0+)?\s?(€|%)/, 'moins zéro'], [/\+\s?[-−]
   const b = await page.evaluate(() => { closeSheet(); nav('placements'); setPlace('bourse'); const f = [...document.querySelectorAll('.prow')].find((x) => /Zéro pile/.test(x.textContent)), x = [...document.querySelectorAll('.prow')].find((x) => /XRP/.test(x.textContent)), T = (e) => e.innerText.replace(/[\u00a0\u202f]/g, ' ');
     return { z: T(f), zc: f.querySelectorAll('.pc')[1].className.replace('pc ', ''), x: T(x), g: [...document.querySelectorAll('#v-placements .grp')].map(T).join(' | ') }; });
   log('Ligne au centime : 209,76 €, plus-value nulle « 0,00 € · 0,0 % » sans couleur', /209,76 €/.test(b.z) && /0,0 %\s*0,00 €/.test(b.z) && !/[+-]0,00/.test(b.z) && b.zc === 'muted', b);
-  log('XRP : 22,80 €, −17,78 € · −43,8 %, groupe « Crypto · Revolut »', /22,80 €/.test(b.x) && /▼ -43,8 %\s*-17,78 €/.test(b.x) && /Crypto · Revolut[^|]*22,80 €/.test(b.g), b);
+  log('XRP : 22,80 €, −15,79 € · −40,9 % (hors frais), groupe « Crypto · Revolut »', /22,80 €/.test(b.x) && /▼ -40,9 %\s*-15,79 €/.test(b.x) && /Crypto · Revolut[^|]*22,80 €/.test(b.g), b);
   log('Totaux des groupes au centime', b.g.split(' | ').every((g) => /\d,\d\d €$/.test(g)), b.g);
   log('Aucune erreur JavaScript', errors.length === 0, errors);
   await browser.close();

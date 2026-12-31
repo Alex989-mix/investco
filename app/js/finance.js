@@ -32,6 +32,7 @@
     // v34 : courbe du patrimoine (une photo par jour, détail par classe) et cours de fin de mois servant à la reconstituer
     history: ['net', 'bo', 'cr', 'ep', 'av', 'pe', 'cf', 'im', 'dt'],
     histPx: ['px'],
+    intraday: ['net', 'bo', 'cr', 'ep', 'av', 'pe', 'cf', 'im', 'dt'], // v38 : relevés horodatés des 7 derniers jours
     dayPx: ['px'], // cours du jour de chaque ligne (nouveau design)
   };
   // Champs monétaires dans des sous-listes : properties[].values[].v
@@ -294,6 +295,21 @@
       monthly: months ? round2(left / months) : (months === 0 ? left : null), late: !!(goal.deadline && goal.deadline < date && left > 0) };
   }
 
+  // ---------- Gain depuis l'achat (v38) ----------
+  // Crypto : gain = valeur − sommes investies hors frais d'achat. Un bonus gratuit augmente la valeur, jamais l'investi.
+  // Autres titres : gain = valeur − prix de revient, frais compris. pct = null sans aucune somme investie.
+  function gainOf({ cost, fees, value, crypto }) {
+    const base = Math.max(0, round2((+cost || 0) - (crypto ? +fees || 0 : 0))), gain = (+value || 0) - base;
+    return { base, gain, pct: base > 0 ? gain / base : null };
+  }
+
+  // ---------- Portefeuille de plateforme (v38) ----------
+  // Photos prises avant la v38 (sans w) : le portefeuille y est compté dans Épargne. Il passe dans Projets à la lecture ;
+  // les photos enregistrées ne sont jamais modifiées et le patrimoine net ne change pas.
+  function walletToCrowd(hist, balanceAt) {
+    return (hist || []).map((h) => { if (h.w || h.ep == null) return h; const b = round2(Math.min(+h.ep || 0, balanceAt(h.d) || 0)); return b ? Object.assign({}, h, { ep: round2(h.ep - b), cf: round2((+h.cf || 0) + b) }) : h; });
+  }
+
   // ---------- Cash-flow mensuel et taux d'épargne ----------
   // Revenus : argent qui entre sur le compte courant (dépôts ; les transferts entre tes comptes sont exclus).
   // Dépenses : dépenses du mois hors « Investissement » (l'argent investi n'est pas consommé).
@@ -363,8 +379,10 @@
       return { cat, plan, real, diff: round2(plan - real), over: plan > 0 && real > plan, prev: prev[cat] || 0,
         avg3: round2(p3.reduce((a, o) => a + (o[cat] || 0), 0) / 3) };
     }).sort((a, b) => b.real - a.real || b.plan - a.plan);
+    // v38 : l'argent investi n'est pas une dépense. Sa ligne (réel et objectif) est rendue à part, hors de tous les totaux.
+    const k = rows.findIndex((r) => r.cat === 'Investissement'), invest = k >= 0 ? rows.splice(k, 1)[0] : null;
     const tot = (f) => round2(rows.reduce((a, r) => a + r[f], 0));
-    return { rows, plan: tot('plan'), real: tot('real'), prev: tot('prev'), avg3: tot('avg3') };
+    return { rows, plan: tot('plan'), real: tot('real'), prev: tot('prev'), avg3: tot('avg3'), invest };
   }
   // Dépenses qui reviennent chaque mois (même libellé, montant stable à ±10 %, au moins 3 des 4 derniers mois),
   // pas encore déclarées en dépense récurrente
@@ -657,14 +675,28 @@
     const put = round2(start + m * n);
     return { fv: round2(v), put, gain: round2(v - put), pts };
   }
-  // Points de la courbe sur une période ('1M', '6M', '1A', 'Tout') jusqu'à « to » (AAAA-MM-JJ), triés par date.
+  // Premier jour d'une période de la courbe (null : tout l'historique)
+  function periodStart(period, to) {
+    if (period === '1J') return to;
+    if (period === '1S') { const [y, m, d] = to.split('-').map(Number), x = new Date(Date.UTC(y, m - 1, d - 7)); return x.toISOString().slice(0, 10); }
+    const back = { '1M': 1, '6M': 6, '1A': 12 }[period];
+    return back ? addMonthsYmd(to, -back) : null;
+  }
+  // Repères ronds (1, 2, 2,5 ou 5 × 10^n) entre lo et hi : au moins 2, environ n
+  function niceTicks(lo, hi, n) {
+    if (!(hi > lo)) return [lo];
+    const steps = []; for (let e = Math.floor(Math.log10(hi - lo)) + 1; e >= Math.floor(Math.log10(hi - lo)) - 2; e--) [5, 2.5, 2, 1].forEach((k) => steps.push(k * 10 ** e));
+    let best = null;
+    for (const s of steps) { const L = []; for (let i = Math.ceil(lo / s - 1e-9); i * s <= hi + s * 1e-9; i++) L.push(+(i * s).toFixed(6)); best = L; if (L.length >= Math.max(2, (n || 3) - 1)) break; }
+    return best;
+  }
+  // Points de la courbe sur une période ('1S', '1M', '6M', '1A', 'Tout') jusqu'à « to » (AAAA-MM-JJ), triés par date.
   function historyWindow(hist, period, to) {
     const L = (hist || []).filter((h) => h && h.d && h.net != null && h.d <= to).slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
-    const back = { '1M': 1, '6M': 6, '1A': 12 }[period];
-    if (!back) return L;
-    const from = addMonthsYmd(to, -back);
+    const from = periodStart(period, to);
+    if (!from) return L;
     const inWin = L.filter((h) => h.d >= from);
-    const before = L.filter((h) => h.d < from).pop(); // point d'ancrage : dernière valeur connue avant la période
+    const before = inWin.length && inWin[0].d === from ? null : L.filter((h) => h.d < from).pop(); // point d'ancrage : dernière valeur connue avant la période
     return before ? [before].concat(inWin) : inWin;
   }
   // Dossier de transmission : refuse tout ce qui ressemble à un secret (mot de passe, code, phrase de récupération crypto).
@@ -680,7 +712,7 @@
     return false;
   }
 
-  const api = { round2, budgetVsActual, detectRecurring, sameExpense, toCents, fromCents, MONEY_FIELDS, serialize, deserialize, PARAM_DEFAULTS, getParam, paramHistory, paramKeys,
+  const api = { round2, periodStart, niceTicks, gainOf, walletToCrowd, budgetVsActual, detectRecurring, sameExpense, toCents, fromCents, MONEY_FIELDS, serialize, deserialize, PARAM_DEFAULTS, getParam, paramHistory, paramKeys,
     addMonthsYmd, monthsDiff, loanPayment, amortization, loanStatus, propertyValue, propertyStats, resaleItem, resaleYear,
     ceilingStatus, peaVersements, goalProgress, propertyCost, monthCashflow, cashflowSeries, isinValid, peaStatus, hashPin, krakenPair, acceptTick, dayChange, rateOn, dailyInterest, quinzStart, quinzStop, crowdDues, crowdCapitalAt, cryptoTax, portfolioDayChange,
     lifeLines, lifeValue, lifeEuroEvents, lifeDefaultFund, life8, lifeGainPart, lifeAbattement, lifeRachatTax, lifeTaxFreeRachat, lifeTaxYear,

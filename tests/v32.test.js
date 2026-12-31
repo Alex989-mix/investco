@@ -27,7 +27,7 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   const n = await card('PNAS|NAS');
   log('Ligne ETF : initiales, valeur, Jour ▲ +4,93 % +10,05 € et Total ▲ +1,4 % +2,93 € en vert', n && n.ini === 'PN' && /213,86 €/.test(n.t) && /▲ \+4,93 % \+10,05 €/.test(n.t) && /▲ \+1,4 % \+2,93 €/.test(n.t) && n.b.join() === 'pos,pos', n);
   const x = await card('XRP');
-  log('Ligne XRP : deux colonnes rouges, ▼ −0,15 % et ▼ −43,8 %', x && /▼ -0,15 % -0,03 €/.test(x.t) && /▼ -43,8 % -17,78 €/.test(x.t) && x.b.join() === 'neg,neg', x);
+  log('Ligne XRP : deux colonnes rouges, ▼ −0,15 % et ▼ −40,9 %', x && /▼ -0,15 % -0,03 €/.test(x.t) && /▼ -40,9 % -15,79 €/.test(x.t) && x.b.join() === 'neg,neg', x);
   const h = await page.evaluate(() => ({ t: document.querySelector('#place-body .hero3').innerText.replace(/[\u00a0\u202f]/g, ' '), b: [...document.querySelectorAll('#place-body .hero3 .pbox')].map((x) => x.className), g: [...document.querySelectorAll('#place-body .gperf')].map((x) => x.innerText.replace(/[\u00a0\u202f]/g, ' ')) }));
   log('Totaux globaux colorés selon le sens, totaux d\'enveloppe aussi', h.b.length === 2 && h.b.every((c) => /pos|neg|mut/.test(c)) && h.g.length === 0, h); // v33 : plus de ligne de performance sous l'enveloppe
   log('Pastille de couleur par enveloppe', await page.evaluate(() => [...document.querySelectorAll('#place-body .gdot')].map((d) => d.style.background).filter(Boolean).length >= 3));

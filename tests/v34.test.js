@@ -25,10 +25,12 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ price: 100, cur: 'EUR' }) }); });
   const mig = await page.evaluate(() => { const raw = JSON.parse(localStorage.getItem('investco_v1')); raw.meta.schema = 11; delete raw.history; delete raw.histPx; delete raw.legacy;
     raw.settings.snapshots = { 2026: 4800000, '2026-10': 5000000, '2026-11': 5100000 }; raw.settings.histBuilt = true; localStorage.setItem('investco_v1', JSON.stringify(raw));
-    load(); return { schema: DB.meta.schema, h: DB.history.map((x) => x.d + ':' + x.net + (x.m ? 'm' : '')), legacy: !!DB.legacy && Array.isArray(DB.legacy.contacts), built: DB.settings.histBuilt, bak: listBackups()[0] && /schéma 11 → 12/.test(listBackups()[0].reason) }; });
-  log('Migration 12 : photos mensuelles reprises au dernier jour du mois, copie de sécurité avant', mig.schema === 12 && mig.h.join() === '2026-10-31:50000m,2026-11-30:51000m' && mig.legacy && mig.built === false && mig.bak, mig);
+    load(); return { schema: DB.meta.schema, h: DB.history.map((x) => x.d + ':' + x.net + (x.m ? 'm' : '')), legacy: !!DB.legacy && Array.isArray(DB.legacy.contacts), built: DB.settings.histBuilt, bak: listBackups()[0] && /schéma 11 → 13/.test(listBackups()[0].reason) }; });
+  log('Migration 12 : photos mensuelles reprises au dernier jour du mois, copie de sécurité avant', mig.schema === 13 && mig.h.join() === '2026-10-31:50000m,2026-11-30:51000m' && mig.legacy && mig.built === false && mig.bak, mig);
 
   // ===== Photo du jour =====
+  // v38 : les données d'exemple n'entrent jamais dans la courbe ; on part donc de données propres à l'utilisateur
+  await page.evaluate(() => { DB.movements.forEach((m) => { if (m.q) m.q = +(m.q * 1.01).toFixed(6); else m.m += 1; }); DB.crowd.forEach((c) => { c.amt += 10; }); save(); });
   const snap = await page.evaluate(() => { DB.history = DB.history.filter((h) => h.m); dailySnap(); const t = DB.history.find((h) => h.d === '2026-12-21'), c = consolidate();
     const sum = t.bo + t.cr + t.ep + t.av + t.pe + t.cf + t.im - t.dt; dailySnap(); return { n: DB.history.filter((h) => h.d === '2026-12-21').length, net: t.net, cnet: c.net, sum: Math.round(sum * 100) / 100 }; });
   log('Photo du jour : une seule par jour, net = somme des classes − dettes = patrimoine net', snap.n === 1 && Math.abs(snap.net - snap.cnet) < 0.01 && Math.abs(snap.sum - snap.net) < 0.02, snap);
@@ -53,7 +55,8 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); DB.settings.onboarded = true; renderAll(); nav('dash'); });
   await page.waitForTimeout(200);
   const cv = await page.evaluate(() => { const c = document.querySelector('#v-dash .hist'); return c && { t: c.textContent.replace(/[\u00a0\u202f]/g, ' '), tabs: [...c.querySelectorAll('.ptab')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')).join(), dash: !!c.querySelector('.hdash'), line: !!c.querySelector('.hline') }; });
-  log('Accueil : carte « Évolution du patrimoine », périodes 1M · 6M · 1A* · Tout, pointillés du passé reconstitué', cv && /Évolution du patrimoine/.test(cv.t) && cv.tabs === '1M,6M,1A*,Tout' && cv.dash && cv.line && /Reconstitué/.test(cv.t), cv);
+  log('Accueil : carte « Évolution du patrimoine », six périodes, aucun pointillé', cv && /Évolution du patrimoine/.test(cv.t) && cv.tabs === 'Jour,Semaine,1 mois,6 mois,1 an*,Tout' && !cv.dash && cv.line && !/Reconstitué/.test(cv.t), cv);
+  await page.evaluate(() => { const y = DB.history.find((h) => h.m); DB.history.unshift(Object.assign({}, y, { d: '2025-06-30', net: 30000 })); renderAll(); nav('dash'); });
   const g1 = await page.evaluate(() => document.querySelector('.hist .hgain').textContent);
   await page.locator('.hist .ptab', { hasText: 'Tout' }).click(); await page.waitForTimeout(100);
   const g2 = await page.evaluate(() => ({ g: document.querySelector('.hist .hgain').textContent, on: document.querySelector('.hist .ptab.on').textContent, from: document.querySelector('.hist .spread.t-sub span').textContent }));

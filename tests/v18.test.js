@@ -27,7 +27,7 @@ const N = (s) => String(s || '').replace(/[  ]/g, ' ');
   const dash = N(await page.locator('#v-analyse').textContent());
   log('Tableau de bord : carte « Cash-flow d\'octobre » (revenus 2 000 €, dépenses 850 €, épargne +1 150 €, taux 57,5 %)',
     /Cash-flow d.octobre/.test(dash) && /Revenus2 000 €/.test(dash.replace(/\s+/g, '').replace(/€/g, ' €')) || (dash.includes('2 000 €') && dash.includes('850 €') && dash.includes('+1 150 €') && dash.includes('57,5 %')), dash.match(/Cash-flow.{0,200}/)?.[0]);
-  log('… « dont 100 € investis », graphique 12 mois affiché', dash.includes('dont 100 € investis') && await page.locator('#cfchart').count() === 1);
+  log('… « dont investi 100 € », graphique 12 mois affiché', /dont investi 100 €/.test(dash) && await page.locator('#cfchart').count() === 1);
 
   // ===== 2. PEA : fiche, versements, dividende, ISIN =====
   await page.evaluate(() => { nav('placements'); setPlace('bourse'); });

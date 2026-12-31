@@ -511,7 +511,7 @@ const DEF={
     gdriveClientId:'',gdriveFileId:null,lastSync:null,autoSync:false,
     indexChoice:'MSCI',benchSym:{MSCI:'URTH',CAC:'CAC'},indexCache:{}},
   meta:{updatedAt:0,schema:2},
-  params:[],loans:[],properties:[],goals:[],history:[],histPx:[],legacy:{benef:{},contacts:[],docs:'',notes:''},
+  params:[],loans:[],properties:[],goals:[],history:[],histPx:[],intraday:[],legacy:{benef:{},contacts:[],docs:'',notes:''},
 };
 let DB;
 function load(){const raw=localStorage.getItem('investco_v1')||localStorage.getItem('patrimoine_v1');isFresh=!raw;
@@ -561,8 +561,11 @@ function assetCalc(a){
   const inv=cost,pru=qty?cost/qty:0,value=qty*(a.price||0),pv=value-inv,pvp=inv?pv/inv:0;
   const pm=pru,fv=a.sellFee||0,fc=pm/(1-fv),tax=a.env==='PEA'?0:cryptoTaxRate(),obj=DB.settings.objNet; // PEA : pas d'impôt à la vente tant que le plan reste ouvert
   const po=qty?(inv*(1+obj-tax)/(1-tax))/(qty*(1-fv)):0;
+  // v38 : gain affiché. Crypto : sommes investies hors frais d'achat (les bonus comptent dans la valeur, jamais dans l'investi).
+  // Bourse : frais compris. Le prix de revient (inv, pru), les seuils de revente et la fiscalité gardent toujours les frais.
+  const G=Fin.gainOf({cost:inv,fees,value,crypto:a.type==='Crypto'});
   let st='—';if(a.price){if(a.price<pm)st='À perte';else if(a.price<fc)st='Frais non couverts';else if(a.price<po)st='Rentable';else st='Objectif atteint';}
-  return {inv,fees:r2(fees),avg:paid>1e-12?(cost-fees)/paid:0,qty,pru,value,pv,pvp,ops,first,pm,fc,po,st,tax,realized,divs:r2(divs),divsY:r2(divsY)};
+  return {inv,base:G.base,gain:G.gain,gainp:G.pct,fees:r2(fees),avg:paid>1e-12?(cost-fees)/paid:0,qty,pru,value,pv,pvp,ops,first,pm,fc,po,st,tax,realized,divs:r2(divs),divsY:r2(divsY)};
 }
 // ---- PEA : fiche unique (ouverture, établissement, versements datés)
 const peaOps=()=>DB.movements.filter(m=>DB.assets.some(a=>a.env==='PEA'&&a.name===m.p));
@@ -631,7 +634,7 @@ function savingCalc(s){if(s.life)return lifeCalc(s);
   const gains=(s.cap||0)-versed;
   // Intérêts réellement perçus = opérations « Intérêts » enregistrées sur le produit (hors ajustements de solde)
   const received=r2(DB.movements.reduce((a,m)=>a+(m.p===s.name&&m.t==='Intérêts'?(+m.m||0):0),0));
-  const cat=s.type==='Assurance-vie'?'Assurance-vie':s.type==='PER'?'PER':(s.type==='Compte courant'||s.type===WALLET?'Liquidités':'Épargne réglementée');
+  const cat=s.type==='Assurance-vie'?'Assurance-vie':s.type==='PER'?'PER':s.type===WALLET?'Projets':(s.type==='Compte courant'?'Liquidités':'Épargne réglementée'); // v38 : le portefeuille d'une plateforme compte dans Projets
   return {versed,rate,brut,net,gains,received,cat,av8,auto};
 }
 // v28 : contrat d'assurance-vie multisupport. Intérêts estimés sur le seul fonds en euros, au jour le jour,
@@ -651,7 +654,7 @@ function lifeCalc(s){const L=Fin.lifeValue(s.life,DB.movements,s.name),y=today()
 const APP_V=self.APP_VERSION||'?';
 // Schéma des données : à incrémenter quand une version change la structure stockée,
 // en ajoutant la migration correspondante dans MIGRATIONS (ne jamais modifier une migration existante).
-const SCHEMA=12;
+const SCHEMA=13;
 const MIGRATIONS={
   // v16 → v16.1 : en v16, la case du versement n°k portait le libellé du mois k-1
   // (mois de souscription compté à tort). On décale chaque case pointée vers le bon mois.
@@ -714,6 +717,8 @@ const MIGRATIONS={
     const sn=(DB.settings||{}).snapshots||{};
     Object.keys(sn).filter(k=>/^\d{4}-\d{2}$/.test(k)&&sn[k]!=null&&isFinite(+sn[k])).forEach(k=>{const d=ymd(new Date(+k.slice(0,4),+k.slice(5,7),0));if(!DB.history.some(h=>h.d===d))DB.history.push({d,net:+sn[k],m:1});});
     DB.history.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);DB.settings.histBuilt=false;},
+  // v38 : relevés horodatés de la journée (courbe « Jour »), à part de l'historique quotidien, qui n'est pas modifié
+  13(){DB.intraday=DB.intraday||[];},
 };
 function migrate(){DB.meta=DB.meta||{updatedAt:0};let v=DB.meta.schema||1;if(v>=SCHEMA)return;
   if(!isFresh)backupLocal('Avant migration des données (schéma '+v+' → '+SCHEMA+')');
@@ -752,7 +757,11 @@ function crowdYearInterest(c,y){const paid=new Set(c.paid||[]),now=today();
 
 function compteCourant(){return DB.savings.find(s=>s.type==='Compte courant');}
 function monthExpenses(ymk){return DB.expenses.filter(e=>ymKey(e.d)===ymk);}
-function catBreakdown(ymk){const o={};monthExpenses(ymk).forEach(e=>{o[e.cat]=(o[e.cat]||0)+e.amt;});return o;}
+// v38 : l'argent investi n'est pas une dépense, il est suivi à part (monthFlow, budgetVsActual().invest)
+const INV_CAT='Investissement',isInvest=e=>e.cat===INV_CAT,INV_COL='#8A9433';
+function catBreakdown(ymk){const o={};monthExpenses(ymk).filter(e=>!isInvest(e)).forEach(e=>{o[e.cat]=(o[e.cat]||0)+e.amt;});return o;}
+// Entrées, dépenses, investi, épargné d'un mois : seule source de Budget et d'Analyse
+function monthFlow(ymk){const cc=compteCourant();return Fin.monthCashflow(DB.movements,DB.expenses,cc?cc.name:'',ymk);}
 function runRecurring(){
   const cc=compteCourant();const now=today();let changed=false;
   if(!DB.settings.lastProc){DB.settings.lastProc=ymd(now);return;}
@@ -804,11 +813,11 @@ function yearRef(y){const R=y+'-01-01',eve=ymd(new Date(y-1,11,31)),man=(DB.sett
   const auto=r2(sav+ast+crowd+re-debt);
   return {date:R,auto,value:man!=null?+man:auto,manual:man!=null,approx};}
 function consolidate(){
-  let bI=0,bV=0;DB.assets.forEach(a=>{const c=assetCalc(a);bI+=c.inv;bV+=c.value;});
+  let bI=0,bV=0,bB=0;DB.assets.forEach(a=>{const c=assetCalc(a);bI+=c.inv;bB+=c.base;bV+=c.value;}); // bB (v38) : base du gain affiché, cryptos hors frais
   let iI=0,iV=0;DB.crowd.filter(crowdActive).forEach(c=>{const k=crowdCalc(c).capital;iI+=k;iV+=k;});
-  let sI=0,sV=0,sN=0,dispo=0;DB.savings.forEach(s=>{const c=savingCalc(s);sI+=c.versed;sV+=(s.cap||0);sN+=c.net;if(c.cat!=='Assurance-vie'&&c.cat!=='PER')dispo+=(s.cap||0);});
+  let sI=0,sV=0,sN=0,dispo=0;DB.savings.forEach(s=>{const c=savingCalc(s);sI+=c.versed;sV+=(s.cap||0);sN+=c.net;if(c.cat!=='Assurance-vie'&&c.cat!=='PER'&&c.cat!=='Projets')dispo+=(s.cap||0);});
   const RE=realEstate();const PEA=peaCalc(),peaCash=PEA.real&&PEA.cash>0?PEA.cash:0;
-  bI+=peaCash;bV+=peaCash;
+  bI+=peaCash;bB+=peaCash;bV+=peaCash;
   const invested=bI+iI+sI+RE.cost,value=bV+iV+sV+RE.value,net=r2(value-RE.debt); // patrimoine net = actifs − capital restant dû
   const immoMonthly=DB.crowd.filter(c=>c.st==='En cours').reduce((a,c)=>{const k=crowdCalc(c);return a+(k.next?k.monthly:0)*(1-crowdTaxRate());},0);
   const y=today().getFullYear(),jan=new Date(y,0,1);let apports=0;
@@ -823,7 +832,7 @@ function consolidate(){
   DB.expenses.forEach(e=>{if(pd(e.d)>=jan)apports-=(+e.amt||0);});
   const R=yearRef(y),snap=R.value;const yearGain=snap!=null?r2(net-snap-apports):null;
   const yearPerf=(snap!=null&&(snap+apports)>0)?yearGain/(snap+apports):null;
-  return {ref:R,invested,value,net,debt:RE.debt,reValue:RE.value,reCashflow:RE.cashflow,pv:value-invested,pvp:invested?(value-invested)/invested:0,bI,bV,iI,iV,sI,sV,sN,dispo,immoMonthly,apports,snap,yearGain,yearPerf};
+  return {ref:R,invested,value,net,debt:RE.debt,reValue:RE.value,reCashflow:RE.cashflow,pv:value-invested,pvp:invested?(value-invested)/invested:0,bI,bB,bV,iI,iV,sI,sV,sN,dispo,immoMonthly,apports,snap,yearGain,yearPerf};
 }
 function repartition(){const g=k=>DB.assets.filter(a=>a.type===k);const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
   const A=g('Action'),E=g('ETF'),C=g('Crypto'),cf=DB.crowd.filter(crowdActive);
@@ -831,7 +840,7 @@ function repartition(){const g=k=>DB.assets.filter(a=>a.type===k);const sum=(a,f
   const rows=[['Actions',sum(A,a=>assetCalc(a).inv),sum(A,a=>assetCalc(a).value)],
     ['ETF',sum(E,a=>assetCalc(a).inv),sum(E,a=>assetCalc(a).value)],
     ['Crypto',sum(C,a=>assetCalc(a).inv),sum(C,a=>assetCalc(a).value)],
-    ['Crowdfunding immobilier',sum(cf,c=>crowdCalc(c).capital),sum(cf,c=>crowdCalc(c).capital)],
+    ['Crowdfunding immobilier',sum(cf,c=>crowdCalc(c).capital)+sum(sav('Projets'),s=>savingCalc(s).versed),sum(cf,c=>crowdCalc(c).capital)+sum(sav('Projets'),s=>s.cap||0)],
     ['Immobilier',sum(DB.properties||[],p=>Fin.propertyCost(p)),sum(DB.properties||[],p=>Fin.propertyValue(p,ymd(today())))],
     ['Épargne réglementée',sum(sav('Épargne réglementée'),s=>savingCalc(s).versed),sum(sav('Épargne réglementée'),s=>s.cap||0)],
     ['Assurance-vie',sum(sav('Assurance-vie'),s=>savingCalc(s).versed),sum(sav('Assurance-vie'),s=>s.cap||0)],
@@ -1029,8 +1038,13 @@ function onboardCompose(){if(!obSel){obPreset('saver');return;}
    <div class="t-sub" style="text-align:center;margin-top:10px">En préparation : SCPI, or, comptes à l'étranger…</div>
    <button class="btn primary wide" ${n?'':'disabled'} onclick="onboardStart()">Continuer · ${n} module${n>1?'s':''}</button>`);}
 function onboardStart(){
+  // v38 : déjà utilisée → copie de sécurité, et accord si des saisies de l'utilisateur seraient retirées
+  if(DB.settings.onboarded){const own=DB.movements.filter(m=>!isExMove(m)&&!m.link&&m.n!=='Reprise du solde v16').length+DB.crowd.filter(c=>!isExCrowd(c)).length+(DB.properties||[]).length+(DB.loans||[]).length;
+    if(own&&!confirm('Vous avez déjà saisi des données. Repartir d\'une base vide les retirera de l\'appli. Une copie de sécurité est faite avant. Continuer ?'))return;
+    backupLocal('Avant de repartir d\'une base vide');}
   if(obSel)DB.settings.modules=Mods.normalize(obSel);obSel=null;
   DB.movements=[];DB.assets=[];DB.crowd=[];DB.expenses=[];DB.recurring=[];DB.resale=[];
+  DB.history=[];DB.histPx=[];DB.dayPx=[];DB.intraday=[];DB.goals=[];DB.properties=[];DB.loans=[];DB.refPrices=[];DB.settings.snapFin={}; // v38 : rien de l'exemple ne reste dans la courbe
   DB.savings=[{name:'Compte courant',type:'Compte courant',bank:'',cap:0,open:null,rate:null,tax:'Exonéré',ceil:null}];
   DB.settings.snapshots={};DB.settings.onboarded=true;DB.settings.lastProc=ymd(today());
   save();closeSheet();renderAll();if(Mods.placeTabs(DB.settings.modules).length)nav('placements');else nav('dash');toast('Base vide. Ajoutez vos actifs');}
@@ -1038,7 +1052,7 @@ function onboardStart(){
 function editBudgets(){const cb=DB.settings.catBudgets||{};
   openSheet(`<div class="spread"><h2>Budgets par catégorie ${hq('budgets')}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
    
-   ${CATS.map(c=>`<div class="field"><label>${c} (€/mois)</label><input type="text" inputmode="decimal" autocomplete="off" id="cb_${c}" value="${fin(cb[c]||'')}" placeholder="sans limite"></div>`).join('')}
+   ${CATS.map(c=>`<div class="field"><label>${c===INV_CAT?'Objectif d\'investissement':c} (€/mois)</label><input type="text" inputmode="decimal" autocomplete="off" id="cb_${c}" value="${fin(cb[c]||'')}" placeholder="sans limite"></div>`).join('')}
    <button class="btn primary" style="width:100%;margin-top:16px" onclick="saveBudgets()">Enregistrer</button>`);}
 function saveBudgets(){const cb={};CATS.forEach(c=>{const v=num('cb_'+c);if(v!=null)cb[c]=v;});DB.settings.catBudgets=cb;save();closeSheet();renderBudget();toast('Budgets enregistrés');}
 
@@ -1052,17 +1066,17 @@ function cashflowHtml(){const S=cashflowData(),m=S.months[S.months.length-1],pre
   const rate=(r)=>r==null?'—':PCT1(r);
   return `<div class="grp"><span>Cash-flow ${deMonth(today().toLocaleDateString('fr-FR',{month:'long'}))}</span><span class="gsub muted" style="margin:0;font-family:Inter;font-weight:500">mois en cours</span></div>
     <div class="card pad"><div class="kpis" style="grid-template-columns:repeat(4,1fr);gap:8px">
-      <div><div class="k-l">Revenus</div><div style="font-weight:650" class="pos">${eur0(m.income)}</div></div>
+      <div><div class="k-l">Entrées</div><div style="font-weight:650" class="pos">${eur0(m.income)}</div></div>
       <div><div class="k-l">Dépenses</div><div style="font-weight:650" class="neg">${eur0(m.spent)}</div></div>
-      <div><div class="k-l">Épargne</div><div style="font-weight:650" class="${m.saved>=0?'pos':'neg'}">${m.saved>=0?'+':''}${eur0(m.saved)}</div></div>
-      <div><div class="k-l">Taux d'épargne</div><div style="font-weight:650;color:var(--orange)">${rate(m.rate)}</div></div></div>
-    <div class="t-sub" style="margin-top:6px">${m.invested?'dont '+eur0(m.invested)+' investis · ':''}mois précédent ${rate(prev.rate)} · moyenne 12 mois ${rate(S.avgRate)}</div>
+      <div><div class="k-l">Investi</div><div style="font-weight:650">${eur0(m.invested)}</div></div>
+      <div><div class="k-l">Épargné</div><div style="font-weight:650" class="${m.saved>=0?'pos':'neg'}">${m.saved>=0?'+':''}${eur0(m.saved)}</div></div></div>
+    <div class="t-sub" style="margin-top:6px">${m.invested?'Épargné : dont investi '+eur0(m.invested)+' · ':''}Taux d'épargne ${rate(m.rate)} · mois précédent ${rate(prev.rate)} · moyenne 12 mois ${rate(S.avgRate)}</div>
     <div style="position:relative;height:170px;margin-top:10px"><canvas id="cfchart"></canvas></div></div>`;}
 function drawCashflow(){const el=$('#cfchart');if(!el)return;const S=cashflowData().months;
   const tick=getComputedStyle(document.documentElement).getPropertyValue('--ink3')||'#63788A';
   if(cfChart)cfChart.destroy();
   cfChart=new Chart(el,{data:{labels:S.map(x=>pd(x.ym+'-01').toLocaleDateString('fr-FR',{month:'short'})),datasets:[
-    {type:'bar',label:'Revenus',data:S.map(x=>Math.round(x.income)),backgroundColor:'#3DD1A0',borderRadius:3,yAxisID:'y'},
+    {type:'bar',label:'Entrées',data:S.map(x=>Math.round(x.income)),backgroundColor:'#3DD1A0',borderRadius:3,yAxisID:'y'},
     {type:'bar',label:'Dépenses',data:S.map(x=>Math.round(x.spent)),backgroundColor:'#E86C64',borderRadius:3,yAxisID:'y'},
     {type:'line',label:'Taux d\'épargne',data:S.map(x=>x.rate==null?null:Math.round(x.rate*1000)/10),borderColor:'#F7931A',backgroundColor:'#F7931A',tension:.3,pointRadius:2,spanGaps:true,yAxisID:'y2'}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tick,boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:x=>x.dataset.yAxisID==='y2'?x.dataset.label+' : '+fin(x.parsed.y)+' %':x.dataset.label+' : '+eur0(x.parsed.y)}}},
@@ -1133,8 +1147,8 @@ const HCLS=[['bo','Bourse','#6C8CFF'],['cr','Crypto','#F7931A'],['ep','Épargne'
 const hSort=(L)=>L.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
 function breakdownNow(){const c=consolidate();let bo=0,cr=0;DB.assets.forEach(a=>{const v=assetCalc(a).value;if(a.type==='Crypto')cr+=v;else bo+=v;});
   const P=peaCalc();if(P.real&&P.cash>0)bo+=P.cash;
-  let ep=0,av=0,pe=0;DB.savings.forEach(s=>{const k=savingCalc(s).cat,v=+s.cap||0;if(k==='PER')pe+=v;else if(k==='Assurance-vie')av+=v;else ep+=v;});
-  return {net:r2(c.net),bo:r2(bo),cr:r2(cr),ep:r2(ep),av:r2(av),pe:r2(pe),cf:r2(c.iV),im:r2(c.reValue),dt:r2(c.debt)};}
+  let ep=0,av=0,pe=0,cf=c.iV;DB.savings.forEach(s=>{const k=savingCalc(s).cat,v=+s.cap||0;if(k==='PER')pe+=v;else if(k==='Assurance-vie')av+=v;else if(k==='Projets')cf+=v;else ep+=v;});
+  return {net:r2(c.net),bo:r2(bo),cr:r2(cr),ep:r2(ep),av:r2(av),pe:r2(pe),cf:r2(cf),im:r2(c.reValue),dt:r2(c.debt)};}
 // Patrimoine à une date (R = jour suivant, eve = jour lui-même), sur le modèle de la valeur au 1er janvier (yearRef)
 function breakdownAt(R,eve,pxOf){let bo=0,cr=0,ep=0,av=0,pe=0,cf=0,im=0,dt=0,approx=false;
   DB.savings.forEach(s=>{let v=0;
@@ -1142,23 +1156,64 @@ function breakdownAt(R,eve,pxOf){let bo=0,cr=0,ep=0,av=0,pe=0,cf=0,im=0,dt=0,app
       v+=DB.movements.filter(m=>m.p===s.name&&m.t==='Reprise'&&!(String(m.d)<R)).reduce((a,m)=>a+(+m.m||0),0);}
     else{DB.movements.forEach(m=>{const e=movEffect(m,s.name);if(e&&(String(m.d)<R||m.t==='Reprise'))v+=e;});
       if(s.type==='Compte courant')v-=(DB.expenses||[]).filter(e=>String(e.d)<R).reduce((a,e)=>a+(+e.amt||0),0);}
-    const k=savingCalc(s).cat;if(k==='PER')pe+=v;else if(k==='Assurance-vie')av+=v;else ep+=v;});
+    const k=savingCalc(s).cat;if(k==='PER')pe+=v;else if(k==='Assurance-vie')av+=v;else if(k==='Projets')cf+=v;else ep+=v;});
   DB.assets.forEach(a=>{const q=qtyAt(a,R);if(q<=1e-12)return;const px=pxOf(a);let v;if(px!=null)v=q*px;else{v=costAt(a,R);approx=true;}if(a.type==='Crypto')cr+=v;else bo+=v;});
   const P=DB.pea||{};if((P.versements||[]).length){const st=Fin.peaStatus({open:P.open,bank:P.bank,versements:P.versements.filter(v=>String(v.d)<R)},peaOps().filter(m=>String(m.d)<R),param('ceil.PEA')||0,eve);if(st.real&&st.cash>0)bo+=st.cash;}
   DB.crowd.forEach(c=>{if(!(String(c.sub)<R))return;const cap=crowdLink(c,'cap');if(c.st==='Remboursé'&&(cap?String(cap.d)<R:ymd(addMonths(c.sub,c.dur||0))<R))return;cf+=Fin.crowdCapitalAt(c,eve);});
   (DB.properties||[]).forEach(p=>{if(p.buyD&&!(p.buyD<R))return;im+=Fin.propertyValue(p,eve);});
   (DB.loans||[]).forEach(l=>{if(!(String(l.start)<R))return;dt+=Fin.loanStatus(l,eve).crd;});
   return {net:r2(bo+cr+ep+av+pe+cf+im-dt),bo:r2(bo),cr:r2(cr),ep:r2(ep),av:r2(av),pe:r2(pe),cf:r2(cf),im:r2(im),dt:r2(dt),approx};}
-function dailySnap(){DB.history=DB.history||[];const t=ymd(today()),b=breakdownNow();
+// ---- v38 : les données d'exemple n'entrent jamais dans la courbe
+// Vrai tant qu'une opération ou un projet de l'exemple (DEF) est encore présent tel quel.
+const EX_OPS=new Set(DEF.movements.map(m=>[m.d,m.p,m.t,m.q,m.pu,m.m].join('|'))),EX_CROWD=new Set(DEF.crowd.map(c=>[c.name,c.sub,c.amt].join('|')));
+const isExMove=m=>EX_OPS.has([m.d,m.p,m.t,m.q??null,m.pu??null,m.m??null].map(x=>x===null?'':x).join('|')),isExCrowd=c=>EX_CROWD.has([c.name,c.sub,c.amt].join('|'));
+function hasExample(){return (DB.movements||[]).some(isExMove)||(DB.crowd||[]).some(isExCrowd);}
+// Montants de l'exemple, pour repérer les photos qu'une ancienne version a pu enregistrer avant le démarrage
+const EX_MARK={av:r2(DEF.savings.filter(s=>s.type==='Assurance-vie').reduce((a,s)=>a+s.cap,0)),cf:r2(DEF.crowd.reduce((a,c)=>a+c.amt,0))};
+function examplePoints(){if(hasExample())return [];return (DB.history||[]).filter(h=>!h.r&&Math.abs((+h.av||0)-EX_MARK.av)<0.01&&Math.abs((+h.cf||0)-EX_MARK.cf)<0.01);}
+function openExamplePoints(){const L=examplePoints();if(!L.length){closeSheet();return;}
+  openSheet(`<div class="spread"><h2>Points des données d'exemple</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
+   <p class="t-sub" style="margin-top:6px;line-height:1.5">Ces points de la courbe ont les montants des données d'exemple, pas les vôtres. Une copie de vos données est faite avant de les retirer.</p>
+   <div class="lgrp rows" style="margin-top:12px">${L.map(h=>rowItem({n:pd(h.d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),a:eur(+h.net)})).join('')}</div>
+   <div class="acts" style="margin-top:14px"><button class="btn" onclick="DB.settings.exKeep=true;save();closeSheet();renderAll()">Garder</button><button class="btn primary" onclick="dropExamplePoints()">Retirer ces points</button></div>`);}
+function dropExamplePoints(){const X=new Set(examplePoints());if(!X.size)return;backupLocal('Avant retrait des points d\'exemple');
+  DB.history=DB.history.filter(h=>!X.has(h));save();closeSheet();renderAll();toast(X.size>1?X.size+' points retirés':'Point retiré');}
+// Relevé horodaté pour la courbe « Jour » : à l'ouverture et à chaque actualisation des cours, gardé 7 jours
+const INTRA_KEEP=7*864e5;
+function intraSnap(force){if(hasExample()||(!DB.assets.length&&!DB.savings.length))return;DB.intraday=DB.intraday||[];const t=Date.now(),l=DB.intraday[DB.intraday.length-1],b=breakdownNow();
+  if(!force&&l&&t-l.t<3e5&&Math.abs(+l.net-b.net)<0.005)return;
+  DB.intraday=DB.intraday.filter(x=>t-x.t<INTRA_KEEP&&x.t<=t);DB.intraday.push(Object.assign({t},b));}
+// ---- v38 : lecture de l'historique pour l'affichage (jamais d'écriture)
+// Points reconstitués (r:1) masqués, portefeuilles de plateforme rangés dans Projets, dernier point = valeur du moment.
+function histRead(){const t=ymd(today()),W=new Set(wallets().map(s=>s.name)),ops=W.size?DB.movements.filter(m=>W.has(m.p)||W.has(m.p2)):[];
+  const bal=d=>ops.reduce((a,m)=>String(m.d)<=d?a+[...W].reduce((x,n)=>x+(movEffect(m,n)||0),0):a,0);
+  const L=Fin.walletToCrowd((DB.history||[]).filter(h=>h.net!=null&&!h.r&&h.d<t),bal);
+  if(!hasExample()&&(DB.assets.length||DB.savings.length))L.push(Object.assign({d:t,w:1},breakdownNow()));
+  return hSort(L);}
+const isoAt=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return ymd(d)+'T'+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds());};
+function histWin(per){const t=ymd(today());return per==='1J'?(DB.intraday||[]).filter(x=>ymd(new Date(x.t))===t).map(x=>Object.assign({},x,{d:isoAt(x.t)})):Fin.historyWindow(histRead(),per,t);}
+const HPER={'1J':'Jour','1S':'Semaine','1M':'1 mois','6M':'6 mois','1A':'1 an',Tout:'Tout'};
+const hourOf=d=>{const x=pd(d);return x.getHours()+' h'+(x.getMinutes()?' '+String(x.getMinutes()).padStart(2,'0'):'');};
+const histDate=(d,o)=>String(d).includes('T')?'aujourd\'hui à '+hourOf(d):pd(d).toLocaleDateString('fr-FR',o||{day:'numeric',month:'short',year:'numeric'});
+// Durée couverte, en clair : la période choisie, ou la date du premier point s'il est plus récent
+function histSpan(L){const P={'1J':'depuis '+(L[0]?hourOf(L[0].d):''),'1S':'sur une semaine','1M':'sur un mois','6M':'sur six mois','1A':'sur un an',Tout:'depuis le début'},from=Fin.periodStart(histPer,ymd(today()));
+  return histPer!=='1J'&&from&&L[0]&&L[0].d>from?'depuis le '+histDate(L[0].d).replace(/^1 /,'1er '):P[histPer];}
+// Pas assez de points : on le dit, on n'en invente aucun
+function histNote(n){if(hasExample())return `Des données d'exemple sont affichées. La courbe commencera avec vos comptes. <button type="button" class="hz-lnk lnk" onclick="maybeOnboard(true)">Partir de mes données</button>`;
+  if(histPer==='1J'){const x=histWin('1J')[0];return (n&&x?`Un seul relevé aujourd'hui, à ${hourOf(x.d)}. La courbe se dessine dès le deuxième.`:'Aucun relevé aujourd\'hui.')+' Un relevé s\'ajoute quand vous ouvrez l\'appli ou actualisez les cours.';}
+  return 'La courbe se construit. L\'appli ajoute un point chaque jour.';}
+const exLink=()=>{const n=DB.settings.exKeep?0:examplePoints().length;return n?`<button type="button" class="hz-lnk lnk" onclick="openExamplePoints()">${n} point${n>1?'s':''} des données d'exemple : voir</button>`:'';};
+function dailySnap(){if(hasExample())return; // v38 : l'exemple ne laisse aucune trace dans l'historique
+  DB.history=DB.history||[];const t=ymd(today()),b=breakdownNow();
   if(!DB.history.length&&!DB.assets.length&&!DB.savings.length)return;
-  const e=Object.assign({d:t},b),i=DB.history.findIndex(h=>h.d===t);
+  const e=Object.assign({d:t,w:1},b),i=DB.history.findIndex(h=>h.d===t);
   if(i>=0)DB.history[i]=e;else{DB.history.push(e);hSort(DB.history);}
   // Cours du jour de chaque ligne détenue : sert à la courbe d'un titre. Un cours passé n'est jamais modifié.
   DB.dayPx=(DB.dayPx||[]).filter(p=>p.d!==t);DB.assets.forEach(a=>{if(+a.price>0&&assetCalc(a).qty>0)DB.dayPx.push({name:a.name,d:t,px:+a.price});});}
 const histPxOf=(a,m)=>{const x=(DB.histPx||[]).find(p=>p.name===a.name&&p.m===m);return x?+x.px:null;};
 const monthEnd=(m)=>{const R=Fin.addMonthsYmd(m+'-01',1);return {R,eve:ymd(new Date(pd(R).getTime()-864e5))};};
 let histBusy=false;
-async function rebuildHistory(force){if(histBusy||(!force&&DB.settings.histBuilt))return;histBusy=true;
+async function rebuildHistory(force){if(histBusy||hasExample()||(!force&&DB.settings.histBuilt))return;histBusy=true;
   try{DB.history=DB.history||[];DB.histPx=DB.histPx||[];
     const firsts=[...DB.movements.map(m=>m.d),...DB.crowd.map(c=>c.sub),...(DB.properties||[]).map(p=>p.buyD),...(DB.loans||[]).map(l=>l.start)].filter(Boolean).map(String).sort();
     if(!firsts.length){DB.settings.histBuilt=true;save();return;}
@@ -1172,38 +1227,36 @@ async function rebuildHistory(force){if(histBusy||(!force&&DB.settings.histBuilt
         const q=await quoteAt(sym,R);if(q){const px=+toEUR(q.price,q.cur,DB.settings.eurusd||0.92).toFixed(6);if(px>0){DB.histPx.push({name:a.name,m,px});ok++;continue;}}ko++;}}
     if(ko&&!ok)return; // hors ligne : nouvel essai au prochain démarrage
     let n=0;todo.forEach(m=>{const {R,eve}=monthEnd(m),b=breakdownAt(R,eve,(a)=>histPxOf(a,m));if(Math.abs(b.net)<0.005&&!n)return;
-      const e={d:eve,net:b.net,bo:b.bo,cr:b.cr,ep:b.ep,av:b.av,pe:b.pe,cf:b.cf,im:b.im,dt:b.dt,r:1};if(b.approx)e.x=1;DB.history.push(e);n++;});
+      const e={d:eve,net:b.net,bo:b.bo,cr:b.cr,ep:b.ep,av:b.av,pe:b.pe,cf:b.cf,im:b.im,dt:b.dt,r:1,w:1};if(b.approx)e.x=1;DB.history.push(e);n++;});
     hSort(DB.history);DB.settings.histBuilt=true;save();
     if(n)keepScroll(()=>renderAll()); // sans message : la courbe apparaît, aucun autre message n'est écrasé
   }finally{histBusy=false;}}
 let histPer='1A',HIST_PTS=[];
 function setHistPer(p){histPer=p;keepScroll(()=>renderDash());}
-function histCard(inl){const W0=inl?'hist in':'card hist';const all=(DB.history||[]).filter(h=>h.net!=null);if(!all.length)return '';
-  const t=ymd(today()),L=Fin.historyWindow(all,histPer,t);
-  const tabs=`<div class="ptabs hper" role="tablist" aria-label="Période">${['1M','6M','1A','Tout'].map(p=>`<button type="button" role="tab" aria-selected="${histPer===p}" class="ptab${histPer===p?' on':''}" onclick="setHistPer('${p}')">${p}</button>`).join('')}</div>`;
-  if(L.length<2)return `<div class="${W0}"><div class="t-name">Évolution du patrimoine</div><div class="t-sub" style="margin-top:6px">${histBusy||!DB.settings.histBuilt?'Reconstitution de votre historique en cours…':'La courbe se construit. L\'appli ajoute un point chaque jour.'}</div>${tabs}</div>`;
+function histCard(inl){const W0=inl?'hist in':'card hist';if(!hasExample()&&!histRead().length)return '';
+  const L=hasExample()?[]:histWin(histPer);
+  const tabs=`<div class="ptabs hper" role="tablist" aria-label="Période">${Object.keys(HPER).map(p=>`<button type="button" role="tab" aria-selected="${histPer===p}" class="ptab${histPer===p?' on':''}" onclick="setHistPer('${p}')">${HPER[p]}</button>`).join('')}</div>`;
+  if(L.length<2)return `<div class="${W0}"><div class="t-name">Évolution du patrimoine</div><div class="t-sub" style="margin-top:6px">${histNote(L.length)}</div>${tabs}${exLink()}</div>`;
   const W=320,H=140,t0=pd(L[0].d).getTime(),t1=pd(L[L.length-1].d).getTime()||t0+1,vs=L.map(h=>+h.net),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*0.12||Math.max(1,Math.abs(hi)*0.02);
   const X=d=>((pd(d).getTime()-t0)/Math.max(1,t1-t0))*W,Y=v=>H-((v-lo+pad)/(hi-lo+2*pad))*H;
-  HIST_PTS=L.map(h=>({d:h.d,v:+h.net,x:X(h.d),y:Y(+h.net),r:!!h.r}));
+  HIST_PTS=L.map(h=>({d:h.d,v:+h.net,x:X(h.d),y:Y(+h.net)}));
   const path=P=>P.length?'M'+P.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' L'):'';
-  let lr=-1;HIST_PTS.forEach((p,i)=>{if(p.r)lr=i;});
-  const dash=lr>=0?HIST_PTS.slice(0,Math.min(HIST_PTS.length,lr+2)):[],solid=HIST_PTS.slice(Math.max(0,lr+1>0?lr+1:0)),solidP=solid.length>1?solid:HIST_PTS.slice(-2);
   const last=HIST_PTS[HIST_PTS.length-1],g=last.v-HIST_PTS[0].v,pc=HIST_PTS[0].v?g/Math.abs(HIST_PTS[0].v):null,tn=tone(g);
   const area=path(HIST_PTS)+` L${last.x.toFixed(1)},${H} L${HIST_PTS[0].x.toFixed(1)},${H} Z`;
-  const dl=d=>pd(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+  const dl=d=>histDate(d);
   return `<div class="${W0}"><div class="spread" style="align-items:flex-start"><div><div class="t-name">Évolution du patrimoine</div>
-      <div class="hgain ${tn}">${tn==='pos'?'▲ ':tn==='neg'?'▼ ':''}${pc!=null?sgnPct(pc)+' · ':''}${sgnEur(g)} <span class="muted">sur la période</span></div></div></div>
+      <div class="hgain ${tn}">${tn==='pos'?'▲ ':tn==='neg'?'▼ ':''}${pc!=null?sgnPct(pc)+' · ':''}${sgnEur(g)} <span class="muted">${histSpan(L)}</span></div></div></div>
     <svg class="hsvg" viewBox="0 -4 ${W} ${H+8}" role="img" aria-label="Évolution du patrimoine net" onpointerdown="histTouch(event)" onpointermove="histTouch(event)">
       <defs><linearGradient id="hga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7931A" stop-opacity=".28"/><stop offset="1" stop-color="#F7931A" stop-opacity="0"/></linearGradient></defs>
-      <path d="${area}" fill="url(#hga)"/>${dash.length>1?`<path class="hdash" d="${path(dash)}" fill="none" stroke="#F7931A" stroke-width="2" stroke-dasharray="4 4" stroke-opacity=".75"/>`:''}
-      <path class="hline" d="${path(solidP)}" fill="none" stroke="#F7931A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${area}" fill="url(#hga)"/>
+      <path class="hline" d="${path(HIST_PTS)}" fill="none" stroke="#F7931A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
       <circle id="hdot" cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="5" fill="#F7931A" stroke="var(--card)" stroke-width="3"/></svg>
     <div class="spread t-sub"><span>${dl(HIST_PTS[0].d)} · ${eur0(HIST_PTS[0].v)}</span><span id="hread">${dl(last.d)} · ${eur0(last.v)}</span></div>
-    ${tabs}${lr>=0?`<div class="t-sub" style="margin-top:8px;display:flex;gap:8px;align-items:center"><svg width="22" height="6" aria-hidden="true"><path d="M0 3H22" stroke="#F7931A" stroke-width="2" stroke-dasharray="4 4"/></svg>Reconstitué depuis vos opérations et les cours de fin de mois</div>`:''}</div>`;}
+    ${tabs}${exLink()}</div>`;}
 function histTouch(ev){const s=ev.currentTarget,b=s.getBoundingClientRect();if(!b.width||!HIST_PTS.length)return;const x=(ev.clientX-b.left)/b.width*320;
   let best=HIST_PTS[0];HIST_PTS.forEach(p=>{if(Math.abs(p.x-x)<Math.abs(best.x-x))best=p;});
   const dot=$('#hdot');if(dot){dot.setAttribute('cx',best.x.toFixed(1));dot.setAttribute('cy',best.y.toFixed(1));}
-  const r=$('#hread');if(r)r.textContent=pd(best.d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})+' · '+eur0(best.v);}
+  const r=$('#hread');if(r)r.textContent=histDate(best.d)+' · '+eur0(best.v);}
 
 // ======== v34 : projection ========
 let PJ=null;
@@ -1234,7 +1287,7 @@ function projRender(){const inf=PJ.real?(param('proj.inflation')||0):0,S=projRat
 // Ce qu'un proche doit savoir. Jamais de mot de passe, de code ni de phrase de récupération : Fin.looksSecret les refuse.
 function legacyData(){DB.legacy=DB.legacy||{};const L=DB.legacy;L.benef=L.benef||{};L.contacts=L.contacts||[];L.docs=L.docs||'';L.notes=L.notes||'';return L;}
 function legacyAccounts(){const out=[];
-  DB.savings.forEach(s=>{const k=savingCalc(s).cat;out.push({n:s.name,b:s.bank||s.type,v:+s.cap||0,type:s.type,k:k==='Assurance-vie'||k==='PER'?'av':'ep',benef:s.type==='Assurance-vie'||s.type==='PER'});});
+  DB.savings.forEach(s=>{const k=savingCalc(s).cat;out.push({n:s.name,b:s.bank||s.type,v:+s.cap||0,type:s.type,k:k==='Assurance-vie'||k==='PER'?'av':k==='Projets'?'cf':'ep',benef:s.type==='Assurance-vie'||s.type==='PER'});});
   const G={};DB.assets.forEach(a=>{const g=assetGroup(a);G[g]=(G[g]||0)+assetCalc(a).value;});
   Object.entries(G).forEach(([g,v])=>out.push({n:g==='PEA'&&DB.pea&&DB.pea.bank?'PEA · '+DB.pea.bank:g,b:g.startsWith('Crypto')?g.replace('Crypto · ','')+' (application)':g==='PEA'?(DB.pea&&DB.pea.bank)||'banque':'titres',v,k:'bo'}));
   const cr=DB.crowd.filter(crowdActive);if(cr.length)out.push({n:cr.length+' projet'+(cr.length>1?'s':'')+' de crowdfunding',b:[...new Set(cr.map(c=>c.plat||'plateforme'))].join(', '),v:cr.reduce((a,c)=>a+crowdCalc(c).capital,0),k:'cf'});
@@ -1431,14 +1484,14 @@ function renderDash(){
   const gainTxt=c.yearGain==null?'':(c.yearGain>=0?`+${eur0(c.yearGain)} de gains`:`${eur0(c.yearGain)} de pertes`);
   const A=alertsList(),Y=today().getFullYear();
   const lifeC=DB.savings.filter(x=>x.life&&x.type!=='PER'),lifeV=lifeC.reduce((a,x)=>a+(+x.cap||0),0),lifeN=lifeC.reduce((a,x)=>a+savingCalc(x).net,0); // v28 : contrats complets à part
-  const perC=DB.savings.filter(x=>x.type==='PER'),perV=perC.reduce((a,x)=>a+(+x.cap||0),0),perN=perC.reduce((a,x)=>a+savingCalc(x).net,0),nSav=DB.savings.length-lifeC.length-perC.length; // v29
-  const nCrowd=DB.crowd.filter(x=>x.st==='En cours').length,nProps=(DB.properties||[]).length,bpv=c.bV-c.bI;
+  const perC=DB.savings.filter(x=>x.type==='PER'),perV=perC.reduce((a,x)=>a+(+x.cap||0),0),perN=perC.reduce((a,x)=>a+savingCalc(x).net,0),walV=wallets().reduce((a,x)=>a+(+x.cap||0),0),walN=wallets().reduce((a,x)=>a+savingCalc(x).net,0),nSav=DB.savings.length-lifeC.length-perC.length-wallets().length; // v29 ; v38 : portefeuilles comptés dans les projets
+  const nCrowd=DB.crowd.filter(x=>x.st==='En cours').length,nProps=(DB.properties||[]).length,bpv=c.bV-c.bB;
   const CL0=[['Immobilier',c.reValue,'immo','var(--orange)',c.debt>0?'net de crédit '+eur0(c.reValue-c.debt):nProps+' bien'+(nProps>1?'s':''),''],
-    ['Épargne',c.sV-lifeV-perV,'epargne','var(--pos)',nSav+' compte'+(nSav>1?'s':''),c.sN-lifeN-perN>0.5?eur0(c.sN-lifeN-perN)+' d\'intérêts en '+Y:''],
+    ['Épargne',c.sV-lifeV-perV-walV,'epargne','var(--pos)',nSav+' compte'+(nSav>1?'s':''),c.sN-lifeN-perN-walN>0.5?eur0(c.sN-lifeN-perN-walN)+' d\'intérêts en '+Y:''],
     ['Assurance-vie',lifeV,'life','#2E8C83',lifeC.length+' contrat'+(lifeC.length>1?'s':''),lifeN>0.5?eur0(lifeN)+' d\'intérêts en '+Y:'',null,'life'],
     ['PER',perV,'per','#8E7CC3',perC.length+' plan'+(perC.length>1?'s':'')+' d\'épargne retraite','bloqué jusqu\'à la retraite',null,'per'],
-    ['Bourse et crypto',c.bV,'bourse','#6BA3C6',DB.assets.length+' ligne'+(DB.assets.length>1?'s':''),c.bI?`<span class="${bpv>=0?'pos':'neg'}">${bpv>=0?'+':''}${eur0(bpv)}</span> depuis l'achat`:''],
-    ['Crowdfunding',c.iV,'crowd','var(--warn)',nCrowd+' projet'+(nCrowd>1?'s':'')+' en cours',c.immoMonthly?eur(c.immoMonthly)+'/mois':'']].filter(x=>x[1]>0.5);
+    ['Bourse et crypto',c.bV,'bourse','#6BA3C6',DB.assets.length+' ligne'+(DB.assets.length>1?'s':''),c.bB?`<span class="${bpv>=0?'pos':'neg'}">${bpv>=0?'+':''}${eur0(bpv)}</span> depuis l'achat`:''],
+    ['Crowdfunding',c.iV+walV,'crowd','var(--warn)',nCrowd+' projet'+(nCrowd>1?'s':'')+' en cours',c.immoMonthly?eur(c.immoMonthly)+'/mois':'']].filter(x=>x[1]>0.5);
   // v25 : la valeur des modules masqués reste dans le total, regroupée sur une ligne « Masqué »
   const cV=DB.assets.filter(Mods.isCryptoAsset).reduce((t,a)=>t+assetCalc(a).value,0),kB=CL0.findIndex(x=>x[2]==='bourse');
   if(kB>=0&&modOn('stocks')!==modOn('crypto')){const b=CL0[kB],parts=[['Bourse',b[1]-cV,'stocks'],['Crypto',cV,'crypto']];
@@ -1457,7 +1510,7 @@ function renderDash(){
   const half=[];
   half.push(tile('',modOn('savings')?"nav('placements');setPlace('epargne')":'',`<span class="tl">Disponible</span><div class="tv">${eur0(c.dispo)}</div><span class="ts">${H.months!=null?(H.months>24?'plus de 2 ans de dépenses':fin(Math.round(H.months*10)/10)+' mois de dépenses'):'livrets et comptes courants'}</span>`));
   half.push(tile('',modOn('analyse')?"nav('analyse')":'',`<span class="tl">Revenus passifs</span><div class="tv">${eur0(H.passive)}<small>/mois</small></div><span class="ts">intérêts, Bricks, dividendes</span>`));
-  if((modOn('stocks')||modOn('crypto'))&&DB.assets.length)half.push(tile('',"nav('placements');setPlace('bourse')",`<span class="tl">${modOn('stocks')&&modOn('crypto')?'Bourse et crypto':modOn('stocks')?'Bourse':'Crypto'}</span><div class="tv">${eur0(c.bV)}</div><span class="ts ${D.amount!=null?tone(D.amount):''}">${D.amount!=null?(tone(D.amount)==='pos'?'▲ ':tone(D.amount)==='neg'?'▼ ':'')+sgnEur(D.amount)+' aujourd\'hui':'pas encore coté aujourd\'hui'}</span>${c.bI?`<span class="ts ${tone(c.bV-c.bI)}">${sgnEur(c.bV-c.bI)} depuis l'achat</span>`:''}`));
+  if((modOn('stocks')||modOn('crypto'))&&DB.assets.length)half.push(tile('',"nav('placements');setPlace('bourse')",`<span class="tl">${modOn('stocks')&&modOn('crypto')?'Bourse et crypto':modOn('stocks')?'Bourse':'Crypto'}</span><div class="tv">${eur0(c.bV)}</div><span class="ts ${D.amount!=null?tone(D.amount):''}">${D.amount!=null?(tone(D.amount)==='pos'?'▲ ':tone(D.amount)==='neg'?'▼ ':'')+sgnEur(D.amount)+' aujourd\'hui':'pas encore coté aujourd\'hui'}</span>${c.bB?`<span class="ts ${tone(c.bV-c.bB)}">${sgnEur(c.bV-c.bB)} depuis l'achat</span>`:''}`));
   if(modOn('budget'))half.push(tile('',"nav('budget')",`<span class="tl">Épargné en ${mo}</span><div class="tv ${H.m.income||H.m.spent?tone(H.m.saved):''}">${H.m.income||H.m.spent?sgnEur(H.m.saved).replace(',00',''):'—'}</div><span class="ts">${H.avgSaved!=null?'moyenne '+eur0(H.avgSaved)+'/mois':'revenus − dépenses'}</span>`));
   if(half.length%2)half[half.length-1]=half[half.length-1].replace('class="tile fiche ','class="tile fiche w2 ');
   T.push(...half);
@@ -1780,7 +1833,7 @@ function modMove(id,d){const st=Mods.normalize(DB.settings.modules),T=Mods.place
 function opsFor(name){return DB.movements.map((m,gi)=>({m,gi})).filter(({m})=>m.p===name||(m.t==='Transfert'&&m.p2===name)).sort((a,b)=>a.m.d<b.m.d?1:-1);}
 function addOpFor(name,type){dupTemplate={d:ymd(today()),p:name,p2:'',t:type,q:'',pu:'',m:'',f:'',n:''};editMov(-1);dupTemplate=null;}
 // Frais d'achat des titres encore détenus, déjà compris dans la somme investie (Bitstack et d'autres plateformes ne les comptent pas)
-const feeLine=c=>c.qty&&c.fees>0?`<div class="hint" id="fee_line" style="margin-top:8px">Dont frais d'achat : ${eur(c.fees)} · hors frais ${eur(r2(c.inv-c.fees))}</div>`:'';
+const feeLine=(c,cr)=>c.qty&&c.fees>0?`<div class="hint" id="fee_line" style="margin-top:8px">${cr?`Frais d'achat, à part : ${eur(c.fees)} · investi frais compris ${eur(c.inv)}`:`Dont frais d'achat : ${eur(c.fees)} · hors frais ${eur(r2(c.inv-c.fees))}`}</div>`:'';
 function bonusLine(a,ops){const q=ops.reduce((t,{m})=>t+(isFreeMov(m)?+m.q:0),0);
   return q?`<div class="hint" id="bonus_line" style="margin-top:8px">Dont bonus reçus : ${QTY(r8(q))} ${esc(unitOf(a))}${a.price?' ('+eur(q*a.price)+')':''}, comptés dans la valeur mais pas dans la somme investie.</div>`:'';}
 function productDetail(name){
@@ -1790,8 +1843,8 @@ function productDetail(name){
   let top='',body='';
   if(asset){const c=assetCalc(asset),dc=dayChgHtml(asset);
     top=sheetTop(esc(asset.short||name),`${asset.short?esc(name)+' · ':''}${esc(asset.ticker||'')} · ${esc(assetGroup(asset))}${liveAssetPair(asset)&&LIVE.status==='on'?' · <span class="pos">● direct</span>':''}`);
-    body=heroCard({label:'Valeur',value:eur(c.value),valueCls:eur(c.value).length>11?'sm':'',pill:null,boxes:(()=>{const D=dayStats([asset]);return [pbox('Aujourd\'hui',D.amount,D.pct!=null?D.pct/100:null),c.inv?pbox('Depuis l\'achat',c.pv,c.pvp):pbox('Depuis l\'achat',null,null,'Aucun achat')];})(),
-        sub:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},asset.type==='Crypto'?{l:'Prix moyen',v:c.avg?eurFit(c.avg):'—',s:'Investi '+eur(c.inv)}:{l:'Prix moyen',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur(c.inv)}]})+feeLine(c)+bonusLine(asset,ops)+
+    body=heroCard({label:'Valeur',value:eur(c.value),valueCls:eur(c.value).length>11?'sm':'',pill:null,boxes:(()=>{const D=dayStats([asset]);return [pbox('Aujourd\'hui',D.amount,D.pct!=null?D.pct/100:null),c.base?pbox('Depuis l\'achat',c.gain,c.gainp):pbox('Depuis l\'achat',null,null,'Aucun achat')];})(),
+        sub:'',stats:[{l:'Quantité',v:QTY(c.qty),s:esc(unitOf(asset))},{l:'Cours',v:asset.price?eurFit(asset.price):'—'},asset.type==='Crypto'?{l:'Prix moyen',v:c.avg?eurFit(c.avg):'—',s:'Investi '+eur(c.base)}:{l:'Prix moyen',v:c.pru?eurFit(c.pru):'—',s:'Investi '+eur(c.inv)}]})+feeLine(c,asset.type==='Crypto')+bonusLine(asset,ops)+
       `<div class="acts"><button class="btn primary" onclick="addOpFor('${qn}','Achat')">${svgI('plus')}Achat</button><button class="btn" onclick="addOpFor('${qn}','Vente')">${svgI('down')}Vente</button><button class="btn sq" aria-label="Modifier la ligne" onclick="editAsset(${ai})">✎</button></div>`+
       (c.qty?secHead('target','Seuils de revente '+hq('seuils'),statusPill(c.st))+`<div class="lgrp rows">${rowItem({n:'Point mort',d:asset.type==='Crypto'&&c.fees?'prix de revient, frais d\'achat compris':'vous récupérez votre mise',a:eurUnit(c.pm)})}${rowItem({n:'Frais couverts',d:'frais d\'achat et de vente compris',a:eurUnit(c.fc)})}${rowItem({n:`+${(DB.settings.objNet*100).toFixed(0)} % net d'impôt`,d:'votre objectif',a:eurUnit(c.po)})}</div>`:'');}
   else if(sav){const c=savingCalc(sav);
@@ -1849,7 +1902,7 @@ function posCell(amt,pct,pf){if(amt==null)return `<span class="pc muted">—<sma
   return `<span class="pc ${t}"><span class="ar">${ar}</span>${pct!=null?pf(pct):''}<small>${sgnEur(amt)}</small></span>`;}
 function posRow(a){const c=assetCalc(a),D=dayStats([a]);
   return `<div class="prow" role="button" tabindex="0" onclick="productDetail(DB.assets[${DB.assets.indexOf(a)}].name)"><span class="pn">${logoHtml(a)}<span class="tx"><b class="t-name">${esc(a.short||a.name)}</b><span class="pv2">${eur(c.value)}</span></span></span>
-    ${posCell(D.amount,D.pct!=null?D.pct/100:null,sgnPct2)}${c.inv?posCell(c.pv,c.pvp,sgnPct):'<span class="pc muted">—<small>aucun achat</small></span>'}</div>`;}
+    ${posCell(D.amount,D.pct!=null?D.pct/100:null,sgnPct2)}${c.base?posCell(c.gain,c.gainp,sgnPct):'<span class="pc muted">—<small>aucun achat</small></span>'}</div>`;}
 let bourseTab='all';
 function setBourseTab(t){bourseTab=t;keepScroll(()=>placeBourse());}
 function assetGroup(a){return a.env==='PEA'?'PEA':a.type==='Crypto'?'Crypto · '+(a.env||'plateforme'):(a.env==='CTO'||!a.env?'Compte-titres':a.env);}
@@ -1858,7 +1911,7 @@ const unitOf=(a)=>a.type==='Crypto'?((a.ticker||'').split('-')[0]||''):a.type===
 const assetShown=(a)=>Mods.isCryptoAsset(a)?modOn('crypto'):modOn('stocks');
 function placeBourse(){const onS=modOn('stocks'),onC=modOn('crypto'),SH=DB.assets.filter(assetShown);
   const rows=SH.map((a,i)=>({a,c:assetCalc(a),i}));
-  const tI=rows.reduce((s,r)=>s+r.c.inv,0),tV=rows.reduce((s,r)=>s+r.c.value,0),P=peaCalc(),pv=tV-tI;
+  const tI=rows.reduce((s,r)=>s+r.c.base,0),tV=rows.reduce((s,r)=>s+r.c.value,0),P=peaCalc(),pv=tV-tI;
   const order=['PEA','Compte-titres'],G={};rows.forEach(r=>{const g=assetGroup(r.a);(G[g]=G[g]||[]).push(r);});
   const keys=Object.keys(G).sort((x,y)=>{const ix=order.indexOf(x),iy=order.indexOf(y);return (ix<0?9:ix)-(iy<0?9:iy)||x.localeCompare(y);});
   if(onS&&(DB.pea&&DB.pea.open)&&!G.PEA){G.PEA=[];keys.unshift('PEA');}
@@ -1945,14 +1998,14 @@ const HELP={
   crowd:['Crowdfunding',()=>`<p>Le versement mensuel est calculé depuis le taux annuel : capital restant × taux ÷ 12.</p>
     <p>Cochez chaque versement reçu. <b>Case rouge</b> : versement échu non encore coché. <b>Pointillés</b> : à venir.</p>
     <p>Un projet en retard ou en défaut reste compté dans votre patrimoine jusqu'à « Capital reçu ».</p>`],
-  bourse:['Cours des actions, ETF et cryptos',()=>`<p><b>Crypto</b> : cours en direct (Kraken) tant que l'appli est ouverte, avec la variation sur 24 h.</p>
+  bourse:['Cours des actions, ETF et cryptos',()=>`<p><b>Depuis l'achat</b> : pour les cryptos, les frais d'achat ne sont pas comptés et les bonus gratuits le sont dans la valeur. Pour les actions et les ETF, les frais sont compris.</p><p><b>Crypto</b> : cours en direct (Kraken) tant que l'appli est ouverte, avec la variation sur 24 h.</p>
     <p><b>Actions et ETF</b> : ↻ actualise les cours avec Yahoo, sans clé. Yahoo couvre Euronext, le PEA et les ETF Amundi, avec un différé d'environ 15 minutes. La variation du jour s'affiche.</p><p>Les lignes sont regroupées par enveloppe (PEA, compte-titres, plateformes crypto) avec leur sous-total. ⓘ détaille, ligne par ligne, ce qui a réussi ou échoué.</p>`],
   prices:['Détail des cours',()=>`<p>✓ mis à jour · ✎ cours manuel · ⚠ échec.</p><p>Si un ETF Amundi échoue, ouvrez-le, touchez Modifier, réglez <b>Source = Yahoo</b> et vérifiez le <b>symbole Yahoo</b> (ex. <code>CW8.PA</code>, <code>PE500.PA</code>, <code>PAEEM.PA</code>). Yahoo couvre Euronext. Le plan gratuit Twelve Data ne le couvre pas.</p>`],
   src:['Source des cours',()=>`<p>ETF Amundi / PEA : laissez <b>Auto</b>. L'appli interroge Yahoo, gratuit et sans clé. Le ticker <code>CW8</code> devient <code>CW8.PA</code>.</p><p>Crypto : en direct avec Kraken, CoinGecko en secours (<code>BTC-EUR</code>). Twelve Data (clé) sert de secours pour les actions US.</p><p>Si le cours d'un ETF ne s'affiche pas, choisissez <b>Yahoo</b> et saisissez le symbole exact (ex. <code>PE500.PA</code>).</p>`],
   live:['Cours crypto en direct',()=>`<p>Seuls les noms des paires (ex. BTC/EUR) sont envoyés à Kraken, sans montant ni donnée personnelle.</p><p>La connexion se coupe dès que l'appli passe en arrière-plan.</p>`],
   peaVers:['Versements sur le PEA',()=>`<p>Les versements (argent déposé sur le PEA) comptent pour le plafond de ${eur0(param('ceil.PEA')||0)}. Une vente ne libère pas de plafond.</p>`],
-  budgets:['Budgets par catégorie',()=>`<p>Fixez une limite mensuelle par catégorie. Une alerte s'affiche quand vous la dépassez.</p>`],
-  evo:['Évolution du patrimoine',()=>`<p>L'appli ajoute un point à chaque changement de mois. Vous pouvez aussi figer un repère dans les Réglages.</p>`],
+  budgets:['Budgets par catégorie',()=>`<p>Fixez une limite mensuelle par catégorie. Une alerte s'affiche quand vous la dépassez.</p><p>L'argent investi n'est pas une dépense. Il a son propre objectif et compte dans ce que vous épargnez.</p>`],
+  evo:['Évolution du patrimoine',()=>`<p>L'appli enregistre un point par jour, à partir de vos comptes. Aucun point n'est estimé et les données d'exemple n'y entrent jamais.</p>`],
   recurring:['Dépenses récurrentes',()=>`<p>Loyer, abonnements, assurances… À l'ouverture, l'appli déduit du compte courant chaque échéance passée.</p>`],
   resale:['Achat-revente',()=>`<p><b>Coût</b> = prix d'achat + frais d'achat. <b>Marge brute</b> = vente − coût. <b>Marge nette</b> = marge brute − frais de plateforme et d'envoi.</p><p>Le régime fiscal se choisit dans Réglages ▸ Ma situation fiscale.</p>`],
   resaleRegime:['Régime de l\'achat-revente',()=>`<p>Acheter pour revendre avec profit est une activité commerciale (régime micro-BIC, imposé sur le chiffre d'affaires après abattement).</p><p>Revendre ses propres affaires d'occasion n'est pas imposable, sauf un objet vendu plus de 5 000 €, les bijoux et les objets d'art.</p>`],
@@ -1970,13 +2023,13 @@ function hideHelp(){$('#hlp').classList.remove('on');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#hlp').classList.contains('on'))hideHelp();});
 const SAV_COL={'Épargne réglementée':'#3DD1A0','Assurance-vie':'#7FA7D9','Liquidités':'#E7B650'};
 function placeEpargne(){
-  const rows=DB.savings.map((s,i)=>({s,c:savingCalc(s),i})).filter(r=>!r.s.life); // v28 : les contrats complets ont leur onglet Assurance-vie
+  const rows=DB.savings.map((s,i)=>({s,c:savingCalc(s),i})).filter(r=>!r.s.life&&r.s.type!==WALLET); // v28 : les contrats complets ont leur onglet Assurance-vie
   const tCap=rows.reduce((a,r)=>a+(r.s.cap||0),0),tNet=rows.reduce((a,r)=>a+r.c.net,0),Y=today().getFullYear();
   const ORD=['Épargne réglementée','Assurance-vie','Liquidités'],G={};rows.forEach(r=>{(G[r.c.cat]=G[r.c.cat]||[]).push(r);});
   const keys=Object.keys(G).sort((x,y)=>{const ix=ORD.indexOf(x),iy=ORD.indexOf(y);return (ix<0?9:ix)-(iy<0?9:iy);});
   const sumOf=k=>G[k].reduce((a,r)=>a+(r.s.cap||0),0),LBL={'Épargne réglementée':'Épargne réglementée','Assurance-vie':'Assurance-vie','Liquidités':'Liquidités'};
   const fiche=({s,c,i})=>{const ci=ceilingInfo(s),col=ci?(ci.level==='full'?'var(--neg)':ci.level==='near'?'var(--warn)':'var(--orange)'):'';
-     return `<div class="fiche" onclick="productDetail(DB.savings[${i}].name)"><div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(s.name)}</div><div class="t-sub">${esc(s.bank||s.type)}${c.av8?' · plus de 8 ans':''}${s.type===WALLET?' · au jour le jour':''}${ci?' · plafond '+eur0(ceilFor(s))+' · '+Math.round(ci.ratio*100)+' %':''}</div></div><div class="fv">${eur0(s.cap||0)}</div></div>
+     return `<div class="fiche" onclick="productDetail(DB.savings[${i}].name)"><div class="spread" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div class="t-name">${esc(s.name)}</div><div class="t-sub">${esc(s.bank||s.type)}${c.av8?' · plus de 8 ans':''}${ci?' · plafond '+eur0(ceilFor(s))+' · '+Math.round(ci.ratio*100)+' %':''}</div></div><div class="fv">${eur0(s.cap||0)}</div></div>
        <div class="spread" style="margin-top:6px;font-size:12.5px"><span class="muted">${c.rate?fin(r2(c.rate*10000)/100)+' %':'—'}</span><span>Intérêts ${Y} : <b class="${c.net?'pos':''}">${c.net?eur0(c.net):'—'}</b></span></div>
        ${ci?`<div class="progress" style="margin-top:8px"><span style="width:${Math.min(100,ci.ratio*100).toFixed(0)}%;background:${col}"></span></div>`:''}
        ${QUINZ.has(s.type)?`<div class="t-sub" style="margin-top:4px" onclick="event.stopPropagation()">Versé ce jour : intérêts dès le ${pd(Fin.quinzStart(ymd(today()))).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} ${hq('quinz')}</div>`:''}</div>`;};
@@ -2443,7 +2496,7 @@ function placeCrowd(){
        <div class="spread" style="margin-top:4px;font-size:12px"><span>${repd?'capital restant':'investi'}</span><span>${right}</span></div>
        <div class="progress" style="margin-top:8px"><span style="width:${(prog*100).toFixed(0)}%;background:${col}"></span></div></div>`;};
   const live=rows.filter(r=>crowdActive(r.c)),done=rows.filter(r=>!crowdActive(r.c));
-  $('#place-body').innerHTML=heroCard({label:'Crowdfunding',labelExtra:' '+hq('crowd'),value:eur0(capPlace),
+  $('#place-body').innerHTML=heroCard({label:'Crowdfunding',labelExtra:' '+hq('crowd'),value:eur0(r2(capPlace+wBal)),
       pill:monthlyNet?{t:eur(monthlyNet)+'/mois',tone:'pos',arrow:'up'}:null,
       sub:`de revenus nets, versés chaque mois par ${nAct} projet${nAct>1?'s':''}${capRisk>0?` · <span style="color:var(--warn)">dont ${eur0(capRisk)} en retard</span>`:''}`,
       stats:[{l:'Déjà perçus',v:eur0(totNet),s:'nets, depuis le début'},W.length?{l:'Portefeuille',v:eur(wBal),s:'disponible'}:{l:'Projets',v:String(rows.length),s:'au total'},{l:'En cours',v:String(DB.crowd.filter(x=>x.st==='En cours').length),s:'projets'}]})+`
@@ -2475,20 +2528,19 @@ function addDetectedRecurring(k){const r=Fin.detectRecurring(DB.expenses,ymKey(t
 function setBudMonth(d){budMonth+=d;if(budMonth>0)budMonth=0;renderBudget();}
 function renderBudget(){
   const cc=compteCourant();const mdate=addMonths(today(),budMonth);const ymk=ymKey(mdate);const cats=catBreakdown(ymk);
-  const totOut=Object.values(cats).reduce((a,b)=>a+b,0);
-  const inThis=DB.movements.filter(m=>ymKey(m.d)===ymk&&((m.t==='Dépôt'&&m.p===cc?.name)||(m.t==='Transfert'&&m.p2===cc?.name))).reduce((a,m)=>a+(m.m||0),0);
+  const F=monthFlow(ymk),totOut=F.spent,inThis=F.income,saved=F.saved;
   const recTot=DB.recurring.filter(r=>r.active).reduce((a,r)=>a+r.amt,0);
   const catArr=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
   const cb=DB.settings.catBudgets||{};
   const over=Object.keys(cb).filter(k=>cb[k]>0&&(cats[k]||0)>cb[k]);
   const monthLbl=mdate.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
-  const saved=r2(inThis-totOut),moN=mdate.toLocaleDateString('fr-FR',{month:'long'}),deMo=(/^[aeiouâéèêîôû]/i.test(moN)?'d\'':'de ')+moN;
+  const moN=mdate.toLocaleDateString('fr-FR',{month:'long'}),deMo=(/^[aeiouâéèêîôû]/i.test(moN)?'d\'':'de ')+moN;
   const nav3=`<div class="bud-nav"><button aria-label="Mois précédent" onclick="setBudMonth(-1)">‹</button><span class="lbl">${monthLbl}</span><button aria-label="Mois suivant" onclick="setBudMonth(1)" ${budMonth>=0?'disabled style=opacity:.3':''}>›</button></div>`;
   const B=Fin.budgetVsActual(DB.expenses,cb,ymk);
   $('#v-budget').innerHTML=heroCard({label:'Compte courant',right:nav3,value:eur0(cc?.cap||0),
       pill:inThis||totOut?{t:`${saved>=0?'+':''}${eur0(saved)} épargnés`,tone:saved>=0?'pos':'neg',arrow:saved>=0?'up':'down'}:null,
-      sub:`en ${moN}, après les dépenses${cats.Investissement?` · dont ${eur0(cats.Investissement)} investis · ${eur0(totOut-cats.Investissement)} de dépenses courantes`:''}`,
-      stats:[{l:'Entrées',v:(Math.round(inThis)?'+':'')+eur0(inThis),cls:Math.round(inThis)?'pos':''},{l:'Dépenses',v:(Math.round(totOut)?'−':'')+eur0(totOut),cls:Math.round(totOut)?'neg':''},{l:'Récurrent',v:eur0(recTot),s:'par mois'}]})+`
+      sub:`en ${moN}, entrées moins dépenses${F.invested?` · dont ${eur0(F.invested)} investis`:''}`,
+      stats:[{l:'Entrées',v:(Math.round(inThis)?'+':'')+eur0(inThis),cls:Math.round(inThis)?'pos':''},{l:'Dépenses',v:(Math.round(totOut)?'−':'')+eur0(totOut),cls:Math.round(totOut)?'neg':''},{l:'Investi',v:eur0(F.invested)},{l:'Épargné',v:(Math.round(saved)>0?'+':'')+eur0(saved),s:F.invested?'dont investi '+eur0(F.invested):''}]})+`
    ${over.length?`<div class="lgrp rows" style="margin-top:12px">${over.map(k=>`<div class="rw" onclick="editBudgets()"><span class="ricon neg">${svgI('alert')}</span><div class="m"><div class="n">Budget ${esc(k)} dépassé</div><div class="d">${eur0(cats[k])} dépensés sur ${eur0(cb[k])} prévus</div></div><div class="r"><div class="a neg">+${eur0(cats[k]-cb[k])}</div></div></div>`).join('')}</div>`:''}
    ${B.rows.length?`<div class="grp"><span>Prévu vs réel ${hq('budgets')}</span><button class="btn sm" style="min-height:36px" onclick="editBudgets()">Budgets</button></div>
      <div class="gsub">${B.plan?`${eur0(B.real)} dépensés sur ${eur0(B.plan)} prévus · `:''}mois précédent ${eur0(B.prev)} · moyenne 3 mois ${eur0(B.avg3)}</div>
@@ -2499,6 +2551,7 @@ function renderBudget(){
    ${(()=>{if(budMonth!==0)return '';const R=Fin.detectRecurring(DB.expenses,ymk,DB.recurring.map(r=>r.label));if(!R.length)return '';
      return `<div class="memo" style="flex-direction:column;gap:6px"><div class="t">Dépenses qui reviennent chaque mois</div><div class="d" style="margin-top:0">Ajoutez-les en récurrentes pour que l'appli les prévoie chaque mois.</div>
        ${R.map((r,k)=>`<div class="spread" style="font-size:13px;padding:4px 0;width:100%"><span>${esc(r.label)} · ${eur(r.amt)} le ${r.day} <span class="muted">(${r.months} mois)</span></span><button class="btn sm" style="min-height:36px" onclick="addDetectedRecurring(${k})">Ajouter</button></div>`).join('')}</div>`;})()}
+   ${F.invested||B.invest?`<div class="grp hasdot"><span><i class="gdot" style="background:${INV_COL}"></i>Investi</span><b>${eur0(F.invested)}</b></div><div class="gsub">Compté dans l'épargne, pas dans les dépenses${B.invest&&B.invest.plan?' · objectif '+eur0(B.invest.plan):''}</div>`:''}
    <div class="grp"><span>Où va l'argent</span><b>${eur0(totOut)}</b></div>
      <div class="card pad">${catArr.length?`<div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:16px;align-items:center">
        <div style="position:relative;height:170px"><canvas id="cat"></canvas></div>
@@ -2506,7 +2559,7 @@ function renderBudget(){
      </div>`:`<div class="emptybox">Aucune dépense en ${moN}.</div>`}</div>
    <div class="grp"><span>Historique des dépenses</span></div>
      <div class="card pad"><div style="position:relative;height:170px"><canvas id="budhist"></canvas></div></div>
-   <div class="grp"><span>Dépenses ${deMo}</span><b>${eur0(totOut)}</b></div>
+   <div class="grp"><span>Opérations ${deMo}</span></div>
      ${(()=>{const L=monthExpenses(ymk).slice().sort((a,b)=>a.d<b.d?1:-1);return L.length?`<div class="lgrp rows">${L.map(e=>{const gi=DB.expenses.indexOf(e);return `<div class="rw" onclick="editExpense(${gi})"><div class="m"><div class="n">${esc(e.label)}</div><div class="d">${new Date(e.d).toLocaleDateString('fr-FR')}${e.auto?' · auto':''}</div></div>
        <span class="tag" style="background:var(--card2);color:var(--ink2)">${esc(e.cat)}</span><div class="r"><div class="a neg">−${eur0(e.amt)}</div></div></div>`;}).join('')}</div>`:`<div class="card"><div class="emptybox">Aucune dépense ce mois.</div></div>`;})()}
    <div class="grp"><span>Dépenses récurrentes ${hq('recurring')}</span><b>${eur0(recTot)}/mois</b></div>
@@ -2516,7 +2569,7 @@ function renderBudget(){
     if(catChart)catChart.destroy();
     catChart=new Chart($('#cat'),{type:'doughnut',data:{labels:catArr.map(c=>c[0]),datasets:[{data:catArr.map(c=>c[1]),backgroundColor:catArr.map(c=>CATCOL[c[0]]||'#63788A'),borderColor:surf,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>x.label+' : '+eur0(x.parsed)}}}}});}
   const yr=today().getFullYear();const mtot=[];const mlab=[];
-  for(let mo=0;mo<12;mo++){const k=yr+'-'+String(mo+1).padStart(2,'0');mtot.push(DB.expenses.filter(e=>ymKey(e.d)===k).reduce((a,e)=>a+e.amt,0));mlab.push(new Date(yr,mo,1).toLocaleDateString('fr-FR',{month:'short'}));}
+  for(let mo=0;mo<12;mo++){const k=yr+'-'+String(mo+1).padStart(2,'0');mtot.push(DB.expenses.filter(e=>ymKey(e.d)===k&&!isInvest(e)).reduce((a,e)=>a+e.amt,0));mlab.push(new Date(yr,mo,1).toLocaleDateString('fr-FR',{month:'short'}));}
   const tick=getComputedStyle(document.documentElement).getPropertyValue('--ink3')||'#63788A';
   if(histChart)histChart.destroy();
   histChart=new Chart($('#budhist'),{type:'bar',data:{labels:mlab,datasets:[{data:mtot.map(v=>Math.round(v)),backgroundColor:mlab.map((_,i)=>i===today().getMonth()?'#F7931A':'#3D82AF'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>eur0(x.parsed.y)}}},scales:{x:{ticks:{color:tick,font:{size:10}}},y:{ticks:{color:tick,callback:v=>v>=1000?(v/1000)+'k':v}}}}});
@@ -3463,7 +3516,7 @@ async function refreshPrices(){
   n+=await lifeUcPrices(fx,rep); // v28 : unités de compte avec un symbole
   DB.settings.eurusd=fx;DB.settings.lastPriceReport={t:Date.now(),rep};
   try{await fetchRefPrices(today().getFullYear());}catch(e){}
-  dailySnap();save();renderAll();
+  dailySnap();intraSnap();save();renderAll();
   const okn=rep.filter(x=>x[1]===1).length,bad=rep.filter(x=>x[1]===0).length;
   if(okn)toast(okn+' cours à jour'+(bad?' · '+bad+' en échec (détail ⓘ)':''));
   else toast(bad?'Aucun cours. Touchez ⓘ pour le détail':'Rien à actualiser',bad>0);
@@ -3638,13 +3691,13 @@ function keepScroll(fn){const y=window.scrollY||0,m=$('main')||document.body,h=m
   try{fn();}finally{m.style.minHeight='';if(y&&Math.abs((window.scrollY||0)-y)>1)window.scrollTo(0,Math.min(y,document.documentElement.scrollHeight-window.innerHeight));}}
 function renderAll(){keepScroll(()=>{if(crowdAutoSync())save();renderNav();renderDash();renderPlacements();renderBudget();renderRevente();if($('#v-analyse').classList.contains('on'))renderAnalyse();});try{liveSync();}catch(e){}}
 function hideSplash(){setTimeout(()=>{const s=$('#splash');if(s){s.style.opacity='0';setTimeout(()=>s.remove(),400);}},550);}
-function boot(){try{load();applyTheme();runRecurring();autoSnapshot();dailySnap();save();
+function boot(){try{load();applyTheme();runRecurring();autoSnapshot();dailySnap();intraSnap();save();
   $('#asof').textContent='mis à jour le '+today().toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
   const VS=viewRead();if(VS)placeTab=VS.p;
   renderAll();if(VS)viewApply(VS);maybeOnboard();checkAlerts();if(!isFresh)setTimeout(()=>{rebuildHistory().catch(()=>{});},2500); /* première ouverture : rien à reconstituer */}finally{hideSplash();}
 }
 // v34 : appli rouverte un autre jour sans être fermée → photo du jour
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DB&&DB.history&&!(DB.history.length&&DB.history[DB.history.length-1].d===ymd(today()))){dailySnap();save();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DB&&DB.history){const n=(DB.intraday||[]).length,nd=!(DB.history.length&&DB.history[DB.history.length-1].d===ymd(today()));if(nd)dailySnap();intraSnap();if(nd||(DB.intraday||[]).length!==n)save();}});
 // ---- Verrouillage : code haché (PBKDF2) + empreinte / visage (WebAuthn), écran de protection (pas de chiffrement)
 const LOCK_ITER=150000;let lockBuf='',lockHiddenAt=0;
 // Session déverrouillée : mémorisée dans le sessionStorage de l'onglet (effacé à la fermeture de l'appli),

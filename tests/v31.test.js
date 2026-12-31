@@ -29,7 +29,7 @@ const F = {
   // ===== Frais d'achat =====
   await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); DB.movements = DB.movements.filter((m) => m.p !== 'Bitcoin');
     DB.movements.push({ d: '2026-01-05', p: 'Bitcoin', t: 'Achat', q: 0.01, pu: null, m: 500, f: 7.5, n: '' }, { d: '2026-02-05', p: 'Bitcoin', t: 'Achat', q: 0.01, pu: null, m: 600, f: 2.5, n: '' }, { d: '2026-02-06', p: 'Bitcoin', t: 'Achat', q: 0.0001, pu: null, m: 0, f: 0, n: '' }); save(); renderAll(); productDetail('Bitcoin'); });
-  log('Fiche : « Dont frais d\'achat : 10,00 € · hors frais 1 100,00 € », bonus compris', N(await page.textContent('#fee_line')) === 'Dont frais d\'achat : 10,00 € · hors frais 1 100,00 €', await page.textContent('#fee_line'));
+  log('Fiche : « Frais d\'achat, à part : 10,00 € · investi frais compris 1 110,00 € », bonus compris', N(await page.textContent('#fee_line')) === 'Frais d\'achat, à part : 10,00 € · investi frais compris 1 110,00 €', await page.textContent('#fee_line'));
   const half = await page.evaluate(() => { DB.movements = DB.movements.filter((m) => !isFreeMov(m)); DB.movements.push({ d: '2026-03-01', p: 'Bitcoin', t: 'Vente', q: 0.01, pu: null, m: 700, f: 1, n: '' }); const c = assetCalc(DB.assets.find((a) => a.name === 'Bitcoin')); return [c.fees, r2(c.inv)]; });
   log('Après la vente de la moitié : frais et investi au prorata', half.join() === '5,555', half);
   log('Sans frais : aucune ligne', await page.evaluate(() => { DB.movements = DB.movements.filter((m) => m.p !== 'Bitcoin'); DB.movements.push({ d: '2026-01-05', p: 'Bitcoin', t: 'Achat', q: 0.01, pu: null, m: 500, f: 0, n: '' }); productDetail('Bitcoin'); return !document.querySelector('#fee_line'); }));

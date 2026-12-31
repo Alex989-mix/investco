@@ -26,7 +26,7 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   const n = await row('Nasdaq');
   log('Ligne ETF : nom affiché, valeur, Jour ▲ +4,93 % +10,05 €, Total ▲ +1,4 % +2,93 €, en vert', n && /^PN Amundi Nasdaq-100 213,86 € ▲ \+4,93 % \+10,05 € ▲ \+1,4 % \+2,93 €$/.test(n.t) && n.c.join() === 'pos,pos', n);
   const x = await row('XRP');
-  log('Ligne XRP : deux colonnes rouges', x && /▼ -0,15 % -0,03 €/.test(x.t) && /▼ -43,8 % -17,78 €/.test(x.t) && x.c.join() === 'neg,neg', x);
+  log('Ligne XRP : deux colonnes rouges', x && /▼ -0,15 % -0,03 €/.test(x.t) && /▼ -40,9 % -15,79 €/.test(x.t) && x.c.join() === 'neg,neg', x);
   const g = await page.evaluate(() => [...document.querySelectorAll('#place-body .grp.hasdot')].map((e) => e.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ')));
   log('Lignes regroupées par enveloppe avec leur total', g.length === 2 && /PEA.*213,86 €/.test(g[0]) && /Crypto · Revolut 22,80 €/.test(g[1]), g);
   log('En-têtes de colonnes Position / Jour / Total', await page.evaluate(() => document.querySelectorAll('#place-body .pcard .phead').length === 2 && /Position\s*Jour\s*Total/.test(document.querySelector('.phead').innerText)));

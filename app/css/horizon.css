@@ -538,3 +538,9 @@ html[data-ui="hz"] .hz-pos .m{flex:1;min-width:0}html[data-ui="hz"] .hz-pos .r1{
 /* cases à cocher des formulaires : taille fixe, texte sur toute la ligne */
 html[data-ui="hz"] .sheet input[type=checkbox]:not(.switch input){flex:none;width:20px!important;height:20px;min-height:0;margin:0;accent-color:var(--orange)}
 html[data-ui="hz"] .sheet label:has(#s_held){margin:8px 0 0!important;align-items:flex-start!important;line-height:1.35}
+
+/* v38 : repères des courbes (dates en bas, montants à droite) et six périodes sur une ligne */
+html[data-ui="hz"] .hzc :is(.ax,.ay){font-size:12px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+html[data-ui="hz"] .hzc .gl{stroke:var(--ink2);stroke-opacity:.22;stroke-dasharray:2 5}
+html[data-ui="hz"] #v-dash .hero3 .hzc :is(.ax,.ay){fill:#B4C6DA}html[data-ui="hz"][data-theme="light"] #v-dash .hero3 .hzc :is(.ax,.ay){fill:#3A4D62}
+html[data-ui="hz"] .hz-kpi.n4 .k{justify-content:flex-start}
