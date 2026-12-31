@@ -390,6 +390,7 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 <script src="js/finance.js"></script>
 <script src="js/csvimport.js"></script>
 <script src="js/modules.js"></script>
+<script src="js/establishments.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -1873,9 +1874,13 @@ let LOGOS=(()=>{try{return JSON.parse(localStorage.getItem('investco_logos')||'{
 const ISSUERS=[[/^AM[.\s]|\bAMUNDI\b/i,'amundi.com'],[/\bISHARES\b/i,'ishares.com'],[/\bLYXOR\b/i,'lyxor.com'],[/\bBNP\s?P|\bBNPP\b/i,'bnpparibas.com'],
   [/\bXTRACKERS\b|\bDB X-?TR/i,'xtrackers.com'],[/\bVANGUARD\b/i,'vanguard.com'],[/\bSPDR\b/i,'ssga.com'],[/\bINVESCO\b/i,'invesco.com'],[/\bHSBC\b/i,'hsbc.com'],[/\bWISDOMTREE\b/i,'wisdomtree.com']];
 function issuerDomain(a){if(!a||a.type==='Crypto')return null; /* une action d'émetteur (ex. Amundi SA) a de toute façon ce logo */const n=(a.name||'')+' '+(a.short||'');const f=ISSUERS.find(([re])=>re.test(n));return f?f[1]:null;}
+// v38 : identifiant client Brandfetch, celui de Réglages d'abord, sinon celui de l'appli (public par nature, voir establishments.js)
+const brandKey=()=>((DB.settings&&DB.settings.brandfetchId||'').trim()||Estab.BRANDFETCH_ID||'');
+// v38 : Brandfetch refuse les images demandées sans adresse d'origine. L'appli lui envoie donc son adresse, sans la page ; les autres sites ne reçoivent rien.
+const refPol=u=>/^https:\/\/cdn\.brandfetch\.io\//.test(u)?'strict-origin':'no-referrer';
 function logoUrls(a){
   if(a.type==='Crypto'){const id=cgId(a.ticker);return id&&LOGOS[id]?[LOGOS[id]]:[];}
-  const k=(DB.settings&&DB.settings.brandfetchId||'').trim();if(!k)return [];
+  const k=brandKey();if(!k)return [];
   const end=`/w/80/h/80/fallback/404?c=${encodeURIComponent(k)}`,L=[];
   if(a.isin&&Fin.isinValid(a.isin))L.push(`https://cdn.brandfetch.io/isin/${a.isin}${end}`);
   const d=issuerDomain(a);if(d)L.push(`https://cdn.brandfetch.io/domain/${d}${end}`);
@@ -1883,7 +1888,7 @@ function logoUrls(a){
 const logoUrl=a=>logoUrls(a)[0]||null;
 // Image du logo ; si elle échoue, essai de l'adresse suivante (émetteur), puis retour aux initiales
 function logoHtml(a){const L=logoUrls(a);
-  return `<span class="ini" style="background:${grpColor(assetGroup(a))}">${esc(iniOf(a))}${L.length?`<img src="${esc(L[0])}"${L[1]?` data-alt="${esc(L[1])}"`:''} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()">`:''}</span>`;}
+  return `<span class="ini" style="background:${grpColor(assetGroup(a))}">${esc(iniOf(a))}${L.length?`<img src="${esc(L[0])}"${L[1]?` data-alt="${esc(L[1])}"`:''} alt="" loading="lazy" referrerpolicy="${refPol(L[0])}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else this.remove()">`:''}</span>`;}
 let logoTried=false;
 async function loadCryptoLogos(){if(logoTried)return;logoTried=true;
   const ids=[...new Set(DB.assets.filter(a=>a.type==='Crypto').map(a=>cgId(a.ticker)).filter(id=>id&&!LOGOS[id]))];if(!ids.length)return;
@@ -1988,7 +1993,7 @@ const HELP={
     <p>L'argent que vous possédiez déjà avant de l'enregistrer (« Reprise d'existant ») n'est compté ni comme épargne ni comme gain.</p>
     <p>${R.manual?'Une valeur saisie à la main est utilisée (Réglages ▸ Avancé).':'Vous pouvez imposer une autre valeur dans Réglages ▸ Avancé.'}</p>`;}],
   reprise:['Argent déjà détenu',()=>`<p>Cochez cette case quand vous enregistrez un compte qui existait déjà. Son solde est une <b>reprise d'existant</b>. Il entre dans votre patrimoine sans être compté comme une épargne nouvelle de l'année, ni comme un gain.</p><p>Décochez-la seulement si vous venez de verser cet argent.</p>`],
-  logos:['Logos des produits',()=>`<p>Les cryptos affichent leur logo officiel, fourni par CoinGecko.</p><p>Pour les actions et les ETF, Patrimeo utilise <b>Brandfetch</b>, qui retrouve le logo à partir de l'<b>ISIN</b>. Créez un compte gratuit sur brandfetch.com, ouvrez la page développeur et copiez votre <b>identifiant client</b> (Client ID) ici.</p><p>Seul l'ISIN est envoyé, jamais vos quantités ni vos montants. Sans identifiant, ou si un logo est introuvable, les initiales du produit s'affichent.</p>`],
+  logos:['Logos des produits',()=>`<p>Les cryptos affichent leur logo officiel, fourni par CoinGecko.</p><p>Pour les actions, les ETF, les banques et les assureurs, Patrimeo utilise <b>Brandfetch</b>. Il retrouve le logo à partir de l'<b>ISIN</b> du titre ou de l'adresse du site de l'établissement, par exemple boursobank.com. Créez un compte gratuit sur brandfetch.com, ouvrez la page développeur et copiez votre <b>identifiant client</b> (Client ID) ici.</p><p>Brandfetch reçoit aussi l'adresse de Patrimeo, car il refuse les demandes anonymes. Il ne reçoit jamais vos montants, vos quantités ni le nom de vos contrats. Sans identifiant, ou si un logo est introuvable, les initiales s'affichent.</p>`],
   repart:['Répartition',()=>`<p><b>Brute</b> : part de chaque classe d'actifs dans la valeur totale de vos actifs.</p><p><b>Nette de crédits</b> : l'immobilier est diminué du capital restant dû, pour voir ce qui vous appartient.</p>`],
   perf:['Performance des placements',()=>`<p>Calculée sur vos <b>placements financiers</b> : bourse, crypto, épargne et crowdfunding. Le compte courant, l'immobilier et les crédits n'en font pas partie.</p>
     <p><b>Rendement (TRI)</b> : il tient compte de la date et du montant de chaque versement. L'appli l'affiche après 3 mois de recul et l'annualise au-delà d'un an.</p>
@@ -2601,7 +2606,14 @@ function renderRevente(){
      :`<div class="emptybox">Aucun article. Ajoutez votre premier achat-revente.</div>`}`;
 }
 
-function openSheet(h){$('#sheet').innerHTML=h;$('#ov').className='ov on';}
+function openSheet(h){$('#sheet').innerHTML=h;nameFields();$('#ov').className='ov on';}
+// v38 : chaque champ porte le nom écrit au-dessus de lui, pour les lecteurs d'écran. Le « ? » d'aide ne fait pas partie du nom.
+let fieldNo=0;
+function nameFields(root){(root||document).querySelectorAll('.field>label:not([for])').forEach(l=>{if(l.querySelector('input,select,textarea'))return;const f=l.parentElement,c=[...f.querySelectorAll('input,select,textarea')].filter(e=>e.type!=='hidden'&&!l.contains(e)),e=c[0];if(!e)return;
+    if(!e.id)e.id='fld'+(++fieldNo);l.htmlFor=e.id;const t=l.cloneNode(true);t.querySelectorAll('button').forEach(b=>b.remove());const n=t.textContent.replace(/\s+/g,' ').trim();
+    if(l.querySelector('button')&&!e.hasAttribute('aria-label'))e.setAttribute('aria-label',n);c.slice(1).forEach(x=>{if(!x.hasAttribute('aria-label')&&!x.labels.length&&!x.placeholder)x.setAttribute('aria-label',n);});});}
+// Champs ajoutés après l'ouverture (nouveau support, nouveau contact, type d'opération…)
+new MutationObserver(()=>nameFields()).observe(document.body,{childList:true,subtree:true});
 function closeSheet(){$('#ov').className='ov';}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet();});
 function val(id){const v=$('#'+id).value;return v===''?null:v;}
@@ -3124,7 +3136,7 @@ function delMov(i){closeSheet();dropMov(i);}
 function editPea(){const p=DB.pea||{open:'',bank:'',versements:[]},V=(p.versements||[]).slice().sort((a,b)=>a.d<b.d?1:-1);
   openSheet(`<div class="spread"><h2>Fiche PEA</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
    <div class="two"><div class="field"><label>Date d'ouverture</label><input type="date" id="pe_open" value="${p.open||''}"></div><div class="field"><label>Établissement</label><input id="pe_bank" value="${esc(p.bank||'')}" placeholder="BoursoBank, Fortuneo…"></div></div>
-   <div class="field"><label>Ajouter un versement ${hq('peaVers')}</label><div class="two"><input type="date" id="pe_vd" value="${ymd(today())}"><input type="text" inputmode="decimal" autocomplete="off" id="pe_vm" placeholder="montant en €"></div>
+   <div class="field"><label>Ajouter un versement ${hq('peaVers')}</label><div class="two"><input type="date" id="pe_vd" aria-label="Date du versement" value="${ymd(today())}"><input type="text" inputmode="decimal" autocomplete="off" id="pe_vm" aria-label="Montant du versement en euros" placeholder="montant en €"></div>
      </div>
    ${V.length?`<div class="field"><label>Versements (${eur0(V.reduce((a,v)=>a+v.m,0))})</label>${V.map(v=>`<div class="spread" style="font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--line)"><span>${pd(v.d).toLocaleDateString('fr-FR')}</span><span>${eur(v.m)} <span class="del" onclick="delPeaVers('${v.d}',${v.m})">✕</span></span></div>`).join('')}</div>`:''}
    <div class="row" style="margin-top:16px;gap:8px"><button class="btn primary" style="flex:1" onclick="savePea()">Enregistrer</button></div>`);}
@@ -3348,7 +3360,7 @@ function openSettings(){const s=DB.settings,y=today().getFullYear();
      <div class="fiche" onclick="openTaxSettings()"><div class="row" style="gap:12px"><span class="ricon">${svgI('receipt')}</span><div><div class="t-name sh-h">Ma situation fiscale</div><div class="t-sub">${taxSummary()}</div></div></div></div>
      <div class="fiche" onclick="openDrive()"><div class="row" style="gap:12px"><span class="ricon">${svgI('cloud')}</span><div><div class="t-name sh-h">Synchronisation Google Drive</div><div class="t-sub">${driveSummary()}</div></div></div></div>
      <div class="fiche" onclick="closeSheet();openLegacy()"><div class="row" style="gap:12px"><span class="ricon">${svgI('shield')}</span><div><div class="t-name sh-h">Dossier de transmission</div><div class="t-sub">${legacySummary()}</div></div></div></div></div>
-   <div class="field"><label>Logos des actions et ETF (Brandfetch)</label><input id="set_bf" value="${esc(s.brandfetchId||'')}" placeholder="Identifiant client" autocomplete="off" spellcheck="false"><div class="hint">Facultatif. Seul l'ISIN est envoyé à Brandfetch, jamais vos montants ${hq('logos')}</div></div>
+   <div class="field"><label>Logos (Brandfetch)</label><input id="set_bf" value="${esc(s.brandfetchId||'')}" placeholder="Identifiant client" autocomplete="off" spellcheck="false"><div class="hint">Facultatif. Brandfetch reçoit l'ISIN du titre ou l'adresse du site de la banque, jamais vos montants ${hq('logos')}</div></div>
    <div class="field"><label>Thème</label><select id="set_theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Sombre</option><option value="light" ${s.theme==='light'?'selected':''}>Clair</option><option value="auto" ${s.theme==='auto'?'selected':''}>Automatique (clair de 7 h à 19 h)</option></select></div>
    <div class="field"><label style="display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;color:var(--ink);font-size:14px;margin:0"><span>Nouveau design<span class="hint" style="display:block;font-weight:400">Vos données ne changent pas. Vous pouvez revenir à l'ancien design à tout moment.</span></span><span class="switch"><input type="checkbox" id="set_ui" ${s.ui==='hz'?'checked':''} onchange="if(window.setUi)setUi(this.checked)"><span></span></span></label></div>
    <div class="field"><button class="btn" style="width:100%;justify-content:center" onclick="enableNotif()">${s.notif?svgI('bell')+' Rappels activés':svgI('bellOff')+' Activer les rappels'}</button><div class="hint">Ce qui déclenche une alerte ${hq('notif')}</div></div>
@@ -3378,7 +3390,7 @@ function openParams(){const keys=Fin.paramKeys(),t=ymd(today());
      return `<div class="card pad" style="margin-top:10px"><div class="spread"><div><div class="t-name">${esc(cur.label)}</div><div class="t-sub">${esc(cur.src||'')}</div></div><div style="text-align:right"><b>${pFmt(cur)}</b><div class="t-sub">depuis le ${pd(cur.from).toLocaleDateString('fr-FR')}</div></div></div>
        <details style="margin-top:6px"><summary class="sub" style="cursor:pointer">Historique (${h.length}) · ajouter une valeur</summary>
          ${h.map(p=>`<div class="spread" style="font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)"><span>${pd(p.from).toLocaleDateString('fr-FR')}${p.user?' · <span style="color:var(--orange)">ajoutée par vous</span>':''}</span><span>${pFmt(p)}${p.user?` <span class="del" onclick="delParam('${esc(k)}','${p.from}')">✕</span>`:''}</span></div>`).join('')}
-         <div class="two" style="margin-top:8px"><input type="date" id="pf_${keys.indexOf(k)}" value="${t}"><input type="text" inputmode="decimal" autocomplete="off" id="pv_${keys.indexOf(k)}" placeholder="${cur.unit==='%'?'ex. 1,7 (en %)':cur.unit==='€'?'montant en €':'valeur'}"></div>
+         <div class="two" style="margin-top:8px"><input type="date" id="pf_${keys.indexOf(k)}" aria-label="${esc(cur.label||k)}, valable à partir du" value="${t}"><input type="text" inputmode="decimal" autocomplete="off" id="pv_${keys.indexOf(k)}" aria-label="${esc(cur.label||k)}, nouvelle valeur" placeholder="${cur.unit==='%'?'ex. 1,7 (en %)':cur.unit==='€'?'montant en €':'valeur'}"></div>
          <button class="btn sm" style="width:100%;margin-top:6px" onclick="addParam(${keys.indexOf(k)})">Ajouter cette valeur</button></details></div>`;}).join('')}`);}
 function addParam(i){const k=Fin.paramKeys()[i],from=val('pf_'+i),v=num('pv_'+i);if(!from||v==null){toast('Indiquez la nouvelle valeur et sa date de début.',true);return;}
   const ref=Fin.paramHistory(k,[])[0];DB.params=(DB.params||[]).filter(p=>!(p.key===k&&p.from===from));
@@ -3408,7 +3420,7 @@ function saveTaxSettings(){const s=DB.settings,vObj=num('set_obj');if(vObj!=null
   if(vObj!=null)s.objNet=vObj/100;save();renderAll();openSettings();toast('Situation fiscale enregistrée');}
 function openDrive(){const s=DB.settings;
   openSheet(sheetTop('Synchronisation Google Drive','Une copie de vos données dans un dossier privé de votre Drive','openSettings()')+`<div style="margin-top:12px">
-     <input id="set_gid" value="${s.gdriveClientId||''}" placeholder="ID client …apps.googleusercontent.com">
+     <input id="set_gid" aria-label="ID client Google" value="${s.gdriveClientId||''}" placeholder="ID client …apps.googleusercontent.com">
      <div class="hint" id="syncstat"></div>
      <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary sm" style="flex:1" onclick="saveDrive(true)">Synchroniser maintenant</button><button class="btn sm" onclick="disconnectDrive()">Déconnecter</button></div>
      <label class="row" style="gap:8px;margin-top:10px;font-size:13px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="set_auto" ${s.autoSync?'checked':''} style="width:auto">Sauvegarde auto après chaque modif</label>

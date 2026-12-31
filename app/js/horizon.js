@@ -34,9 +34,10 @@
 
   // Repères d'une courbe (v38) : montants ronds à droite, dates (ou heures) en bas. Aucun repère hors de la courbe.
   const money = (v) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(v).replace(/\u202f/g, '\u00a0') + '\u00a0€';
-  const yMarks = (S) => { const L = Fin.niceTicks(S.lo, S.hi, 4).map((v) => ({ v, t: money(v) })); return { L, gut: Math.max(...L.map((x) => x.t.length)) * 6.3 + 18 }; };
+  let TK = 1; // taille réelle du texte par rapport à 100 % (voir bigText) : les axes réservent la place qu'il faut
+  const yMarks = (S) => { const L = Fin.niceTicks(S.lo, S.hi, 4).map((v) => ({ v, t: money(v) })); return { L, gut: Math.max(...L.map((x) => x.t.length)) * 6.3 * TK + 18 }; };
   const yAxis = (Y, S, CW, w) => Y.L.map(({ v, t }) => { const y = S.Y(v).toFixed(1); return `<line x1="0" x2="${CW}" y1="${y}" y2="${y}" class="gl"/><text class="ay" x="${w - 8}" y="${+y + 4}" text-anchor="end">${t}</text>`; }).join('');
-  const xAxis = (d0, d1, X, CW, y) => { const t0 = time(d0), t1 = time(d1), hr = String(d0).includes('T'), days = Math.round((t1 - t0) / 864e5), max = Math.max(2, Math.min(7, Math.floor(CW / 82))), n = hr ? Math.min(max, 4) : Math.min(max, days + 1);
+  const xAxis = (d0, d1, X, CW, y) => { const t0 = time(d0), t1 = time(d1), hr = String(d0).includes('T'), days = Math.round((t1 - t0) / 864e5), max = Math.max(2, Math.min(7, Math.floor(CW / (82 * TK)))), n = hr ? Math.min(max, 4) : Math.min(max, days + 1);
     const f = (d) => hr ? hourOf(d) : days <= 8 ? pd(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }) : days <= 330 ? pd(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace(/^1 /, '1er ') : pd(d).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
     const L = []; for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * i / Math.max(1, n - 1), d = i === 0 ? d0 : i === n - 1 ? d1 : hr ? isoAt(t) : ymd(new Date(t + 36e5)), s = f(d); if (!L.some((x) => x.s === s)) L.push({ d, s }); }
     let edge = -9; return L.map(({ d, s }, i) => { const x = X(d), wd = s.length * 6.4, a = i === 0 ? 'start' : x + wd / 2 > CW + 30 ? 'end' : 'middle', l = Math.max(8, a === 'start' ? 8 : a === 'end' ? x - wd : x - wd / 2); if (l < edge + 6) return ''; edge = l + wd; return `<text class="ax" x="${(a === 'start' ? 8 : x).toFixed(1)}" y="${y}" text-anchor="${a}">${s}</text>`; }).join(''); };
@@ -119,13 +120,32 @@
   const inHero = (root, html) => { const h = root && root.querySelector('.hero3'); if (!h || h.querySelector('.hzc')) return; const ref = h.querySelector('.pboxes, .h-sep'); const box = document.createElement('div'); box.innerHTML = html; ref ? h.insertBefore(box, ref) : h.appendChild(box); };
 
   // ---------- Logos des banques et plateformes (Brandfetch, seul le nom de domaine est envoyé) ----------
-  const DOM = [[/bourso/i, 'boursobank.com'], [/banque pop/i, 'banquepopulaire.fr'], [/bitstack/i, 'bitstack-app.com'], [/revolut/i, 'revolut.com'], [/bricks/i, 'bricks.co'], [/kraken/i, 'kraken.com'], [/coinbase/i, 'coinbase.com'], [/binance/i, 'binance.com'],
-    [/fortuneo/i, 'fortuneo.fr'], [/trade republic/i, 'traderepublic.com'], [/linxea/i, 'linxea.com'], [/cr[ée]dit agricole/i, 'credit-agricole.fr'], [/bnp/i, 'mabanque.bnpparibas'], [/soci[ée]t[ée] g/i, 'sg.fr'], [/caisse d/i, 'caisse-epargne.fr'], [/cr[ée]dit mutuel/i, 'creditmutuel.fr'], [/\bcic\b/i, 'cic.fr'], [/\blcl\b/i, 'lcl.fr'], [/hello ?bank/i, 'hellobank.fr'], [/yomoni/i, 'yomoni.fr'], [/nalo/i, 'nalo.fr']];
-  W.hzBrand = (n) => { const f = DOM.find(([r]) => r.test(n || '')), k = (DB.settings.brandfetchId || '').trim(); return f && k ? `https://cdn.brandfetch.io/domain/${f[1]}/w/80/h/80/fallback/404?c=${encodeURIComponent(k)}` : ''; };
-  const img = (u) => `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.pf')?this.closest('.pf').remove():this.remove()">`;
+  // La liste des établissements est dans establishments.js
+  W.hzBrand = (n) => { const f = Estab.findEstablishment(n), k = brandKey(); return f && f.domain && k ? `https://cdn.brandfetch.io/domain/${f.domain}/w/80/h/80/fallback/404?c=${encodeURIComponent(k)}` : ''; };
+  const img = (u) => `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="${refPol(u)}" onerror="this.closest('.pf')?this.closest('.pf').remove():this.remove()">`;
   wrap('logoHtml', (o, a) => { const u = W.hzBrand(a.env === 'PEA' ? (DB.pea || {}).bank : a.env); return `<span class="hz-lo">${o(a)}${u ? `<span class="pf">${img(u)}</span>` : ''}</span>`; });
   const bankLogo = (root, re) => root.querySelectorAll('.lgrp > .fiche').forEach((f) => { const m = re.exec(f.getAttribute('onclick') || ''), s = m && DB.savings[+m[1]], sp = f.querySelector('.spread'); if (!s || !sp || sp.querySelector('.hz-lo')) return; const u = W.hzBrand(s.bank);
     const el = document.createElement('span'); el.className = 'hz-lo'; el.innerHTML = `<span class="ini" style="background:#71849C">${esc((s.bank || s.name).replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 2).toUpperCase())}${u ? img(u) : ''}</span>`; sp.firstElementChild.style.flex = '1'; sp.prepend(el); });
+
+  // ---------- Champ « Établissement » : noms proposés pendant la saisie, logo dès que le nom est reconnu ----------
+  const BANKF = ['s_bank', 'l_bank', 'p_bank', 'pe_bank', 'c_plat'];
+  const ini2 = (n) => esc((n || '?').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 2).toUpperCase());
+  const suggest = (q) => { const k = Estab.normName(q); if (!k) return []; const L = Estab.establishments.map((e) => ({ e, n: Estab.normName(e.name) })), hit = Estab.findEstablishment(q), a = L.filter((x) => x.n.startsWith(k)), b = L.filter((x) => !a.includes(x) && (' ' + x.n).includes(' ' + k));
+    const R = [...(hit ? [hit.name] : []), ...a.concat(b).map((x) => x.e.name)].filter((n, i, A) => A.indexOf(n) === i).slice(0, 4); return R.length === 1 && Estab.normName(R[0]) === k ? [] : R; };
+  const bankField = (el) => { if (!el || el.closest('.est')) return; const w = document.createElement('div'); w.className = 'est'; el.replaceWith(w); w.innerHTML = `<span class="est-l" aria-hidden="true"></span><ul class="est-s" role="listbox" id="${el.id}_sug" aria-label="Établissements proposés" hidden></ul>`; w.prepend(el);
+    const lg = w.querySelector('.est-l'), ul = w.querySelector('.est-s'); let k = -1, last = null;
+    Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': ul.id, autocomplete: 'off', spellcheck: 'false' }).forEach(([a, v]) => el.setAttribute(a, v));
+    const logo = () => { const f = Estab.findEstablishment(el.value), n = f ? f.name : ''; if (n === last) return; last = n; w.classList.toggle('has', !!f); const u = f && W.hzBrand(f.name); lg.innerHTML = f ? `<span class="ini" style="background:#5C6F86">${ini2(f.name)}${u ? img(u) : ''}</span>` : ''; };
+    const close = () => { ul.hidden = true; k = -1; el.setAttribute('aria-expanded', 'false'); el.removeAttribute('aria-activedescendant'); };
+    const pick = (n) => { el.value = n; el.dispatchEvent(new Event('change', { bubbles: true })); logo(); close(); };
+    const draw = () => { const R = suggest(el.value); k = -1; el.removeAttribute('aria-activedescendant'); ul.innerHTML = R.map((n, i) => `<li role="option" id="${ul.id}${i}" aria-selected="false">${esc(n)}</li>`).join(''); ul.hidden = !R.length; el.setAttribute('aria-expanded', String(!!R.length));
+      [...ul.children].forEach((li, i) => { li.onpointerdown = (e) => e.preventDefault(); li.onclick = () => pick(R[i]); }); };
+    el.addEventListener('input', () => { logo(); draw(); }); el.addEventListener('blur', close);
+    el.addEventListener('keydown', (e) => { const L = [...ul.children]; if (ul.hidden || !L.length) return;
+      if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Enter' && k >= 0) { e.preventDefault(); pick(L[k].textContent); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); k = (k + (e.key === 'ArrowDown' ? 1 : k < 0 ? 0 : -1) + L.length) % L.length; L.forEach((li, i) => li.setAttribute('aria-selected', String(i === k))); el.setAttribute('aria-activedescendant', L[k].id); } });
+    logo(); };
+  wrap('openSheet', (o, h) => { o(h); BANKF.forEach((id) => bankField($('#' + id))); });
 
   // ---------- Accueil simplifié : combien, où, quoi faire. Le reste est dans « Plus de détails ». ----------
   // Mots simples pour chaque catégorie (aucun jargon sur l'Accueil)
@@ -297,6 +317,13 @@
   // Barre du haut : transparente sur l'en-tête, opaque dès qu'on défile
   const onScroll = () => document.documentElement.toggleAttribute('data-scrolled', W.scrollY > 24);
   W.addEventListener('scroll', onScroll, { passive: true });
+  // Texte agrandi : on mesure la taille réelle d'une ligne, car Android agrandit le texte sans changer les valeurs du CSS.
+  // Moins de 305 px utiles une fois le texte ramené à 100 % : une seule colonne.
+  const probe = document.createElement('span'); probe.id = 'hz-probe'; probe.setAttribute('aria-hidden', 'true'); probe.textContent = 'MMMMMMMMMM'; probe.style.cssText = 'position:absolute;left:0;top:-99px;visibility:hidden;white-space:nowrap;letter-spacing:0;font:400 1rem monospace!important'; document.body.appendChild(probe);
+  const cv = document.createElement('canvas').getContext('2d');
+  const bigText = () => { if (!cv) return; cv.font = '16px monospace'; const k = probe.offsetWidth / (cv.measureText(probe.textContent).width || 1), was = TK; TK = Math.max(1, k); document.documentElement.toggleAttribute('data-big', k > 1.1 && document.documentElement.clientWidth / k < 305); return Math.abs(TK - was) > .02; };
+  const bigAgain = () => { if (bigText() && HZ.on) renderAll(); };
+  bigText(); W.addEventListener('resize', bigAgain); document.addEventListener('visibilitychange', bigAgain); W.hzBigText = bigAgain;
   // ---------- Interrupteur ----------
   const apply = () => { HZ.on = DB.settings.ui === 'hz'; HZ.on ? document.documentElement.setAttribute('data-ui', 'hz') : document.documentElement.removeAttribute('data-ui'); if (bar) HZ.on ? bar.prepend(sb) : sb.remove(); paint(HZ.on); applyTheme(); };
   // Données remplacées (restauration, Drive, réinitialisation) : le design suit le réglage qu'elles contiennent
