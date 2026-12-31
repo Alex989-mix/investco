@@ -27,7 +27,7 @@
   const xAt = (pts, X, x) => pts.reduce((b, p) => Math.abs(X(p.d) - x) < Math.abs(X(b.d) - x) ? p : b, pts[0]);
   const yOn = (pts, X, Y, x) => { let i = 0; while (i < pts.length - 2 && X(pts[i + 1].d) < x) i++; const a = pts[i], b = pts[i + 1] || a, w = X(b.d) - X(a.d); return Y(a.v) + (Y(b.v) - Y(a.v)) * (w ? Math.max(0, Math.min(1, (x - X(a.d)) / w)) : 0); };
   const time = (d) => pd(d).getTime();
-  const width = () => Math.min(W.innerWidth, 1000);
+  const width = () => W.hzCol || Math.min(W.innerWidth, 1000); // hzCol : colonne des courbes sur ordinateur et tablette (desktop.js)
   // Échelle honnête : une variation minuscule ne doit pas ressembler à une montagne (étendue minimale : 2 % de la valeur)
   const scale = (vs, top, bot, min) => { let lo = Math.min(...vs), hi = Math.max(...vs); const need = Math.max(Math.abs(hi) * (min || 0), 1); if (hi - lo < need) { const c = (hi + lo) / 2; lo = c - need / 2; hi = c + need / 2; } return { lo, hi, Y: (v) => bot - (v - lo) / (hi - lo) * (bot - top) }; };
   const pathOf = (pts, X, Y) => 'M' + pts.map((p) => X(p.d).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' L');
@@ -321,7 +321,7 @@
   // Moins de 305 px utiles une fois le texte ramené à 100 % : une seule colonne.
   const probe = document.createElement('span'); probe.id = 'hz-probe'; probe.setAttribute('aria-hidden', 'true'); probe.textContent = 'MMMMMMMMMM'; probe.style.cssText = 'position:absolute;left:0;top:-99px;visibility:hidden;white-space:nowrap;letter-spacing:0;font:400 1rem monospace!important'; document.body.appendChild(probe);
   const cv = document.createElement('canvas').getContext('2d');
-  const bigText = () => { if (!cv) return; cv.font = '16px monospace'; const k = probe.offsetWidth / (cv.measureText(probe.textContent).width || 1), was = TK; TK = Math.max(1, k); document.documentElement.toggleAttribute('data-big', k > 1.1 && document.documentElement.clientWidth / k < 305); return Math.abs(TK - was) > .02; };
+  const bigText = () => { if (!cv) return; cv.font = '16px monospace'; const k = probe.offsetWidth / (cv.measureText(probe.textContent).width || 1), was = TK; TK = W.hzScale = Math.max(1, k); document.documentElement.toggleAttribute('data-big', k > 1.1 && document.documentElement.clientWidth / k < 305); return Math.abs(TK - was) > .02; };
   const bigAgain = () => { if (bigText() && HZ.on) renderAll(); };
   bigText(); W.addEventListener('resize', bigAgain); document.addEventListener('visibilitychange', bigAgain); W.hzBigText = bigAgain;
   // ---------- Interrupteur ----------

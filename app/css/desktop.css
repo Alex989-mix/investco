@@ -1,0 +1,63 @@
+/* Patrimeo — ordinateur et tablette (v38). Tout dépend de data-desk, posé par js/desktop.js : sans lui, aucune règle ne s'applique.
+   Mêmes sept tailles de texte et mêmes aplats que horizon.css. */
+#side{display:none}
+html[data-desk] :is(.top:has(>.wrap),#nav){display:none!important}
+html[data-ui="hz"][data-desk] body{padding:0 0 0 232px}
+html[data-ui="hz"][data-desk="tab"] body{padding-left:88px}
+html[data-desk] body>.wrap{max-width:1244px;padding:24px 32px 48px}
+html[data-desk="tab"] body>.wrap{max-width:none;padding:24px 24px 48px}
+
+/* Menu de gauche */
+html[data-desk] #side{position:fixed;inset:0 auto 0 0;width:232px;z-index:20;display:flex;flex-direction:column;gap:2px;padding:20px 12px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
+#side .lg{display:flex;align-items:center;gap:10px;padding:0 8px 18px}#side .lg b{font-size:var(--t4);font-weight:650}
+#side .it{display:flex;align-items:center;gap:12px;flex:none;width:100%;height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink2);font:inherit;font-size:var(--t2);font-weight:600;text-align:left;cursor:pointer}
+#side svg{flex:none;fill:none}#side :is(.it,.btn) svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#side .it.on{color:var(--ink);background:var(--card2)}#side .it.on svg{color:var(--orange)}
+#side .sb{padding-left:32px}#side .it.s{height:36px}#side .it.s.on{background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:6px}
+#side .btn{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;margin-top:14px;font-size:var(--t2)}
+#side i{flex:1;min-height:12px}#side small{padding:8px 12px 0;font-size:var(--t1);color:var(--ink2)}
+html[data-desk="tab"] #side{width:88px;padding:16px 6px}
+html[data-desk="tab"] #side .lg{justify-content:center;padding:0 0 12px}html[data-desk="tab"] #side :is(.lg b,small,.btn span){display:none}
+html[data-desk="tab"] #side .it{flex-direction:column;justify-content:center;gap:4px;height:58px;padding:0;font-size:var(--t1);text-align:center}
+
+/* Colonnes */
+.dk-g,.dk-c,.dk-l,.dk-r,.dk-k,.dk-s{min-width:0}
+html[data-desk="pc"] .dk-g{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.dk-c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.dk-g+*{margin-top:24px}.dk-g>.dk-c{margin-top:16px}.dk-c+*{margin-top:24px}
+.dk-g+.ptabs+*{margin-top:20px}
+.dk-k{display:grid;gap:24px}.dk-g>.dk-c,.dk-g>.dk-c .dk-k{gap:12px 24px}
+html[data-ui="hz"] :is(.dk-r,.dk-s)>:first-child,html[data-ui="hz"] .dk-r>.dk-s:first-child>:first-child{margin-top:0}
+html[data-ui="hz"] .dk-r>.dk-s:not(:first-child){margin-top:28px}html[data-ui="hz"] .dk-l>.dk-s{margin-top:28px}
+html[data-ui="hz"][data-desk] .view .hero3{margin:0;padding:22px 24px;border-radius:12px;background:var(--band)!important;overflow:hidden}
+html[data-ui="hz"][data-desk] .view .hero3::before{display:none!important}
+html[data-desk="pc"] #v-placements>.subtabs{display:none}
+html[data-desk="tab"] #v-placements>.subtabs{margin-top:0;margin-bottom:16px}
+
+html[data-desk] #v-analyse .spread:has(+.dk-g){min-height:0}html[data-desk] #v-analyse .dk-g{margin-top:16px}html[data-desk] #v-analyse .spread>.row>.btn,html[data-desk] #v-analyse>.spread .btn{display:none}
+html[data-ui="hz"][data-desk] #v-budget .hz-line{padding-bottom:10px}
+
+html[data-ui="hz"] .dk-g .dk-k>.dk-s+.dk-s>.hz-sec:first-child{margin-top:12px}.view>.dk-s+.dk-s{margin-top:28px}
+
+/* Tuiles : plus de colonnes, même dessin */
+html[data-ui="hz"][data-desk]:not([data-big]) #v-dash .dzs{grid-template-columns:repeat(4,minmax(0,1fr))}
+html[data-ui="hz"][data-desk]:not([data-big]) .view .hz-tiles{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+html[data-ui="hz"][data-desk]:not([data-big]) .view :is(.dk-r,.dk-k) .hz-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:899px){html[data-ui="hz"][data-desk]:not([data-big]) #v-dash .dzs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html[data-desk] .view .hz-tile.w:last-child:not(:first-child){grid-column:auto}
+html[data-ui="hz"][data-desk] #v-budget .hz-kpi.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* Fenêtres centrées */
+html[data-ui="hz"][data-desk] :is(#ov,#hlp){align-items:center;padding:24px}
+html[data-ui="hz"][data-desk] .sheet{max-height:calc(100vh - 48px);border-radius:12px}
+html[data-ui="hz"] .sheet:focus{outline:none}
+html[data-ui="hz"][data-desk] :is(.updbar,.toast){bottom:24px}
+
+/* Souris et clavier */
+html[data-ui="hz"][data-desk] [onclick]{cursor:pointer}html[data-ui="hz"][data-desk] #ov{cursor:auto}
+html[data-ui="hz"] :is([tabindex="0"],a,summary,input,select,textarea):focus-visible,#side :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+@media(hover:hover){
+html[data-ui="hz"][data-desk] :is(.dz,.hz-tile,.hz-row,.hz-debt,.hz-pos,.hz-tools button,.hz-ringbox .lg button,.bud-nav button,.subtab,.ptab:not(.on)):is([onclick],button):hover{background-color:var(--card2)}
+#side .it:hover{color:var(--ink);background:var(--card2)}#side .it.s:hover{background:none}
+html[data-ui="hz"][data-desk] .btn:not(.primary):hover{border-color:var(--ink3);background-color:var(--card2)}
+html[data-ui="hz"][data-desk] .hz-imp:hover,#side .btn.primary:hover{background:var(--orange2)}}
