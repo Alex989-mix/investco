@@ -6,8 +6,8 @@
 (function (root) {
   'use strict';
   // Identifiant client Brandfetch de l'appli. Il est public par nature : leur documentation permet de le mettre dans une page web.
-  // Vide : chacun peut saisir le sien dans Réglages.
-  const BRANDFETCH_ID = '';
+  // Celui saisi dans Réglages, s'il y en a un, passe avant.
+  const BRANDFETCH_ID = '1idqpYmnKZozV1XVLHW';
   const LIST = [
     // Banques
     ['BoursoBank', 'boursobank.com', 'boursorama', 'bourso'],

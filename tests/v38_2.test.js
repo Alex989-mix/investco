@@ -23,7 +23,7 @@ const demo = (p, ui) => p.evaluate(`(()=>{document.querySelector('#splash')?.rem
 
   const browser = await chromium.launch(), { page: p, errors, ctx } = await openApp(browser, { fixedNow: '2026-12-28T11:00:00+01:00' }), calls = [];
   await ctx.route('https://cdn.brandfetch.io/**', (r) => { calls.push({ u: r.request().url(), ref: r.request().headers().referer || '' }); return /palatine/.test(r.request().url()) ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#0A7"/></svg>' }); });
-  await p.setViewportSize({ width: 390, height: 844 }); await demo(p, true);
+  await p.setViewportSize({ width: 390, height: 844 }); const APPID = await p.evaluate(() => { const k = Estab.BRANDFETCH_ID; Estab.BRANDFETCH_ID = ''; return k; }); await demo(p, true);
 
   // ---------- 3. Livrets ----------
   const sav = (L) => p.evaluate((L) => { const keep = structuredClone(DB); DB.savings = L.map(([name, type, cap]) => ({ name, type, cap, bank: 'X', open: '2020-01-01' })); renderAll(); nav('placements'); setPlace('epargne');
@@ -54,6 +54,9 @@ const demo = (p, ui) => p.evaluate(`(()=>{document.querySelector('#splash')?.rem
   await p.evaluate(() => { closeSheet(); editSaving(-1); }); await p.waitForTimeout(80); await p.fill('#s_bank', 'Palatine'); await p.waitForTimeout(250);
   log('Logo introuvable : les initiales restent', await p.evaluate(() => !document.querySelector('.est-l img') && document.querySelector('.est-l .ini').textContent === 'BA'));
   await p.fill('#s_bank', 'Ma petite banque'); log('Banque inconnue : aucun logo, saisie libre', await p.evaluate(() => document.querySelector('.est-l').innerHTML === '' && document.querySelector('#s_bank').value === 'Ma petite banque'));
+
+  const own = await p.evaluate((k) => { closeSheet(); Estab.BRANDFETCH_ID = k; const mine = hzBrand('LCL'); delete DB.settings.brandfetchId; const app = hzBrand('LCL'); return { mine, app }; }, APPID);
+  log('Identifiant intégré : utilisé sans réglage, celui de Réglages passe avant', /^1id[\w-]+$/.test(APPID) && own.app.endsWith('?c=' + encodeURIComponent(APPID)) && own.mine.endsWith('?c=idTEST'), own);
 
   // ---------- 5. Champs nommés ----------
   const FORMS = ['editSaving(-1)', 'editSaving(0)', 'editLife(-1)', 'editPer(-1)', 'editPea()', 'editAsset(-1)', 'editAsset(0)', 'editCrowd(-1)', 'editExpense(-1)', 'editBudgets()', 'editResale(-1)', 'editLoan(-1)', 'editProperty(-1)', 'editGoal(-1)', 'editRecurring(-1)', 'editMov(0)', 'openRules()', 'openParams()', 'openSettings()', 'openTaxSettings()', 'openLegacy()', 'openProjection()', 'openDrive()', 'openImport()', "addOpFor(DB.assets[0].name,'Achat')", 'editLifeOp(DB.savings.findIndex(s=>s.life),-1)'];

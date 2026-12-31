@@ -12,7 +12,7 @@ const N = (s) => String(s || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g,
   await page.route(/brandfetch|coingecko/, (r) => { calls.push(r.request().url());
     if (/coins\/markets/.test(r.request().url())) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 'ripple', image: 'https://coin-images.coingecko.com/coins/images/44/large/xrp.png' }, { id: 'ripple2', image: 'https://evil.example/x.png' }]) });
     return r.fulfill({ status: 404, body: '' }); });
-  await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); DB.settings.onboarded = true; localStorage.removeItem('investco_logos'); LOGOS = {}; logoTried = false; DB.assets = []; DB.movements = []; DB.savings = [];
+  await page.evaluate(() => { document.querySelector('#splash')?.remove(); closeSheet(); Estab.BRANDFETCH_ID = ''; /* v38 : l'identifiant de l'appli est testé dans v38_2 */ DB.settings.onboarded = true; localStorage.removeItem('investco_logos'); LOGOS = {}; logoTried = false; DB.assets = []; DB.movements = []; DB.savings = [];
     DB.assets.push({ name: 'AM.P.NAS.-100 UC.ETF S ACC FCP', short: 'Amundi Nasdaq-100', ticker: 'PNAS', type: 'ETF', env: 'PEA', cur: 'EUR', price: 6.683, prev: 6.369, chg: 4.93, chgT: Date.now(), sellFee: 0.005, src: 'auto', isin: 'FR0013412038' },
       { name: 'XRP', ticker: 'XRP-EUR', type: 'Crypto', env: 'Revolut', cur: 'EUR', price: 0.7053, prev: 0.70636, chg: -0.15, chgT: Date.now(), sellFee: 0.01, src: 'auto' });
     DB.movements.push({ d: '2026-12-01', p: 'AM.P.NAS.-100 UC.ETF S ACC FCP', t: 'Achat', q: 32, pu: null, m: 210.93, f: 0, n: '' }, { d: '2026-09-12', p: 'XRP', t: 'Achat', q: 32.327685, pu: null, m: 38.59, f: 1.99, n: '' });
