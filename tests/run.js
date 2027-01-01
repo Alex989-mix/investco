@@ -12,6 +12,11 @@ let failed = 0;
 for (const [name, args] of [
   ['Calculs (finance.js)', [path.join(__dirname, 'finance.test.js')]],
   ['Lecture CSV (csvimport.js)', [path.join(__dirname, 'csvimport.test.js')]],
+  ['Tableaux des PDF (pdftable.js)', [path.join(__dirname, 'pdftable.test.js')]],
+  ['Documents de courtiers (brokers.js)', [path.join(__dirname, 'brokers.test.js')]],
+  ['Plateformes crypto (cryptofmt.js)', [path.join(__dirname, 'cryptofmt.test.js')]],
+  ['Projets de crowdfunding (crowdimp.js)', [path.join(__dirname, 'crowdimp.test.js')]],
+  ['Excel, OFX et QIF (filefmt.js)', [path.join(__dirname, 'filefmt.test.js')]],
   ['Registre des modules (modules.js)', [path.join(__dirname, 'modules.test.js')]],
   ['Bricks', [path.join(__dirname, 'bricks.test.js'), APP]],
   ['Autres modules', [path.join(__dirname, 'others.test.js'), APP]],
@@ -54,6 +59,9 @@ for (const [name, args] of [
   ['Lot 3 : ordinateur et tablette (v38)', [path.join(__dirname, 'v38_4.test.js'), APP]],
   ['Lot 4 : montants masqués et tuiles de l\'Accueil (v38)', [path.join(__dirname, 'v38_5.test.js'), APP]],
   ['Intérêts annuels à confirmer (v38)', [path.join(__dirname, 'v38_6.test.js'), APP]],
+  ['Lot 1 : import PDF dans toutes les sections (v39)', [path.join(__dirname, 'v39_1.test.js'), APP]],
+  ['Lot 2 : documents de courtiers (v39)', [path.join(__dirname, 'v39_2.test.js'), APP]],
+  ['Import : crypto, crowdfunding, Excel, colonnes retenues (v39, lots 3 et 4)', [path.join(__dirname, 'v39_3.test.js'), APP]],
   ['Import de relevés', [path.join(__dirname, 'import.test.js'), APP]],
   ['Mises à jour', [path.join(__dirname, 'update.test.js'), path.join(__dirname, 'fixtures', 'v16'), APP, path.join(tmp, 'serve')]],
 ]) {

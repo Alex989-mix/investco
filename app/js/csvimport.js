@@ -182,6 +182,9 @@
       const score = hits * 2 - numeric * 3 - dates * 3;
       if (hits >= 2 && score > bestScore) { bestScore = score; best = i; }
     });
+    // Titres inconnus : une ligne sans date ni nombre, suivie d'une ligne de même longueur avec une date et un montant
+    if (best < 0) for (let i = 0; i + 1 < Math.min(rows.length, 15); i++) { const r = rows[i], n = rows[i + 1];
+      if (r.length > 2 && r.length === n.length && r.filter((c) => String(c).trim()).length >= r.length - 1 && !r.some((c) => parseDate(c) || parseAmount(c) != null) && n.some((c) => parseDate(c)) && n.some((c) => !parseDate(c) && parseAmount(c) != null)) return i; }
     return best;
   }
 
@@ -197,8 +200,10 @@
     if (map.date < 0) map.date = pick((j) => P[j].dateRatio > 0.6, (j) => P[j].dateRatio - (has(hs[j], H.dateLow) ? 0.5 : 0) - j * 0.01);
     const used = (j) => Object.values(map).some((v) => v === j) || map.details.includes(j);
     // Débit / Crédit
-    map.debit = pick((j) => !used(j) && has(hs[j], H.debit) && !has(hs[j], H.credit) && P[j].numRatio > 0.5, (j) => -j);
-    map.credit = pick((j) => !used(j) && has(hs[j], H.credit) && !has(hs[j], H.debit) && P[j].numRatio > 0.5, (j) => -j);
+    map.debit = pick((j) => !used(j) && has(hs[j], H.debit) && !has(hs[j], H.credit) && (P[j].numRatio > 0.5 || !P[j].filled), (j) => -j);
+    map.credit = pick((j) => !used(j) && has(hs[j], H.credit) && !has(hs[j], H.debit) && (P[j].numRatio > 0.5 || !P[j].filled), (j) => -j);
+    // une des deux colonnes peut être vide (aucun crédit sur la période), jamais les deux
+    if (map.debit >= 0 && map.credit >= 0 && !P[map.debit].filled && !P[map.credit].filled) { map.debit = -1; map.credit = -1; }
     // Sens (D/C, debit/credit…) : par le titre ou par le contenu
     map.sens = pick((j) => !used(j) && P[j].sensRatio > 0.8 && P[j].distinct <= 4, (j) => (has(hs[j], H.sens) ? 2 : 0) + P[j].sensRatio);
     if (map.debit < 0 || map.credit < 0) {
@@ -226,6 +231,18 @@
     return { map, profiles: P };
   }
 
+  function signFromBalance(rows) {
+    const near = (a, b) => Math.abs(a - b) < 0.011, L = rows[0].date <= rows[rows.length - 1].date ? [rows, rows.slice().reverse()] : [rows.slice().reverse(), rows];
+    const ok = L.find((A) => A.every((x, i) => !i || near(Math.abs(x.balance - A[i - 1].balance), x.amount))); if (!ok) return;
+    const S = ok.map((x, i) => (i ? Math.sign(x.balance - ok[i - 1].balance) : 0));
+    ok.forEach((x, i) => { if (S[i] < 0) x.amount = -x.amount; if (!S[i]) x.unsure = true; }); // première ligne : solde d'avant inconnu
+  }
+  // Lignes dont le solde ne suit pas le montant : { n: lignes contrôlées, bad: lignes en désaccord }, null sans colonne de solde
+  function balanceBreaks(rows) {
+    const R = (rows || []).filter((r) => r.balance != null); if (R.length < 2 || R.length !== rows.length) return null;
+    const bad = (L) => L.filter((x, i) => i && Math.abs(L[i - 1].balance + x.amount - x.balance) > 0.011).length;
+    return { n: R.length - 1, bad: Math.min(bad(R), bad(R.slice().reverse())) };
+  }
   const SKIP_STATE = /(declin|refus|revert|cancel|annul|fail|echou|rejet)/;
   // Relevé bancaire complet → opérations { date, label, amount (signé : − dépense, + revenu) }
   function readBank(text, opts) {
@@ -258,6 +275,8 @@
       const bal = m.balance >= 0 ? parseAmount(r[m.balance], decOf(m.balance)) : null;
       out.push({ src, raw: r, date, label, amount: Math.round(amount * 100) / 100, currency: m.currency >= 0 ? String(r[m.currency] || '').toUpperCase() : 'EUR', balance: bal == null ? null : Math.round(bal * 100) / 100 });
     });
+    // Montants sans signe mais solde après chaque ligne : le sens se déduit de l'évolution du solde
+    if (out.length > 1 && m.debit < 0 && m.credit < 0 && m.sens < 0 && out.every((x) => x.amount > 0 && x.balance != null)) signFromBalance(out);
     const unsigned = out.length > 2 && m.debit < 0 && m.credit < 0 && m.sens < 0 && out.every((x) => x.amount > 0);
     return { rows: out, skipped, delim, headerRow: h, header, map: m, unsigned, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
   }
@@ -269,17 +288,17 @@
     eur: ['eur', '€', 'fiat', 'montant', 'amount', 'total', 'valeur', 'value', 'cost', 'cout', 'investi', 'spent', 'depense', 'paye'],
     price: ['prix', 'price', 'cours', 'rate', 'taux'],
     fee: ['frais', 'fee', 'commission'],
-    asset: ['asset', 'actif', 'crypto-monnaie', 'cryptomonnaie', 'coin', 'symbol', 'symbole', 'ticker', 'devise', 'currency'],
+    asset: ['asset', 'actif', 'crypto', 'token', 'jeton', 'coin', 'symbol', 'symbole', 'ticker', 'devise', 'currency'],
     state: ['state', 'statut', 'status', 'etat'],
   };
   // Type d'opération → Achat, Vente, Gratuit (bonus : coût nul) ou Ignorer (retrait vers un portefeuille, dépôt d'euros…)
   function cryptoKind(v) {
     const s = strip(v);
     if (!s) return null;
-    if (/(vente|sell|sale|cession|vendu)/.test(s)) return 'Vente';
+    if (/(vente|vendre|sell|sale|cession|vendu)/.test(s)) return 'Vente';
     if (/(bonus|parrain|referral|cashback|reward|recompense|cadeau|gift|airdrop|offert|promo|staking|interet)/.test(s)) return 'Gratuit';
-    if (/(retrait|withdraw|envoi|send|sent|transfert|transfer|sortie|depot|deposit|reception|receive|virement|frais|fee)/.test(s)) return 'Ignorer';
-    if (/(achat|buy|bought|purchase|dca|arrondi|round|recurr|programm|investissement|invest|epargne|ponctuel|instant|order|ordre)/.test(s)) return 'Achat';
+    if (/(retrait|withdraw|envoi|send|sent|transfert|transfer|sortie|depot|deposit|reception|receive|virement|frais|fee|envoy|recevoir|\brecu\b)/.test(s)) return 'Ignorer';
+    if (/(achat|achet|buy|bought|purchase|dca|arrondi|round|recurr|programm|investissement|invest|epargne|ponctuel|instant|order|ordre)/.test(s)) return 'Achat';
     return null;
   }
   function readCrypto(text, opts) {
@@ -316,7 +335,7 @@
     Object.assign(map, o.map || {});
     const sats = map.qty >= 0 && /sat/.test(hs[map.qty]);
     const dateOrd = dateOrder(data.map((r) => r[map.date]));
-    const out = []; let skipped = 0;
+    const out = []; let skipped = 0, apart = 0; // apart > 0 : les frais s'ajoutent au montant (quantité × prix = montant)
     data.forEach((r, src) => {
       const date = map.date >= 0 ? parseDate(r[map.date], dateOrd) : null;
       if (!date) { skipped++; return; }
@@ -329,10 +348,11 @@
       let kind = map.type >= 0 ? cryptoKind(r[map.type]) : null;
       if (!kind) kind = (q != null && q < 0) || (eur != null && eur > 0 && q != null && q < 0) ? 'Vente' : 'Achat';
       if (q == null && eur == null) { skipped++; return; }
+      if (kind === 'Achat' && fee > 0 && q && eur != null && price > 0) { const g = Math.abs(q) * price, e = Math.abs(eur); apart += Math.abs(g - e) < Math.abs(g - (e - fee)) ? 1 : -1; }
       out.push({ src, date, kind, q: q == null ? null : Math.abs(q), eur: eur == null ? null : Math.round(Math.abs(eur) * 100) / 100, fee: Math.round(fee * 100) / 100,
         asset: (map.asset >= 0 && isSym(r[map.asset]) ? normSym(r[map.asset]) : '') || (map.pair >= 0 ? splitPair(r[map.pair])[0] : '') || headSym, raw: map.type >= 0 ? String(r[map.type] || '') : '' });
     });
-    return { rows: out, skipped, delim, headerRow: h, header, map, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
+    return { rows: out, skipped, feeApart: apart > 0, delim, headerRow: h, header, map, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
   }
   // Fichier crypto plutôt que bancaire ? On regarde la STRUCTURE (titres de colonnes, quantités à 5+ décimales),
   // jamais les libellés : un relevé bancaire qui mentionne « Bitstack » reste un relevé bancaire.
@@ -475,11 +495,12 @@
   // Relevé de positions (aucune date d'achat) : reconnu pour expliquer quel fichier exporter
   function looksPositions(text) { const { h, hs } = stockHead(text); return h >= 0 && !hs.some((x) => /^date/.test(x)) && hs.some((x) => /(quantit|qte|quantity)/.test(x)) && hs.some((x) => /(buyingprice|pru|prix de revient)/.test(x)); }
   function readStocks(text, opts) {
-    const o = opts || {}, H0 = stockHead(text), { delim, rows, hs } = H0, h = H0.h, header = rows[h] || [];
+    const o = opts || {}, H0 = stockHead(text); if (o.any && H0.h < 0) { H0.h = findHeader(H0.rows); H0.hs = (H0.rows[H0.h] || []).map((x) => strip(x).trim()); } // sans code ISIN : colonnes confirmées à l'écran
+    const { delim, rows, hs } = H0, h = H0.h, header = rows[h] || [];
     const data = rows.slice(h + 1).filter((r) => r.length > 2), head = strip(rows.slice(0, Math.max(0, h)).map((r) => r.join(' ')).join(' '));
     const find = (...rx) => { for (const x of rx) { const j = hs.findIndex((c) => x.test(c)); if (j >= 0) return j; } return -1; };
     const map = Object.assign({ date: find(/^date (d')?oper/, /^date(?! (de )?valeur)/, /^date/), type: find(/^(operation|type d'operation|type|sens|nature)/), name: find(/^valeur$/, /^(libelle|nom|titre|instrument|designation|name)/),
-      isin: find(/\bisin\b/), qty: find(/^(quantit|qte|quantity)/), price: find(/^(cours|prix|price)/), net: find(/^montant net/, /^montant(?! brut)/, /^(net|amount|total)/, /^montant/), fee: find(/^(frais|courtage|commission|fee)/) }, o.map || {});
+      isin: find(/\bisin\b/), qty: find(/^(quantit|qte|quantity)/, /^(nombre|nb|parts|volume|shares)/), price: find(/^(cours|prix|price)/), net: find(/^montant net/, /^montant(?! brut)/, /^(net|amount|total)/, /^montant/), fee: find(/^(frais|courtage|commission|fee)/) }, o.map || {});
     const cell = (r, j) => (j >= 0 ? String(r[j] == null ? '' : r[j]).trim() : '');
     const dec = {}; ['qty', 'price', 'net', 'fee'].forEach((k) => { dec[k] = decimalOf(data.map((r) => cell(r, map[k]))); });
     const num = (r, k) => parseAmount(cell(r, map[k]), dec[k]), ord = dateOrder(data.map((r) => cell(r, map.date)));
@@ -651,7 +672,7 @@
     return { arbitrages: out, bad };
   }
 
-  const api = { looksPlainText, textLine, looksAvis, readAvis, normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
+  const api = { looksPlainText, textLine, looksAvis, readAvis, normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, balanceBreaks, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto, parisDay, decimalOf };
   root.CsvImp = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);

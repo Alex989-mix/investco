@@ -1,0 +1,26 @@
+// Reconstruction des tableaux d'un PDF (pdftable.js), sans navigateur : node tests/pdftable.test.js
+const T = require('../app/js/pdftable.js'), C = require('../app/js/csvimport.js'), F = require('./fixtures/releves_pdf.js');
+const out = []; const log = (t, ok, d) => { out.push(ok); console.log((ok ? 'OK  ' : 'BUG ') + t + (ok || d === undefined ? '' : '  →  ' + JSON.stringify(d))); };
+const read = (p) => T.read(p.map((x) => T.fromPdfjs(x)), '2027-01-20'), bank = (s) => C.readBank(s.text).rows.map((r) => [r.date, r.label, r.amount].join(' ')).join(' | ');
+let r = read(F.banque), s = r.sections[0], k = bank(s);
+log('Banque : débit négatif, crédit positif, d\'après la colonne', k === '2026-12-12 MUTUELLE EXEMPLE REF 11.12 DOSSIER 0000 -42 | 2026-12-28 MARTIN JEAN 60.5 | 2027-01-05 CHEQUE 0000123 -310', k);
+log('Banque : deux pages réunies, année déduite de la période (décembre 2026, janvier 2027)', r.sections.length === 1 && s.count === 3);
+log('Banque : solde de départ + opérations = solde final', s.opening === 1000 && s.closing === 708.5 && s.check && s.check.ok, s.check);
+const bad = F.banque.map((p) => p.map((i) => (i.str === '310,00' ? Object.assign({}, i, { str: '301,00' }) : i)));
+log('Banque : un montant faux est détecté par les soldes', read(bad).sections[0].check.ok === false && read(bad).sections[0].check.gap === -9, read(bad).sections[0].check);
+log('Texte vertical des marges et mentions légales écartés', !/12 345,67|bonne fin|capital/.test(s.text), s.text);
+r = read(F.deuxComptes);
+log('Deux comptes dans un PDF : deux tableaux séparés, soldes justes', r.sections.length === 2 && /COMPTE COURANT/.test(r.sections[0].title) && /LIVRET A/.test(r.sections[1].title) && r.sections.every((x) => x.check.ok), r.sections.map((x) => [x.title, x.check]));
+log('Le livret est reconnu comme épargne, pas le compte courant', C.looksSaving(r.sections[1].text) && !C.looksSaving(r.sections[0].text));
+k = C.readStocks(read(F.bourse).sections[0].text); log('Bourse : historique lu comme un CSV, enveloppe PEA', C.looksStocks(read(F.bourse).sections[0].text) && k.env === 'PEA' && k.rows.map((x) => [x.kind, x.isin, x.q, x.m, x.fee].join(' ')).join('|') === 'Achat FR001400U5Q4 63 395.89 0|Vente FR0000120271 10 551 1.99', k.rows);
+log('Crypto : frais en plus du montant, reconnus par le prix', C.readCrypto(read(F.crypto).sections[0].text).feeApart === true && C.readCrypto('Date;Type;Crypto;Quantité;Prix;Montant;Frais\n12/09/2026;Achat;XRP;10;1,00;11,00;1,00').feeApart === false);
+k = C.readCrypto(read(F.crypto).sections[0].text).rows.map((x) => [x.date, x.kind, x.asset, x.q, x.eur, x.fee].join(' ')).join('|'); log('Crypto : nom, quantité, montant et frais', k === '2026-09-12 Achat XRP 32.327685 38.59 1.99|2026-10-01 Achat BTC 0.001234 100 1', k);
+k = C.readLife(read(F.vie).sections[0].text); log('Assurance-vie : situation datée, valeur et parts par support', k.mode === 'situation' && k.date === '2026-11-30' && k.positions.map((x) => [x.support, x.value, x.units].join(' ')).join('|') === 'Fonds en euros Exemple 8000 |ETF MONDE EXEMPLE 3012 120', k);
+r = read(F.dateCoupee); k = bank(r.sections[0]); log('Dates sur deux lignes, récapitulatif écarté, titres sur deux lignes', r.sections.length === 1 && k === '2026-07-01 Interest payment 1.24 | 2026-08-03 Plan DE0008430026 EXEMPLE -50', [r.sections.length, k]);
+k = bank(read(F.centre).sections[0]); log('Titres étagés et date centrée : libellé complet, bon sens', k === '2026-11-02 Carte épicerie avec un libellé très long passé sur deux lignes -1012.5 | 2026-11-03 Virement M. Exemple 75', k);
+log('PDF scanné : signalé comme vide', read(F.scan).empty === true && !read(F.banque).empty);
+log('Aucun tableau : texte ligne par ligne', read(F.texte).sections.length === 0 && /CARTE EPICERIE/.test(read(F.texte).plain));
+k = C.readBank('Date;Libellé;Montant;Solde\n02/11/2026;A;10,00;110,00\n03/11/2026;B;30,00;80,00\n04/11/2026;C;5,00;85,00').rows; log('Montants sans signe : sens déduit du solde, première ligne à vérifier', k.map((x) => x.amount).join() === '10,-30,5' && k[0].unsure === true && !k[1].unsure, k.map((x) => x.amount));
+k = C.readBank('Date;Libellé;Débit;Crédit\n02/11/2026;A;10,00;\n03/11/2026;B;30,00;').rows; log('Aucun crédit sur la période : les débits restent des débits', k.map((x) => x.amount).join() === '-10,-30', k.map((x) => x.amount));
+k = ['2026-12-28', '2027-01-05', '2027-01-15'].map((d) => T.withYear({ d: +d.slice(8), m: +d.slice(5, 7), y: null }, '2027-01-10')).join(); log('Année d\'une date « JJ/MM »', k === '2026-12-28,2027-01-05,2027-01-15', k);
+process.exitCode = out.every(Boolean) ? 0 : 1;
