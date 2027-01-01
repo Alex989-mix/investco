@@ -197,8 +197,10 @@
     if (map.date < 0) map.date = pick((j) => P[j].dateRatio > 0.6, (j) => P[j].dateRatio - (has(hs[j], H.dateLow) ? 0.5 : 0) - j * 0.01);
     const used = (j) => Object.values(map).some((v) => v === j) || map.details.includes(j);
     // Débit / Crédit
-    map.debit = pick((j) => !used(j) && has(hs[j], H.debit) && !has(hs[j], H.credit) && P[j].numRatio > 0.5, (j) => -j);
-    map.credit = pick((j) => !used(j) && has(hs[j], H.credit) && !has(hs[j], H.debit) && P[j].numRatio > 0.5, (j) => -j);
+    map.debit = pick((j) => !used(j) && has(hs[j], H.debit) && !has(hs[j], H.credit) && (P[j].numRatio > 0.5 || !P[j].filled), (j) => -j);
+    map.credit = pick((j) => !used(j) && has(hs[j], H.credit) && !has(hs[j], H.debit) && (P[j].numRatio > 0.5 || !P[j].filled), (j) => -j);
+    // une des deux colonnes peut être vide (aucun crédit sur la période), jamais les deux
+    if (map.debit >= 0 && map.credit >= 0 && !P[map.debit].filled && !P[map.credit].filled) { map.debit = -1; map.credit = -1; }
     // Sens (D/C, debit/credit…) : par le titre ou par le contenu
     map.sens = pick((j) => !used(j) && P[j].sensRatio > 0.8 && P[j].distinct <= 4, (j) => (has(hs[j], H.sens) ? 2 : 0) + P[j].sensRatio);
     if (map.debit < 0 || map.credit < 0) {
@@ -226,6 +228,18 @@
     return { map, profiles: P };
   }
 
+  function signFromBalance(rows) {
+    const near = (a, b) => Math.abs(a - b) < 0.011, L = rows[0].date <= rows[rows.length - 1].date ? [rows, rows.slice().reverse()] : [rows.slice().reverse(), rows];
+    const ok = L.find((A) => A.every((x, i) => !i || near(Math.abs(x.balance - A[i - 1].balance), x.amount))); if (!ok) return;
+    const S = ok.map((x, i) => (i ? Math.sign(x.balance - ok[i - 1].balance) : 0));
+    ok.forEach((x, i) => { if (S[i] < 0) x.amount = -x.amount; if (!S[i]) x.unsure = true; }); // première ligne : solde d'avant inconnu
+  }
+  // Lignes dont le solde ne suit pas le montant : { n: lignes contrôlées, bad: lignes en désaccord }, null sans colonne de solde
+  function balanceBreaks(rows) {
+    const R = (rows || []).filter((r) => r.balance != null); if (R.length < 2 || R.length !== rows.length) return null;
+    const bad = (L) => L.filter((x, i) => i && Math.abs(L[i - 1].balance + x.amount - x.balance) > 0.011).length;
+    return { n: R.length - 1, bad: Math.min(bad(R), bad(R.slice().reverse())) };
+  }
   const SKIP_STATE = /(declin|refus|revert|cancel|annul|fail|echou|rejet)/;
   // Relevé bancaire complet → opérations { date, label, amount (signé : − dépense, + revenu) }
   function readBank(text, opts) {
@@ -258,6 +272,8 @@
       const bal = m.balance >= 0 ? parseAmount(r[m.balance], decOf(m.balance)) : null;
       out.push({ src, raw: r, date, label, amount: Math.round(amount * 100) / 100, currency: m.currency >= 0 ? String(r[m.currency] || '').toUpperCase() : 'EUR', balance: bal == null ? null : Math.round(bal * 100) / 100 });
     });
+    // Montants sans signe mais solde après chaque ligne : le sens se déduit de l'évolution du solde
+    if (out.length > 1 && m.debit < 0 && m.credit < 0 && m.sens < 0 && out.every((x) => x.amount > 0 && x.balance != null)) signFromBalance(out);
     const unsigned = out.length > 2 && m.debit < 0 && m.credit < 0 && m.sens < 0 && out.every((x) => x.amount > 0);
     return { rows: out, skipped, delim, headerRow: h, header, map: m, unsigned, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
   }
@@ -269,7 +285,7 @@
     eur: ['eur', '€', 'fiat', 'montant', 'amount', 'total', 'valeur', 'value', 'cost', 'cout', 'investi', 'spent', 'depense', 'paye'],
     price: ['prix', 'price', 'cours', 'rate', 'taux'],
     fee: ['frais', 'fee', 'commission'],
-    asset: ['asset', 'actif', 'crypto-monnaie', 'cryptomonnaie', 'coin', 'symbol', 'symbole', 'ticker', 'devise', 'currency'],
+    asset: ['asset', 'actif', 'crypto', 'token', 'jeton', 'coin', 'symbol', 'symbole', 'ticker', 'devise', 'currency'],
     state: ['state', 'statut', 'status', 'etat'],
   };
   // Type d'opération → Achat, Vente, Gratuit (bonus : coût nul) ou Ignorer (retrait vers un portefeuille, dépôt d'euros…)
@@ -651,7 +667,7 @@
     return { arbitrages: out, bad };
   }
 
-  const api = { looksPlainText, textLine, looksAvis, readAvis, normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
+  const api = { looksPlainText, textLine, looksAvis, readAvis, normSym, splitPair, readStocks, looksStocks, looksPositions, stockKind, stockType, matchOps, lifeKind, lifeLeg, looksLife, readLife, lifePairArbitrages, savingKind, looksSaving, balanceInfo, balanceBreaks, decode, parseCSV, detectDelim, parseAmount, parseDate, dateOrder, findHeader, mapBank, readBank, readCrypto, cryptoKind, looksCrypto };
   root.CsvImp = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : this);
