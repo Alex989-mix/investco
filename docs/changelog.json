@@ -2,6 +2,63 @@
   "_lisezmoi": "Historique des versions destiné aux utilisateurs (vouvoiement). Ajoutez la nouvelle version EN TÊTE de la liste. 'guide' : true si le guide utilisateur a été modifié dans cette version, avec la liste des sections concernées dans 'guideChanges'. Les notes affichées dans l'application restent dans app/version.js.",
   "versions": [
     {
+      "version": "38.0",
+      "date": "2027-01-01",
+      "title": "Version ordinateur, montants masqués, Accueil à votre choix",
+      "highlights": [
+        {
+          "type": "new",
+          "text": "Nouveau sur ordinateur et tablette : le menu est sur le côté et les pages s'affichent en colonnes. L'affichage sur téléphone reste le même."
+        },
+        {
+          "type": "new",
+          "text": "L'œil de l'Accueil masque vos montants sur tous les écrans. Touchez deux fois le grand montant d'une page pour les masquer ou les afficher. Ce choix reste sur votre appareil."
+        },
+        {
+          "type": "new",
+          "text": "Le crayon de l'Accueil règle l'ordre des tuiles et masque celles que vous ne voulez pas voir. Votre patrimoine total ne change pas."
+        },
+        {
+          "type": "new",
+          "text": "Du 1er janvier au 31 mars, « À faire » propose les intérêts de l'année pour chaque livret. Vous vérifiez le montant calculé, puis vous confirmez."
+        },
+        {
+          "type": "new",
+          "text": "Les logos de 81 banques, assureurs et plateformes s'affichent sans réglage. Brandfetch fournit les images et ne reçoit ni montant ni nom de compte."
+        },
+        {
+          "type": "improved",
+          "text": "L'argent investi n'est plus compté comme une dépense. Budget et Analyse affichent les mêmes chiffres : entrées, dépenses, investi et épargné."
+        },
+        {
+          "type": "improved",
+          "text": "La courbe de l'Accueil ne montre que vos données enregistrées, avec des dates, des montants et les périodes « Jour » et « Semaine ». Les pointillés ont disparu."
+        },
+        {
+          "type": "improved",
+          "text": "Le gain des cryptos se calcule hors frais d'achat. Les frais restent visibles sur la fiche, et le calcul des impôts ne change pas."
+        },
+        {
+          "type": "improved",
+          "text": "Les textes ont sept tailles au lieu de 27. L'affichage s'adapte quand vous agrandissez le texte, et chaque champ a un nom pour les lecteurs d'écran."
+        },
+        {
+          "type": "fixed",
+          "text": "Le portefeuille de votre plateforme de crowdfunding compte dans Projets, et non plus dans Épargne. Votre patrimoine net ne change pas."
+        }
+      ],
+      "migration": "La mise à jour ajoute les relevés de la journée, gardés 7 jours. Vos données et votre choix de design ne changent pas.",
+      "guide": true,
+      "guideChanges": [
+        "Toutes les captures ont été refaites",
+        "01 · Ordinateur : le menu sur le côté",
+        "04 · Épargne : la confirmation des intérêts de l'année",
+        "07 · Budget : l'argent investi à part",
+        "09 · Accueil : les montants masqués, l'ordre des tuiles et la courbe",
+        "10 · Questions : ce que reçoit Brandfetch"
+      ]
+    },
+    {
       "version": "37.0",
       "date": "2026-12-25",
       "title": "Des tuiles qui ont chacune leur dessin, des messages plus clairs",

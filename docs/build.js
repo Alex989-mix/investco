@@ -13,7 +13,7 @@ const cur = CL[0];
 if (cur.version !== appVersion) { console.error(`✗ docs/changelog.json (${cur.version}) ne correspond pas à app/version.js (${appVersion}) : ajoutez la version en tête du changelog.`); process.exit(1); }
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const edition = (d) => { const [y, m] = d.split('-'); return MOIS[+m - 1] + ' ' + y; };
-const dateFr = (d) => { const [y, m, j] = d.split('-'); return `${+j} ${MOIS[+m - 1]} ${y}`; };
+const dateFr = (d) => { const [y, m, j] = d.split('-'); return `${+j === 1 ? "1er" : +j} ${MOIS[+m - 1]} ${y}`; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»');
 
 // ---------- 1. Captures de l'application (données d'exemple, date figée) ----------
@@ -35,7 +35,8 @@ async function shots(browser) {
       close() {} };
   });
   const page = await ctx.newPage();
-  await page.clock.setFixedTime(new Date(cur.date + 'T10:00:00+02:00'));
+  // v38 : date des captures fixe (milieu de mois rempli, hors période des intérêts annuels), indépendante de la date de publication
+  await page.clock.setFixedTime(new Date('2026-12-23T10:00:00+01:00'));
   await page.goto('https://app.local/index.html'); await page.waitForTimeout(1500);
   // v36 : captures dans le nouveau design (réglage « Nouveau design »)
   await page.evaluate(() => { DB.settings.ui = 'hz'; renderAll(); const st = document.createElement('style'); st.textContent = '#toast{display:none!important}'; document.head.appendChild(st); }); await page.waitForTimeout(400);
@@ -47,7 +48,7 @@ async function shots(browser) {
   await page.evaluate(() => onboardCompose()); await shot('composer', '#sheet');
   await page.evaluate(() => {
     closeSheet(); document.querySelector('#splash')?.remove();
-    DB.settings.onboarded = true; DB.settings.lastBackup = ymd(today());
+    DB.settings.onboarded = true; DB.history = []; DB.settings.lastBackup = ymd(today());
     DB.goals = [{ id: 'g1', name: 'Épargne de précaution', target: 25000, deadline: ymd(addMonths(today(), 12)), accounts: ['Livret A', 'LDDS'] }];
     DB.settings.catBudgets = { Courses: 300, Restau: 100, Loisirs: 80 };
     const m = ymKey(today());
@@ -119,9 +120,9 @@ async function shots(browser) {
   await page.evaluate(() => closeSheet());
   await page.evaluate(() => { if (window.Chart && Chart.defaults) Chart.defaults.animation = false; nav('analyse'); drawCashflow(); const c = document.querySelector('#cfchart'); const card = c && c.closest('.card'); const t = card && (card.previousElementSibling && card.previousElementSibling.classList.contains('grp') ? card.previousElementSibling : card); if (t) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 80); });
   await page.waitForTimeout(800); await shot('cashflow', null, top);
-  // v34 : courbe du patrimoine sur l'Accueil (points de fin de mois d'exemple + photo du jour)
-  await page.evaluate(() => { dailySnap(); const t = DB.history[DB.history.length - 1], base = t.net; DB.history = DB.history.filter((h) => !h.r);
-    for (let k = 12; k >= 1; k--) { const R = Fin.addMonthsYmd(ymd(today()).slice(0, 7) + '-01', -k + 1), eve = ymd(new Date(pd(R).getTime() - 864e5)); DB.history.push({ d: eve, net: Math.round(base * (0.9 + 0.1 * (12 - k) / 12) + 400 * Math.sin(k)), r: 1 }); }
+  // v34 : courbe du patrimoine sur l'Accueil (points de fin de mois d'exemple + photo du jour ; v38 : sans r:1, qui n'est plus affiché)
+  await page.evaluate(() => { window.hasExample = () => false; /* v38 : les exemples servent ici de données réelles */ dailySnap(); const t = DB.history[DB.history.length - 1], base = t.net; DB.history = DB.history.filter((h) => !h.r);
+    for (let k = 12; k >= 1; k--) { const R = Fin.addMonthsYmd(ymd(today()).slice(0, 7) + '-01', -k + 1), eve = ymd(new Date(pd(R).getTime() - 864e5)); DB.history.push({ d: eve, net: Math.round(base * (0.9 + 0.1 * (12 - k) / 12) + 400 * Math.sin(k)) }); }
     DB.history.sort((x, y) => (x.d < y.d ? -1 : 1)); DB.settings.histBuilt = true; histPer = '1A'; nav('dash'); renderDash(); const c = document.querySelector('#v-dash .hist'); window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 80); });
   await page.waitForTimeout(300); await shot('courbe', null, top);
   await page.evaluate(() => window.scrollTo(0, 0)); await shot('tableau', null, top);
@@ -169,13 +170,13 @@ ol{margin:1.5mm 0 0 5mm}li{margin-bottom:1mm}
 <div class="title">${esc(cur.title)}</div><div class="date">Publiée le ${dateFr(cur.date)}</div>
 <h2>Ce qui change</h2>
 ${cur.highlights.map((h) => `<div class="item"><span class="tag" style="background:${TYPES[h.type][1]}">${TYPES[h.type][0]}</span><p>${esc(h.text)}</p></div>`).join('')}
-${cur.migration ? `<div class="box b2"><b>Vos données.</b> ${esc(cur.migration)}</div>` : ''}
 <div class="foot"><span>Patrimeo, notes de version ${esc(cur.version)}</span><span>1 / 2</span></div>
 </section><section class="page">
 <span class="logo"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F7931A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/></svg></i>Patrimeo</span>
 <h2 style="margin-top:10mm">Installer la mise à jour</h2>
 <div class="box b1">La mise à jour est proposée automatiquement à l'ouverture de l'application.<ol><li>Touchez le bandeau orange <b>« Nouvelle version »</b>.</li><li>L'application redémarre et affiche l'écran <b>Nouveautés de la version ${esc(cur.version)}</b>.</li></ol>
 <div style="margin-top:2mm">Une copie de sécurité de vos données est réalisée juste avant, et elle est restaurable dans <b>Réglages › Sauvegardes de sécurité</b>. Pour forcer la vérification : <b>Réglages › Vérifier les mises à jour</b>.</div></div>
+${cur.migration ? `<div class="box b2"><b>Vos données.</b> ${esc(cur.migration)}</div>` : ''}
 <h2>Guide utilisateur</h2>
 <div class="box b2">${cur.guide ? `Le guide utilisateur a été mis à jour pour cette version (<b>Guide utilisateur v${esc(cur.version)}</b>) :<ol>${(cur.guideChanges || []).map((g) => `<li>${esc(g)}</li>`).join('')}</ol>` : `Le guide utilisateur reste valable sans changement ; ses captures d'écran ont été actualisées pour la version ${esc(cur.version)}.`}</div>
 ${prev.length ? `<h2>Versions précédentes</h2><div class="hist">${prev.map((v) => `<b>${esc(v.version)}</b><span>${dateFr(v.date)}. ${esc(v.title)}</span>`).join('')}</div>` : ''}

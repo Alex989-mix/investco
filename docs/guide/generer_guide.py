@@ -137,13 +137,13 @@ TOC = [('01', "Installer l'appli", 'Android, iPhone, ordinateur', 3), ('02', 'Vo
        ('04', 'Épargne, assurance-vie et PER', 'Quinzaines, contrats, retraite', 7), ('05', 'Bourse et crypto', 'PEA, dividendes, direct', 12), ('06', 'Importer vos relevés', 'Banques, plateformes, assureurs', 13),
        ('07', 'Budget', 'Prévu et réel, récurrentes', 16), ('08', 'Immobilier et projets', 'Biens, crédits, crowdfunding', 17), ('09', 'Accueil, analyse et sécurité', 'Courbe, projection, transmission', 20),
        ('10', 'Questions fréquentes', 'Confidentialité, appareils', 24), ('11', 'Informations importantes', 'Limites et avertissements', 25)]
-pages.append(('tocp', '<div class="toc"><h2>Sommaire</h2><p class="intro">Le guide a onze chapitres. Commencez par les deux premiers, puis lisez ceux de vos modules. Les écrans montrés sont ceux du nouveau design, à activer dans Réglages.</p><div class="list">'
+pages.append(('tocp', '<div class="toc"><h2>Sommaire</h2><p class="intro">Le guide a onze chapitres. Commencez par les deux premiers, puis lisez ceux de vos modules. Les écrans montrés sont ceux du nouveau design. Il s\'active dans Réglages si vous utilisez encore l\'ancien.</p><div class="list">'
   + ''.join(f'<div class="it"><span class="num">{n}</span><div><b>{t}</b><span>{d}</span></div><span class="pg">{p}</span></div>' for n, t, d, p in TOC) + '''</div></div>
   <div class="prof"><h3>Votre parcours</h3><div class="p"><b>Épargnant</b><span>02 · 04 · 07</span></div><div class="p"><b>Bourse</b><span>02 · 05 · 06</span></div><div class="p"><b>Immobilier</b><span>02 · 08</span></div><div class="p"><b>Tout</b><span>Tout le guide</span></div></div>'''))
 # 3 · 01 installer
 OS = [('Android', 'Chrome', ["Ouvrez le lien d'accès dans <b>Chrome</b>.", 'Menu <span class="k">⋮</span> › <b>Installer l\'application</b>.', 'Lancez Patrimeo depuis son icône.']),
       ('iPhone', 'Safari', ["Ouvrez le lien d'accès dans <b>Safari</b>.", '<span class="k">Partager</span> › <b>Sur l\'écran d\'accueil</b>.', 'Lancez Patrimeo depuis son icône.']),
-      ('Ordinateur', 'Chrome, Edge, Safari', ["Ouvrez le lien d'accès.", 'Chrome et Edge proposent de l\'installer.', 'Chaque appareil garde ses propres données.'])]
+      ('Ordinateur', 'Chrome, Edge, Safari', ["Ouvrez le lien d'accès.", 'Chrome et Edge proposent de l\'installer.', 'Le menu passe sur le côté et les pages en colonnes.', 'Chaque appareil garde ses propres données.'])]
 opener('01', 'Socle commun', "Installer<br>l'appli", "Une application web qui s'installe sur votre écran d'accueil, sans passer par un store.", 'accueil.png',
   '<div class="os" style="clear:both;margin-top:14mm">' + ''.join(f'<div class="o"><span class="ico">{I("screen" if i == 2 else "phone")}</span><h4>{a}</h4><p class="small" style="margin-bottom:3mm">{b}</p><ol>' + ''.join(f'<li>{x}</li>' for x in L) + '</ol></div>' for i, (a, b, L) in enumerate(OS)) + '</div>'
   + figs([('Hors ligne', "L'appli s'ouvre sans réseau. Seuls les cours ont besoin d'une connexion."), ('Mises à jour', 'Touchez le bandeau orange « Nouvelle version ».'), ('Sauvegarde', 'L\'appli copie vos données avant chaque mise à jour.')]), h=0, short=True)
@@ -164,7 +164,7 @@ opener('03', 'Socle commun', 'Premiers<br>réglages', "Indiquez vos données de 
   "<h3>Partir de vos données</h3><p>Avec <b>Partir de mes données</b>, l'appli démarre avec un compte courant vide. Les exemples sont effacés.</p>"
   + '<h3 style="clear:both;margin-top:10mm">Votre situation fiscale</h3><p>Ouvrez <span class="path">Réglages › Ma fiscalité</span> et renseignez ces cinq points :</p>'
   + rows([("Tranche d'imposition", 'Votre TMI, sur votre avis d\'impôt : 0, 11, 30, 41 ou 45 %.'), ('Crypto, compte-titres', 'Prélèvement forfaitaire unique (PFU) ou barème.'), ('Crowdfunding', 'PFU ou barème pour les intérêts.'), ('Achat-revente', 'Ventes occasionnelles ou activité (micro-BIC).'), ('Foyer fiscal', 'Personne seule ou couple : abattement de l\'assurance-vie après 8 ans.')])
-  + '<h3>Le nouveau design</h3><p>Dans <span class="path">Réglages › Nouveau design</span>, activez l\'interrupteur pour afficher l\'appli en tuiles. Vos données ne changent pas. Ce guide décrit cet affichage. Éteignez l\'interrupteur pour revenir à l\'ancien.</p>'
+  + '<h3>Le nouveau design</h3><p>Dans <span class="path">Réglages › Nouveau design</span>, un interrupteur affiche l\'appli en tuiles. Il est activé sur une nouvelle installation. Vos données ne changent pas. Éteignez-le pour revenir à l\'ancien design. Ce guide décrit le nouveau.</p>'
   + tip('Taux à jour', 'L\'appli fournit les taux des livrets, les plafonds et les prélèvements avec leur date. Consultez-les dans Réglages › Ma fiscalité › Paramètres réglementaires.'), h=30)
 # 7 · 04 épargne
 opener('04', 'Module Épargne réglementée', 'Épargne<br>et livrets', 'Vos livrets, PEL, assurance-vie et liquidités, avec les intérêts de l\'année.', 'epargne.png',
@@ -175,6 +175,7 @@ cont('04', 'Épargne et livrets', None,
   '<h3>Les intérêts à la quinzaine</h3><p style="max-width:150mm">Sur les livrets réglementés (Livret A, LDDS, LEP, Livret Jeune, CEL), les intérêts se calculent par quinzaine, du 1<sup>er</sup> au 15 et du 16 à la fin du mois.</p>'
   + QZ + figs([('Versement', 'Il rapporte dès la quinzaine suivante. Versé le 10 mars, il rapporte dès le 16.'), ('Retrait', 'Il cesse de rapporter dès le début de la quinzaine en cours.')], 'two')
   + tip('Le bon réflexe', 'Versez le 15 ou le dernier jour du mois, retirez le 1<sup>er</sup> ou le 16. Les intérêts sont versés le 31 décembre.')
+  + '<h3>Ajouter les intérêts de l\'année</h3><p>Du 1<sup>er</sup> janvier au 31 mars, <b>À faire</b> propose les intérêts calculés pour chaque compte. Comparez avec votre relevé, corrigez le montant si besoin, puis touchez <b>Confirmer</b>. Si votre solde les contient déjà, cochez « Déjà compris dans le solde ».</p>'
   + '<h3>Comptes au jour le jour</h3><p>Livrets bancaires, assurance-vie et portefeuilles de plateforme rapportent chaque jour le taux annuel divisé par le nombre de jours de l\'année.</p>'
   + '<h3>Les aides de l\'appli</h3><p>Dans l\'appli, touchez les boutons <span class="k">?</span> à côté des titres. Votre saisie en cours est conservée.</p>')
 # 8 bis · 04 assurance-vie (v28)
@@ -201,12 +202,12 @@ cont('04', 'Retraite (PER)', 'per.png',
 opener('05', 'Modules Bourse et Crypto', 'Bourse<br>et crypto', "Vos titres regroupés par enveloppe, avec leur logo, la variation du jour et le gain depuis l'achat.", 'pea.png',
   '<div style="height:12mm"></div>' + figs([('150 000 €', 'Plafond de versements du PEA.'), ('5 ans', 'Avant 5 ans, un retrait clôture le PEA.'), ('En direct', 'Les cours crypto se mettent à jour en continu.')])
   + '<div class="cols"><div><h3 class="first">Ajouter un titre</h3><p><span class="path">Placements › Bourse › Ajouter</span> : nom, symbole et enveloppe. Un ETF parisien se saisit avec son code Euronext, par exemple <b>CW8</b>.</p><h3>Suivre vos titres</h3><p>Touchez un titre pour ouvrir sa fiche : prix moyen, frais, <b>seuils de revente</b>, opérations. La <b>croix</b> supprime une opération. Glissez l\'écran vers le bas pour actualiser.</p></div>'
-  + '<div><h3 class="first">Lire la page</h3><p>La <b>barre</b> montre la part de chaque enveloppe. Les boutons « Actions et fonds » et « Crypto » filtrent la liste. Logos : identifiant <b>Brandfetch</b> gratuit dans Réglages.</p><h3>La fiche PEA</h3><p>Indiquez l\'ouverture et vos versements. L\'appli calcule le plafond restant, les liquidités et l\'âge.</p><h3>Dividendes</h3><p><span class="path">Ajouter › Opération › Dividende</span>, montant net reçu. Le total apparaît dans l\'écran « Impôts ».</p></div></div>'
+  + '<div><h3 class="first">Lire la page</h3><p>La <b>barre</b> montre la part de chaque enveloppe. Les boutons « Actions et fonds » et « Crypto » filtrent la liste. Les logos s\'affichent sans réglage. Pour les cryptos, le gain se calcule hors frais d\'achat.</p><h3>La fiche PEA</h3><p>Indiquez l\'ouverture et vos versements. L\'appli calcule le plafond restant, les liquidités et l\'âge.</p><h3>Dividendes</h3><p><span class="path">Ajouter › Opération › Dividende</span>, montant net reçu. Le total apparaît dans l\'écran « Impôts ».</p></div></div>'
   + tip('Astuce', 'Pour ne voir que vos cryptos, masquez la Bourse dans Réglages › Modules.'), h=0)
 # 10 · 06 import
 opener('06', 'Module Import de relevés', 'Importer<br>vos relevés', 'Importez le relevé de votre banque au lieu de tout saisir. L\'appli reconnaît le format.', 'import_banque.png',
   st([('Exporter', 'Depuis votre banque, téléchargez vos opérations en CSV ou votre relevé en PDF.'), ('Importer', '<span class="path">Ajouter › Importer un relevé › Choisir un fichier</span>.'), ('Vérifier', 'Chaque ligne reçoit un type et une catégorie, modifiables. La croix retire une ligne.'), ('Valider', 'Touchez Importer.')])
-  + figs([('Doublons', 'L\'appli ignore les opérations déjà importées.'), ('Investissements', 'Les virements vers vos plateformes vont en « Investissement ».'), ('Formats lus', 'Débit / crédit, montant signé, dates françaises ou anglaises.')]), top=120, h=30)
+  + figs([('Doublons', 'L\'appli ignore les opérations déjà importées.'), ('Investissements', 'Les virements vers vos plateformes vont en « Investissement », à part des dépenses.'), ('Formats lus', 'Débit / crédit, montant signé, dates françaises ou anglaises.')]), top=120, h=30)
 # 11 · 06 suite
 cont('06', 'Importer vos relevés', 'import_bitstack.png',
   '<h3>Export d\'une plateforme crypto</h3><p>Exemple avec Bitstack :</p>' + st([('Demander l\'export', 'Compte › Documents › Déclaration fiscale : le fichier arrive par e-mail.'), ('Importer le CSV', 'L\'appli ouvre l\'onglet Plateforme.'), ('Vérifier et valider', 'Chaque crypto (Bitcoin, XRP…) a sa ligne, créée si besoin.')])
@@ -225,7 +226,7 @@ opener('07', 'Module Budget', 'Budget', 'Vos dépenses du mois, vos dépenses r�
   '<h3>Fixer vos budgets</h3><p>Touchez <b>Budgets</b> et donnez un montant à chaque catégorie. Une catégorie dépassée s\'affiche en rouge et en premier. L\'Accueil la signale dans « À faire ».</p>'
   + figs([('Prévu et réel', 'Chaque catégorie a une barre, avec le reste ou le dépassement.'), ('Récurrentes', 'L\'appli enregistre le loyer et les abonnements à chaque échéance.'), ('Automatique', 'L\'appli classe les libellés. Vos règles passent en priorité.')])
   + '<div class="cols"><div><h3 class="first">Dépenses récurrentes</h3><p>Ouvrez <b>Tous les mois</b> en bas de l\'écran, puis <b>Ajouter</b>. L\'appli repère aussi celles qui reviennent chaque mois et vous propose de les ajouter.</p></div><div><h3 class="first">Vos règles</h3><p><span class="path">Réglages › Ma fiscalité › Règles de catégories</span> : par exemple « boulangerie » vers Courses.</p></div></div>'
-  + tip('Investissements à part', 'L\'écran Analyse sépare la part investie (« dont X € investis ») de vos dépenses courantes.'), h=28)
+  + tip('Investissements à part', 'L\'argent investi n\'est pas une dépense. Budget et Analyse affichent les entrées, les dépenses, l\'investi et l\'épargné.'), h=28)
 # 13 · 08 immobilier
 opener('08', 'Modules Immobilier et Projets', 'Immobilier<br>et projets', 'Vos biens, leurs loyers et leurs crédits, puis vos projets de financement participatif.', 'immo.png',
   '<h3>Ajouter un bien</h3><p><span class="path">Placements › Immobilier › Bien</span>, puis le régime : résidence principale, location nue ou LMNP.</p>'
@@ -248,7 +249,7 @@ cont('08', 'Projets', 'bricks_detail.png',
 # 16 · 09 accueil
 opener('09', 'Socle · Analyse · Achat-revente', 'Accueil, analyse<br>et sécurité', 'Votre patrimoine net, sa variation du jour et sa variation depuis le 1<sup>er</sup> janvier.', 'tuiles.png',
   '<div style="height:26mm"></div>' + figs([('Disponible', 'Livrets et comptes, exprimés en mois de dépenses.'), ('Revenus passifs', 'Intérêts, crowdfunding et dividendes, par mois.'), ('Épargné', 'Ce mois-ci, face à votre moyenne.')])
-  + '<div class="cols"><div><h3 class="first">Un Accueil en tuiles</h3><p>Votre patrimoine et sa courbe sont en tête. Les tuiles montrent où est votre argent, avec un dessin par catégorie : votre part du bien, vos livrets, les 8 ans de l\'assurance-vie. Touchez une tuile pour l\'ouvrir. <b>À faire</b> regroupe les alertes et vos <b>objectifs</b>. Les trois chiffres ci-dessus sont dans <b>Plus de détails</b>.</p></div>'
+  + '<div class="cols"><div><h3 class="first">Un Accueil en tuiles</h3><p>Votre patrimoine et sa courbe sont en tête. Les tuiles montrent où est votre argent, avec un dessin par catégorie : votre part du bien, vos livrets, les 8 ans de l\'assurance-vie. Touchez une tuile pour l\'ouvrir. Le <b>crayon</b> règle leur ordre et masque celles de votre choix. L\'<b>œil</b> masque les montants sur tous les écrans. <b>À faire</b> regroupe les alertes et vos <b>objectifs</b>. Les trois chiffres ci-dessus sont dans <b>Plus de détails</b>.</p></div>'
   + '<div><h3 class="first">L\'écran Analyse</h3><p>Gains de l\'année, évolution, répartition brute ou nette de crédits, performance, entrées et sorties, <b>impôts</b>. Ouvrez-le depuis <b>Plus de détails</b>. L\'<b>Achat-revente</b> a son onglet « Revente ».</p></div></div>', h=0)
 # 17 · 09 suite chiffres
 cont('09', 'Accueil, analyse et sécurité', 'cashflow.png',
@@ -264,13 +265,13 @@ cont('09', 'Accueil, analyse et sécurité', 'verrou.png',
   + '<p class="small">Le verrouillage protège l\'écran, il ne chiffre pas les données. Protégez aussi votre téléphone par un code.</p>', h=120)
 # 19 bis · 09 suite : courbe, projection, transmission (v34)
 cont('09', 'Accueil, analyse et sécurité', 'courbe.png',
-  '<h3>La courbe de votre patrimoine</h3><p>La courbe de l\'Accueil montre votre patrimoine net chaque jour, sur 1 mois, 6 mois, 1 an ou depuis le début. Touchez la courbe pour lire une date. L\'appli calcule la partie en <b>pointillés</b> une seule fois, avec vos opérations et les cours de fin de mois. Ensuite, elle enregistre un point chaque jour.</p>'
+  '<h3>La courbe de votre patrimoine</h3><p>La courbe de l\'Accueil montre votre patrimoine net sur un jour, une semaine, 1 mois, 6 mois, 1 an ou depuis le début. Touchez la courbe pour lire une date. L\'appli enregistre un point chaque jour où vous l\'ouvrez. La courbe commence au premier point enregistré. Elle ne contient aucune estimation.</p>'
   + '<h3>Projection</h3><p><span class="path">Accueil › Plus de détails › Projection</span> : réglez le versement mensuel et la durée avec + et −. Trois scénarios (prudent, central, dynamique) partent de votre patrimoine actuel. Leurs rendements se modifient dans les paramètres. Les montants sont avant impôts. Une projection n\'est pas une prévision.</p>'
   + '<h3>Dossier de transmission</h3><p><span class="path">Accueil › Plus de détails › Transmission</span> : l\'appli y reprend vos comptes. Ajoutez les bénéficiaires de vos contrats, des contacts, l\'emplacement de vos documents et vos consignes. Créez ensuite le PDF à remettre à un proche.</p>'
   + tip('Jamais de mot de passe', 'Le dossier refuse les mots de passe, les codes et les phrases de récupération. Indiquez seulement où ils sont rangés.'), h=110)
 # 19 · 10 FAQ
 QA = [('Où sont mes données ?', 'Uniquement sur votre appareil. Si vous activez la synchronisation, une copie va dans un dossier privé de votre Google Drive.'),
-      ('Que quitte mon appareil ?', 'Seulement les symboles de vos actifs (« CW8 », « BTC/EUR ») envoyés aux services de cours. Aucun montant, aucune donnée personnelle.'),
+      ('Que quitte mon appareil ?', 'Les symboles de vos actifs (« CW8 », « BTC/EUR ») vont aux services de cours. Pour les logos, Brandfetch reçoit le site de votre banque ou le code ISIN de vos titres. Aucun montant ni nom de compte.'),
       ('Les cours sont-ils en temps réel ?', 'Oui pour les cryptos, tant que l\'appli est ouverte. Actions et ETF : environ 15 minutes de différé. Glissez l\'écran vers le bas pour les actualiser.'),
       ('J\'ai oublié mon code', 'Touchez « Code oublié ? ». La seule issue est d\'effacer les données de l\'appli, puis de les restaurer depuis un export ou Google Drive.'),
       ('Plusieurs appareils ?', 'Oui. Chaque appareil a ses propres données. Utilisez l\'export ou Google Drive pour les retrouver partout.'),
