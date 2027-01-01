@@ -335,7 +335,7 @@
     Object.assign(map, o.map || {});
     const sats = map.qty >= 0 && /sat/.test(hs[map.qty]);
     const dateOrd = dateOrder(data.map((r) => r[map.date]));
-    const out = []; let skipped = 0;
+    const out = []; let skipped = 0, apart = 0; // apart > 0 : les frais s'ajoutent au montant (quantité × prix = montant)
     data.forEach((r, src) => {
       const date = map.date >= 0 ? parseDate(r[map.date], dateOrd) : null;
       if (!date) { skipped++; return; }
@@ -348,10 +348,11 @@
       let kind = map.type >= 0 ? cryptoKind(r[map.type]) : null;
       if (!kind) kind = (q != null && q < 0) || (eur != null && eur > 0 && q != null && q < 0) ? 'Vente' : 'Achat';
       if (q == null && eur == null) { skipped++; return; }
+      if (kind === 'Achat' && fee > 0 && q && eur != null && price > 0) { const g = Math.abs(q) * price, e = Math.abs(eur); apart += Math.abs(g - e) < Math.abs(g - (e - fee)) ? 1 : -1; }
       out.push({ src, date, kind, q: q == null ? null : Math.abs(q), eur: eur == null ? null : Math.round(Math.abs(eur) * 100) / 100, fee: Math.round(fee * 100) / 100,
         asset: (map.asset >= 0 && isSym(r[map.asset]) ? normSym(r[map.asset]) : '') || (map.pair >= 0 ? splitPair(r[map.pair])[0] : '') || headSym, raw: map.type >= 0 ? String(r[map.type] || '') : '' });
     });
-    return { rows: out, skipped, delim, headerRow: h, header, map, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
+    return { rows: out, skipped, feeApart: apart > 0, delim, headerRow: h, header, map, columns: header || (data[0] || []).map((_, j) => 'Colonne ' + (j + 1)) };
   }
   // Fichier crypto plutôt que bancaire ? On regarde la STRUCTURE (titres de colonnes, quantités à 5+ décimales),
   // jamais les libellés : un relevé bancaire qui mentionne « Bitstack » reste un relevé bancaire.
