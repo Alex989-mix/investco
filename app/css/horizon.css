@@ -583,3 +583,17 @@ html[data-ui="hz"][data-big] .ptabs{flex-wrap:wrap;overflow:visible}
 html[data-ui="hz"][data-theme="light"] .chip.neg{color:#9E2F28}html[data-ui="hz"][data-theme="light"] .sheet a[style*="--orange"]{color:#A65400!important}
 html[data-ui="hz"] .sheet .spread>.hz-lo+h2{flex:1;min-width:0;margin-left:10px}html[data-ui="hz"] .hz-hd{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;flex:1;min-width:0}html[data-ui="hz"] .hz-hd>*{grid-column:2}html[data-ui="hz"] .hz-hd>.hz-lo{grid-column:1;grid-row:1/span 2}html[data-ui="hz"] .sheet .hz-lo:has(+h2) .ini{color:#fff;box-shadow:inset 0 0 0 40px rgba(11,20,32,.26)}
 @media(max-width:374px){html[data-ui="hz"] .dz .jars{gap:4px}html[data-ui="hz"] .dz .jars b{letter-spacing:-.03em;margin:6px -4px 0}}
+
+/* v38, lot 4 : montants masqués, choix des tuiles de l'Accueil */
+html[data-ui="hz"] .hz-eye{align-self:center;display:grid;place-items:center;width:44px;height:44px;margin:-6px -10px -6px auto;padding:0;border:0;border-radius:8px;background:none;color:var(--ink2);cursor:pointer}html[data-ui="hz"] .hz-eye svg{width:22px;height:22px}html[data-ui="hz"] .hz-eye[aria-pressed="true"]{color:var(--orange)}
+html[data-ui="hz"] .view .hero3 .h-v{touch-action:manipulation;-webkit-user-select:none;user-select:none}html[data-ui="hz"] .msk{letter-spacing:.06em}
+html[data-ui="hz"] .hz-sw{display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;color:var(--ink);font-size:var(--t2);margin:0}html[data-ui="hz"] .hz-sw .hint{display:block;font-weight:400}
+html[data-ui="hz"] .hz-tot>span{display:flex;align-items:center}html[data-ui="hz"] .hz-pen1{display:grid;place-items:center;width:44px;height:44px;margin:-12px 0;padding:0;border:0;border-radius:8px;background:none;color:var(--ink2);cursor:pointer}html[data-ui="hz"] .hz-pen1 svg{width:18px;height:18px}
+html[data-ui="hz"] .hz-hidn{display:block;margin:4px 4px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-ui="hz"] .hz-tlp{margin:10px 0 14px}html[data-ui="hz"] .hz-tl{position:relative;display:flex;align-items:center;min-height:56px;margin-top:8px;padding-right:4px;border-radius:10px;background:var(--card2);border-left:3px solid var(--c)}
+html[data-ui="hz"] .hz-tl b{flex:1;min-width:0;font-size:var(--t3);font-weight:600;padding-left:4px}html[data-ui="hz"] .hz-tl.off b{padding-left:16px;color:var(--ink2)}html[data-ui="hz"] .hz-tl.off{border-left-color:var(--line2)}
+html[data-ui="hz"] .hz-tl button{flex:none;display:grid;place-items:center;width:44px;height:48px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink2);cursor:pointer}html[data-ui="hz"] .hz-tl button:disabled{opacity:.3;cursor:default}html[data-ui="hz"] .hz-tl svg{width:20px;height:20px}
+html[data-ui="hz"] .hz-tl .h{flex:none;display:grid;grid-template-columns:4px 4px;gap:4px;place-content:center;width:40px;height:56px;cursor:grab;touch-action:none}html[data-ui="hz"] .hz-tl .h i{width:4px;height:4px;border-radius:50%;background:var(--ink2)}
+html[data-ui="hz"] .hz-tl.drag{z-index:2;background:var(--line2)}html[data-ui="hz"] .hz-tl.drag .h{cursor:grabbing}html[data-ui="hz"] .hz-tl:not(.drag){transition:transform .15s}html[data-ui="hz"] .hz-tla{margin-top:20px}html[data-ui="hz"] .hz-tla .btn{white-space:normal}html[data-ui="hz"] .hz-tla .btn:disabled{opacity:.45}
+@media(max-width:359px){html[data-ui="hz"] .hz-tl button{width:38px}html[data-ui="hz"] .hz-tl .h{width:32px}}

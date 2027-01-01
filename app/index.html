@@ -407,14 +407,19 @@ const EUR0=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximu
 // Nouveau design (« Horizon ») : HZ.on suit le réglage settings.ui. Règle d'affichage : deux décimales partout, sauf sommes rondes.
 const HZ={on:false};
 const eurHz=v=>{const x=Math.round((v||0)*100)/100||0;return (Number.isInteger(x)?EUR0:EUR).format(x).replace(/\u202f/g,'\u00a0');}; // espace normale insécable : l'espace fine se voit à peine dans cette police
-const eur=v=>HZ.on?eurHz(v):EUR.format(Math.round((v||0)*100)/100||0),eur0=v=>HZ.on?eurHz(v):EUR0.format(Math.round(v||0)||0);
+// v38 : montants masqués. Choix gardé sur l'appareil (jamais dans la base ni sur Drive), lu ici, avant tout affichage.
+// raw > 0 : import et PDF, où les vrais montants sont nécessaires. Le signe reste, comme la couleur et le pourcentage.
+const AMT={hide:(()=>{try{return localStorage.getItem('investco_hide')==='1';}catch(e){return false;}})(),raw:0,boot:true,DOTS:'••••'};
+// boot : le tout premier rendu se fait avant de savoir quel design est actif ; dans le doute, rien n'est montré
+const masked=()=>AMT.hide&&(HZ.on||AMT.boot)&&!AMT.raw,maskEur=v=>(Math.round((v||0)*100)<0?'-':'')+AMT.DOTS+'\u00a0€';
+const eur=v=>masked()?maskEur(v):HZ.on?eurHz(v):EUR.format(Math.round((v||0)*100)/100||0),eur0=v=>masked()?maskEur(v):HZ.on?eurHz(v):EUR0.format(Math.round(v||0)||0);
 const tone=v=>Math.round((v||0)*100)===0?'muted':v>0?'pos':'neg';
 const sgnEur=v=>(Math.round((v||0)*100)>0?'+':'')+eur(v); // signe « + » seulement si le montant arrondi est positif
 const sgnPct2=v=>{const x=Math.round((v||0)*10000)/100||0;return (x>0?'+':'')+x.toFixed(2).replace('.',',')+' %';}; // variation du jour : 2 décimales
 const sgnPct=v=>{const x=Math.round((v||0)*1000)/10||0;return (x>0?'+':'')+x.toFixed(1).replace('.',',')+' %';};
 const PCT=v=>{const x=Math.round((v||0)*10000)/100||0;return (x>=0?'+':'')+x.toFixed(2).replace('.',',')+' %';};
 const PCT1=v=>((Math.round((v||0)*1000)/10)||0).toFixed(1).replace('.',',')+' %';
-const QTY=v=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:8}).format(v);
+const QTY=v=>masked()?AMT.DOTS:new Intl.NumberFormat('fr-FR',{maximumFractionDigits:8}).format(v);
 // ---- Dates : tout en heure locale (Paris). 'AAAA-MM-JJ' est lu comme minuit local, jamais en UTC.
 const today=()=>new Date();
 const pd=s=>{if(s instanceof Date)return new Date(s.getTime());if(typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}return new Date(s);};
@@ -1084,7 +1089,7 @@ function drawCashflow(){const el=$('#cfchart');if(!el)return;const S=cashflowDat
     {type:'bar',label:'Dépenses',data:S.map(x=>Math.round(x.spent)),backgroundColor:'#E86C64',borderRadius:3,yAxisID:'y'},
     {type:'line',label:'Taux d\'épargne',data:S.map(x=>x.rate==null?null:Math.round(x.rate*1000)/10),borderColor:'#F7931A',backgroundColor:'#F7931A',tension:.3,pointRadius:2,spanGaps:true,yAxisID:'y2'}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tick,boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:x=>x.dataset.yAxisID==='y2'?x.dataset.label+' : '+fin(x.parsed.y)+' %':x.dataset.label+' : '+eur0(x.parsed.y)}}},
-      scales:{x:{ticks:{color:tick,font:{size:10}}},y:{ticks:{color:tick,font:{size:10},callback:v=>v>=1000?(v/1000)+' k':v}},y2:{position:'right',grid:{display:false},ticks:{color:'#F7931A',font:{size:10},callback:v=>v+' %'}}}}});}
+      scales:{x:{ticks:{color:tick,font:{size:10}}},y:{ticks:{color:tick,font:{size:10},callback:v=>masked()?AMT.DOTS:v>=1000?(v/1000)+' k':v}},y2:{position:'right',grid:{display:false},ticks:{color:'#F7931A',font:{size:10},callback:v=>v+' %'}}}}});}
 // ---- Accueil : patrimoine expliqué, 3 chiffres utiles, alertes, objectifs ; le détail est dans « Analyse »
 function homeStats(){const c=consolidate(),S=cashflowData(),M=S.months,m=M[M.length-1];
   const spentM=M.filter(x=>x.spent>0),avgSpent=spentM.length?spentM.reduce((a,x)=>a+x.spent,0)/spentM.length:0;
@@ -1130,7 +1135,7 @@ function rowItem(o){return `<div class="rw"${o.on?` onclick="${o.on}"`:''}>${o.i
 const svgI=(k)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
 // o = {label, labelExtra, right, value, valueId, pill:{t,tone,arrow}, sub, stats:[{l,v,s,cls,on}]}
 const EUR4=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:4});
-const eurUnit=v=>Math.abs(v)>0&&Math.abs(v)<10?EUR4.format(v):eur(v); // prix unitaire : XRP à 1,1354 €
+const eurUnit=v=>!masked()&&Math.abs(v)>0&&Math.abs(v)<10?EUR4.format(v):eur(v); // prix unitaire : XRP à 1,1354 €
 const eurFit=v=>Math.abs(v)>=10000?eur0(v):eurUnit(v); // carte : au-delà de 10 000 €, les centimes ne tiennent pas sur un téléphone
 // v32 · modèle B : bloc teinté « Aujourd'hui » / « Depuis l'achat » (vert, rouge ou gris, avec flèche)
 function pbox(l,amt,pct,miss){if(amt==null)return `<div class="pbox mut"><span class="pl">${l}</span><span class="pv">${miss||'Pas encore coté'}</span></div>`;
@@ -1565,7 +1570,7 @@ function renderAnalyse(){const c=consolidate(),R=c.ref,rep=repartitionView();
   const snaps=DB.settings.snapshots||{};const keys=Object.keys(snaps).filter(k=>/^\d{4}-\d{2}$/.test(k)&&snaps[k]!=null).sort();
   const labs=keys.map(k=>k),data=keys.map(k=>snaps[k]);labs.push('Auj.');data.push(Math.round(c.net));
   if(evoChart)evoChart.destroy();
-  evoChart=new Chart($('#evo'),{type:'line',data:{labels:labs,datasets:[{data,borderColor:'#F7931A',backgroundColor:'rgba(247,147,26,.12)',fill:true,tension:.35,pointBackgroundColor:'#F7931A',pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tick,font:{size:10}}},y:{ticks:{color:tick,font:{size:10}}}}}});
+  evoChart=new Chart($('#evo'),{type:'line',data:{labels:labs,datasets:[{data,borderColor:'#F7931A',backgroundColor:'rgba(247,147,26,.12)',fill:true,tension:.35,pointBackgroundColor:'#F7931A',pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tick,font:{size:10}}},y:{ticks:{color:tick,font:{size:10},callback(v){return masked()?AMT.DOTS:this.getLabelForValue(v);}}}}}});
   drawCashflow();renderPerfChart();
 }
 // Répartition : brute (valeur des actifs) ou nette (l'immobilier diminué du capital restant dû)
@@ -2580,7 +2585,7 @@ function renderBudget(){
   for(let mo=0;mo<12;mo++){const k=yr+'-'+String(mo+1).padStart(2,'0');mtot.push(DB.expenses.filter(e=>ymKey(e.d)===k&&!isInvest(e)).reduce((a,e)=>a+e.amt,0));mlab.push(new Date(yr,mo,1).toLocaleDateString('fr-FR',{month:'short'}));}
   const tick=getComputedStyle(document.documentElement).getPropertyValue('--ink3')||'#63788A';
   if(histChart)histChart.destroy();
-  histChart=new Chart($('#budhist'),{type:'bar',data:{labels:mlab,datasets:[{data:mtot.map(v=>Math.round(v)),backgroundColor:mlab.map((_,i)=>i===today().getMonth()?'#F7931A':'#3D82AF'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>eur0(x.parsed.y)}}},scales:{x:{ticks:{color:tick,font:{size:10}}},y:{ticks:{color:tick,callback:v=>v>=1000?(v/1000)+'k':v}}}}});
+  histChart=new Chart($('#budhist'),{type:'bar',data:{labels:mlab,datasets:[{data:mtot.map(v=>Math.round(v)),backgroundColor:mlab.map((_,i)=>i===today().getMonth()?'#F7931A':'#3D82AF'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>eur0(x.parsed.y)}}},scales:{x:{ticks:{color:tick,font:{size:10}}},y:{ticks:{color:tick,callback:v=>masked()?AMT.DOTS:v>=1000?(v/1000)+'k':v}}}}});
 }
 
 const PLATS=['Vinted','Leboncoin','eBay','Back Market','Vestiaire Collective','Facebook','Autre'];
@@ -3824,6 +3829,7 @@ setTimeout(()=>{try{whatsNew(false);}catch(e){}},900);
 </script>
 <script src="js/horizon.js"></script>
 <script src="js/tuiles.js"></script>
+<script src="js/perso.js"></script>
 <script src="js/desktop.js"></script>
 </body>
 </html>

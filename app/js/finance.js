@@ -328,6 +328,15 @@
     return { months: out, avgRate: inc > 0 ? sav / inc : null };
   }
 
+  // ---------- Tuiles de l'Accueil (v38) ----------
+  // keys : catégories présentes, de la plus grosse à la plus petite ; cfg = {order, hide}, choix de l'utilisateur.
+  // Une catégorie absente de l'ordre choisi (nouvelle) se place à la fin, toujours visible. own : un ordre a été choisi.
+  function orderTiles(keys, cfg) {
+    const arr = (x) => (Array.isArray(x) ? x : []), c = cfg || {}, order = arr(c.order).filter((k, i, L) => keys.includes(k) && L.indexOf(k) === i), hide = arr(c.hide), own = order.length > 0;
+    const all = own ? order.concat(keys.filter((k) => !order.includes(k))) : keys.slice();
+    return { own, all, shown: all.filter((k) => !hide.includes(k)), hidden: all.filter((k) => hide.includes(k)) };
+  }
+
   // ---------- PEA ----------
   // ISIN : 2 lettres pays + 9 caractères + chiffre de contrôle (algorithme de Luhn sur les chiffres convertis)
   function isinValid(code) {
@@ -714,7 +723,7 @@
 
   const api = { round2, periodStart, niceTicks, gainOf, walletToCrowd, budgetVsActual, detectRecurring, sameExpense, toCents, fromCents, MONEY_FIELDS, serialize, deserialize, PARAM_DEFAULTS, getParam, paramHistory, paramKeys,
     addMonthsYmd, monthsDiff, loanPayment, amortization, loanStatus, propertyValue, propertyStats, resaleItem, resaleYear,
-    ceilingStatus, peaVersements, goalProgress, propertyCost, monthCashflow, cashflowSeries, isinValid, peaStatus, hashPin, krakenPair, acceptTick, dayChange, rateOn, dailyInterest, quinzStart, quinzStop, crowdDues, crowdCapitalAt, cryptoTax, portfolioDayChange,
+    orderTiles, ceilingStatus, peaVersements, goalProgress, propertyCost, monthCashflow, cashflowSeries, isinValid, peaStatus, hashPin, krakenPair, acceptTick, dayChange, rateOn, dailyInterest, quinzStart, quinzStop, crowdDues, crowdCapitalAt, cryptoTax, portfolioDayChange,
     lifeLines, lifeValue, lifeEuroEvents, lifeDefaultFund, life8, lifeGainPart, lifeAbattement, lifeRachatTax, lifeTaxFreeRachat, lifeTaxYear,
     perPlafondEstimate, perDeduction, perBasis, perExitTax, project, historyWindow, looksSecret };
   root.Fin = api;

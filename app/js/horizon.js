@@ -12,7 +12,7 @@
 
   // ---------- Grand chiffre : centimes en petit ----------
   // Le texte reste identique (« 47 190,78 € »), seule la taille des centimes change.
-  const big = (s) => { const m = /^([+\-−]?[\d\s\u00a0\u202f]+)(,\d+)?([\s\u00a0\u202f]*€)$/.exec(String(s)); return m ? m[1] + `<span class="ct${m[2] ? '' : ' r'}">${m[2] || ''}${m[3]}</span>` : s; };
+  const big = (s) => { if (String(s).includes(AMT.DOTS)) return String(s).replace(/^(.*?)([\s\u00a0]*€)$/, '<span class="msk">$1</span><span class="ct">$2</span>'); const m = /^([+\-−]?[\d\s\u00a0\u202f]+)(,\d+)?([\s\u00a0\u202f]*€)$/.exec(String(s)); return m ? m[1] + `<span class="ct${m[2] ? '' : ' r'}">${m[2] || ''}${m[3]}</span>` : s; };
   wrap('heroCard', (o, a) => {
     const t = a.pill && a.pill.tone || (a.boxes || []).map((b) => (/pbox (pos|neg)/.exec(b) || [])[1]).find(Boolean) || '';
     const len = Math.max(0, ...(a.stats || []).map((x) => strip(x.v).replace(/&nbsp;/g, ' ').length)), long = len > 11 ? ' long' : len > 8 ? ' mid' : '';
@@ -33,7 +33,7 @@
   const pathOf = (pts, X, Y) => 'M' + pts.map((p) => X(p.d).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' L');
 
   // Repères d'une courbe (v38) : montants ronds à droite, dates (ou heures) en bas. Aucun repère hors de la courbe.
-  const money = (v) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(v).replace(/\u202f/g, '\u00a0') + '\u00a0€';
+  const money = (v) => masked() ? AMT.DOTS + '\u00a0€' : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(v).replace(/\u202f/g, '\u00a0') + '\u00a0€';
   let TK = 1; // taille réelle du texte par rapport à 100 % (voir bigText) : les axes réservent la place qu'il faut
   const yMarks = (S) => { const L = Fin.niceTicks(S.lo, S.hi, 4).map((v) => ({ v, t: money(v) })); return { L, gut: Math.max(...L.map((x) => x.t.length)) * 6.3 * TK + 18 }; };
   const yAxis = (Y, S, CW, w) => Y.L.map(({ v, t }) => { const y = S.Y(v).toFixed(1); return `<line x1="0" x2="${CW}" y1="${y}" y2="${y}" class="gl"/><text class="ay" x="${w - 8}" y="${+y + 4}" text-anchor="end">${t}</text>`; }).join('');
@@ -184,18 +184,29 @@
   const catTile = (x, tot, cls) => { let art = ''; try { art = ART[x.k] ? ART[x.k]() : ''; } catch (e) { console.error('Dessin ' + x.k, e); } const D = x.k === 'bo' ? dayOf(false) : x.k === 'cr' ? dayOf(true) : null;
     return `<button type="button" class="dz ${cls}${art && EDGE[x.k] ? ' edge' : ''}" style="--c:${x.c}" onclick="${x.on || `nav('placements');setPlace('${x.tab}')`}"><span class="dh"><span class="ti">${svgI(ICN[x.k] || 'grid')}</span><b>${x.n}</b></span><span class="dv"><strong>${eur(x.v)}</strong><em>${pctOf(x.v, tot)}</em></span>${D ? `<span class="dd ${tone(D.amount)}">${sgnEur(D.amount)}${D.pct != null ? ' (' + sgnPct2(D.pct / 100) + ')' : ''} aujourd'hui</span>` : ''}${art || (x.d ? `<small class="nt">${x.d}</small>` : '')}</button>`; };
   // Mise en page sans trou : une grande tuile, une tuile haute à côté de deux petites, puis des paires ; une tuile seule passe en pleine largeur
-  const dashTiles = (C) => { const L = C.L.map((x) => Object.assign({ d: WHAT[x.k] }, x, { on: '' })).concat(C.hid.length ? [{ k: 'hid', n: 'Modules masqués', c: '#71849C', v: C.hv, d: C.hid.map((x) => x.n).join(', '), on: 'openModules()' }] : []); if (!L.length) return '';
+  // v38 : tuiles choisies par l'utilisateur. Les totaux et les pourcentages viennent toujours de toutes les catégories.
+  const plain = (x) => Object.assign({ d: WHAT[x.k] }, x, { on: '' });
+  const hidTile = (C) => C.hid.length ? [{ k: 'hid', n: 'Modules masqués', c: '#71849C', v: C.hv, d: C.hid.map((x) => x.n).join(', '), on: 'openModules()' }] : [];
+  const ownTiles = (C, keys) => { const L = keys.map((k) => C.L.find((x) => x.k === k)).filter(Boolean).map(plain).concat(hidTile(C)); if (!L.length) return '';
+    const wide = (x) => (x.k === 'ep' && DB.savings.some((s) => !s.life && ceilingInfo(s))) || (x.k === 'bo' && recent('bo').length > 1), out = [catTile(L[0], C.tot, 'w big')];
+    // deux petites tuiles côte à côte, sinon pleine largeur : l'ordre choisi n'est jamais modifié pour remplir un trou
+    for (let i = 1; i < L.length; i++) { const x = L[i], y = L[i + 1]; if (!wide(x) && y && !wide(y)) { out.push(catTile(x, C.tot, ''), catTile(y, C.tot, '')); i++; } else out.push(catTile(x, C.tot, 'w')); }
+    return `<div class="dzs own">${out.join('')}</div>`; };
+  const homeTiles = (C) => { const o = Fin.orderTiles(C.L.map((x) => x.k), DB.settings.tiles), n = o.hidden.length;
+    return (o.own ? ownTiles(C, o.shown) : dashTiles(Object.assign({}, C, { L: C.L.filter((x) => !o.hidden.includes(x.k)) })))
+      + (n ? `<button type="button" class="hz-lnk hz-hidn" onclick="openTiles()">${n > 1 ? n + ' tuiles masquées' : '1 tuile masquée'}</button>` : ''); };
+  const dashTiles = (C) => { const L = C.L.map((x) => Object.assign({ d: WHAT[x.k] }, x, { on: '' })).concat(hidTile(C)); if (!L.length) return '';
     const one = (x, cls) => catTile(x, C.tot, cls || ''), first = L.shift(), out = [], tall = L.find((x) => x.k === 'ep' && DB.savings.some((s) => !s.life && ceilingInfo(s))), wide = L.filter((x) => x.k === 'bo' && recent('bo').length > 1), S = L.filter((x) => x !== tall && !wide.includes(x));
     if (tall) { if (S.length > 1) { const a = S.splice(0, 2); out.push([tall.v, one(tall, 'tall') + a.map((x) => one(x)).join('')]); } else out.push([tall.v, one(tall, 'w')]); }
     wide.forEach((x) => out.push([x.v, one(x, 'w')])); while (S.length) { const a = S.splice(0, 2); out.push([a[0].v, a.map((x) => one(x, a.length === 1 ? 'w' : '')).join('')]); }
     return `<div class="dzs">${one(first, 'w big')}${out.sort((a, b) => b[0] - a[0]).map((x) => x[1]).join('')}</div>`; };
   wrap('renderDash', () => {
     const C = W.hzCats(), todo = todoItems(alertsList());
-    const cats = C.tot > 0 ? dashTiles(C) : '';
+    const cats = C.tot > 0 ? homeTiles(C) : '';
     const debt = C.debt > .5 ? `<div class="hz-debt">${row(modOn('realty') ? "nav('placements');setPlace('immo')" : 'openModules()', disc('card', '#E86C64'), 'Crédits', 'Reste à rembourser', '-' + eur(C.debt), 'neg')}</div>` : '';
     $('#v-dash').innerHTML = heroCard({ label: 'Votre patrimoine', value: eur0(C.net), valueId: 'heroval', sub: C.debt > .5 ? 'Ce que vous possédez, moins vos crédits' : 'Tout ce que vous possédez', after: histCard(true) })
       + (todo.n ? `<div class="hz-list todo">${row('openTodo()', `<span class="nb">${todo.n}</span>`, 'À faire', todo.txt)}</div>` : '')
-      + `<div class="grp hz-tot"><span>Où est votre argent</span>${C.tot > 0 ? `<b>${eur(C.tot)}</b>` : ''}</div>`
+      + `<div class="grp hz-tot"><span>Où est votre argent${C.L.length > 1 ? `<button type="button" class="hz-pen1" onclick="openTiles()" aria-label="Choisir les tuiles de l'Accueil">${svgI('pen')}</button>` : ''}</span>${C.tot > 0 ? `<b>${eur(C.tot)}</b>` : ''}</div>`
       + (cats ? `${cats}${debt}` : `<div class="hz-list">${row('quickAdd()', ico('plus'), 'Ajoutez votre premier compte', 'Un livret, un placement ou un bien')}</div>`)
       + (modOn('import') ? `<button type="button" class="hz-imp" onclick="openImport()"><span class="m"><b>Importer un relevé</b><small>PDF ou CSV</small></span><span class="up">${svgI('upload')}</span></button>` : '')
       + `<div class="hz-list act">${row('hzMore()', ico('pie'), 'Plus de détails', 'Gains, impôts, projection')}</div>`;
