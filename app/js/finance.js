@@ -87,9 +87,12 @@
     P('rate.LDDS', '2025-08-01', 0.017, '%', 'Taux LDDS', SRC_LIVRETS),
     P('rate.LDDS', '2026-02-01', 0.015, '%', 'Taux LDDS', SRC_LIVRETS),
     P('rate.LDDS', '2026-08-01', 0.017, '%', 'Taux LDDS', SRC_LIVRETS),
+    P('rate.LEP', '2025-08-01', 0.027, '%', 'Taux LEP', SRC_LIVRETS),
     P('rate.LEP', '2026-02-01', 0.025, '%', 'Taux LEP', SRC_LIVRETS),
+    P('rate.CEL', '2025-08-01', 0.0125, '%', 'Taux CEL', SRC_LIVRETS),
     P('rate.CEL', '2026-02-01', 0.010, '%', 'Taux CEL', SRC_LIVRETS),
     P('rate.CEL', '2026-08-01', 0.0125, '%', 'Taux CEL', SRC_LIVRETS),
+    P('rate.Livret Jeune', '2025-08-01', 0.017, '%', 'Taux plancher Livret Jeune', SRC_LIVRETS),
     P('rate.Livret Jeune', '2026-02-01', 0.015, '%', 'Taux plancher Livret Jeune', SRC_LIVRETS),
     P('rate.Livret Jeune', '2026-08-01', 0.017, '%', 'Taux plancher Livret Jeune', SRC_LIVRETS),
     // PEL : taux fixé à l'ouverture (la date d'ouverture du plan sert de date de lecture)
@@ -516,6 +519,23 @@
   function quinzStart(date) { const { y, m, d } = parseYmd(date); return d <= 15 ? fmtYmd(y, m, 16) : addMonthsYmd(fmtYmd(y, m, 1), 1); }
   function quinzStop(date) { const { y, m, d } = parseYmd(date); return d <= 15 ? fmtYmd(y, m, 1) : fmtYmd(y, m, 16); }
 
+  // v38 : intérêts bruts d'une année civile terminée, reconstitués depuis les opérations (jamais depuis le solde du jour).
+  // events = [{d, e}] depuis l'origine ; quinz = règle des quinzaines (livrets réglementés), sinon calcul au jour le jour.
+  function yearInterest(events, rates, year, quinz) {
+    const from = year + '-01-01', to = year + '-12-31', ev = (events || []).filter((x) => x && x.d && x.d <= to);
+    if (!quinz) return dailyInterest(ev.filter((x) => x.d < from).reduce((a, x) => a + (+x.e || 0), 0), ev.filter((x) => x.d >= from), rates, from, to);
+    const pts = ev.map((x) => ({ d: +x.e > 0 ? quinzStart(x.d) : quinzStop(x.d), e: +x.e || 0 })); let total = 0;
+    for (let q = 0; q < 24; q++) { const day = fmtYmd(year, Math.floor(q / 2) + 1, q % 2 ? 16 : 1), bal = pts.reduce((a, x) => a + (x.d <= day ? x.e : 0), 0);
+      total += Math.max(0, bal) * rateOn(rates, day) / 24; }
+    return round2(total);
+  }
+  // Part de ces intérêts déjà enregistrée. « done » : un versement de fin d'année existe (à partir du 15 décembre), il n'y a plus rien à proposer.
+  // Un versement de janvier de la même année rémunère l'année d'avant : il ne compte pas. Ceux de février à décembre (compte payé chaque mois) sont déduits.
+  function interestLogged(movements, name, year) {
+    const L = (movements || []).filter((m) => m.p === name && m.t === 'Intérêts').map((m) => ({ d: String(m.d).slice(0, 10), m: +m.m || 0 }));
+    return { done: L.some((x) => x.d >= year + '-12-15'), paid: round2(L.filter((x) => x.d >= year + '-02-01' && x.d < year + '-12-15').reduce((a, x) => a + x.m, 0)) };
+  }
+
   // ---------- Assurance-vie (v28) : contrat multisupport (fonds en euros + unités de compte) ----------
   // Un contrat = un produit d'épargne de type « Assurance-vie » avec life.funds = [{id, kind:'euro'|'uc', name, rates, sym, px, pxD, vals:[{d,v}]}].
   // Ses opérations sont des mouvements (p = nom du contrat) avec fund = support concerné, fund2 = support d'arrivée d'un arbitrage.
@@ -723,7 +743,7 @@
 
   const api = { round2, periodStart, niceTicks, gainOf, walletToCrowd, budgetVsActual, detectRecurring, sameExpense, toCents, fromCents, MONEY_FIELDS, serialize, deserialize, PARAM_DEFAULTS, getParam, paramHistory, paramKeys,
     addMonthsYmd, monthsDiff, loanPayment, amortization, loanStatus, propertyValue, propertyStats, resaleItem, resaleYear,
-    orderTiles, ceilingStatus, peaVersements, goalProgress, propertyCost, monthCashflow, cashflowSeries, isinValid, peaStatus, hashPin, krakenPair, acceptTick, dayChange, rateOn, dailyInterest, quinzStart, quinzStop, crowdDues, crowdCapitalAt, cryptoTax, portfolioDayChange,
+    orderTiles, ceilingStatus, peaVersements, goalProgress, propertyCost, monthCashflow, cashflowSeries, isinValid, peaStatus, hashPin, krakenPair, acceptTick, dayChange, rateOn, dailyInterest, quinzStart, quinzStop, yearInterest, interestLogged, crowdDues, crowdCapitalAt, cryptoTax, portfolioDayChange,
     lifeLines, lifeValue, lifeEuroEvents, lifeDefaultFund, life8, lifeGainPart, lifeAbattement, lifeRachatTax, lifeTaxFreeRachat, lifeTaxYear,
     perPlafondEstimate, perDeduction, perBasis, perExitTax, project, historyWindow, looksSecret };
   root.Fin = api;

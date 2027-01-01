@@ -645,6 +645,39 @@ function savingCalc(s){if(s.life)return lifeCalc(s);
   const cat=s.type==='Assurance-vie'?'Assurance-vie':s.type==='PER'?'PER':s.type===WALLET?'Projets':(s.type==='Compte courant'?'Liquidités':'Épargne réglementée'); // v38 : le portefeuille d'une plateforme compte dans Projets
   return {versed,rate,brut,net,gains,received,cat,av8,auto};
 }
+// ---- v38 : intérêts de l'année terminée, à confirmer dans « À faire » du 1er janvier au 31 mars.
+// Rien n'est ajouté sans confirmation : la banque fait foi, l'appli ne fait que préparer le montant.
+function pastInterest(){const t=ymd(today()),y=+t.slice(0,4)-1;if(t.slice(5)>'03-31')return {year:y,list:[]};const end=y+'-12-31';
+  const list=(DB.savings||[]).map((s,i)=>{if(s.life||s.intOk===y||['Compte courant','Assurance-vie','PER',WALLET].includes(s.type))return null;
+    const L=Fin.interestLogged(DB.movements,s.name,y);if(L.done)return null;
+    const own=(Array.isArray(s.rates)&&s.rates.length)||(s.rate!=null&&s.rate!==''),dated=QUINZ.has(s.type)&&!own;
+    const rates=dated?Fin.paramHistory('rate.'+s.type,DB.params).slice().reverse().map(x=>({from:x.from,rate:x.value})):savingRates(s);
+    const ev=savingEvents(s),brut=Fin.yearInterest(ev,rates,y,QUINZ.has(s.type));
+    const red=PS_REDUIT.has(s.type),tax=s.tax==='PFU standard'?(red?taxAV(end):taxPFU(end)):/^Barème/.test(s.tax||'')?taxBareme(end,red):0;
+    const m=r2(brut*(1-tax)-L.paid);if(!(m>=0.01))return null;
+    // solde saisi en cours d'année : ce qui précède est inconnu, le vrai montant est plus élevé
+    const first=ev.map(x=>x.d).sort()[0],since=first>y+'-01-16'&&!(s.open&&s.open>=first)?first:null;
+    return {i,name:s.name,bank:s.bank,m,tax,since,paid:L.paid};}).filter(Boolean);
+  return {year:y,list};}
+let pastInt=null;
+function openPastInterest(){const P=pastInt=pastInterest();if(!P.list.length){closeSheet();toast('Aucun intérêt à confirmer');return;}
+  openSheet(`<div class="spread"><h2>Intérêts ${P.year}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
+   <div class="hint" style="margin-top:6px">Vos banques versent les intérêts autour du 31 décembre. Comparez chaque montant calculé avec votre relevé et corrigez-le si besoin.</div>
+   ${P.list.map((x,k)=>`<div class="field"><label for="pi_${k}">${esc(x.name)}${x.bank&&x.bank!==x.name?' · '+esc(x.bank):''}</label>
+     <input id="pi_${k}" type="text" inputmode="decimal" autocomplete="off" value="${x.m.toFixed(2).replace('.',',')}" oninput="pastIntSum()">
+     <label style="display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:500"><input type="checkbox" id="pk_${k}" style="width:20px;height:20px;flex:none;margin:0" onchange="$('#pi_${k}').disabled=this.checked;pastIntSum()"><span>Déjà compris dans le solde</span></label>
+     ${x.since||x.tax||x.paid?`<div class="hint">${[x.since&&`L'appli connaît ce compte depuis le ${pd(x.since).toLocaleDateString('fr-FR')} seulement. Le vrai montant est sans doute plus élevé.`,x.tax&&'Montant après impôt et prélèvements sociaux.',x.paid&&'Les intérêts déjà enregistrés dans l\'année sont déduits.'].filter(Boolean).join(' ')}</div>`:''}</div>`).join('')}
+   <div class="hint" id="pi_sum" role="status"></div>
+   <button class="btn primary" id="pi_ok" style="width:100%;margin-top:10px;min-height:48px" onclick="savePastInterest()">Confirmer</button>`);pastIntSum();}
+const pastIntRows=()=>pastInt.list.map((x,k)=>({x,skip:$('#pk_'+k).checked,m:num('pi_'+k)}));
+function pastIntSum(){const R=pastIntRows(),t=r2(R.reduce((a,r)=>a+(!r.skip&&r.m>0?r.m:0),0));
+  $('#pi_sum').textContent=t>0?`${masked()?'Ces intérêts seront ajoutés':eur(t)+' seront ajoutés'} à vos comptes, à la date du 31 décembre ${pastInt.year}.`:'Aucun montant ne sera ajouté.';}
+function savePastInterest(){const R=pastIntRows(),y=pastInt.year,bad=R.find(r=>!r.skip&&(r.m==null||r.m<0));
+  if(bad){toast(`Indiquez le montant pour « ${bad.x.name} », ou cochez « Déjà compris ».`,true);return;}
+  let n=0;R.forEach(r=>{const s=DB.savings[r.x.i];if(!s||s.name!==r.x.name)return;
+    if(!r.skip&&r.m>0){if(Fin.interestLogged(DB.movements,s.name,y).done)return;DB.movements.push({d:y+'-12-31',p:s.name,t:'Intérêts',q:null,pu:null,m:r2(r.m),f:0,n:'Intérêts '+y});n++;}
+    else s.intOk=y;}); // rien à ajouter : ce compte n'est plus proposé pour cette année
+  save();closeSheet();renderAll();toast(n?`Intérêts ${y} ajoutés à ${n} compte${n>1?'s':''}`:'C\'est noté');}
 // v28 : contrat d'assurance-vie multisupport. Intérêts estimés sur le seul fonds en euros, au jour le jour,
 // nets des prélèvements sociaux (prélevés chaque année sur le fonds en euros ; l'impôt n'est dû qu'au rachat).
 function lifeCalc(s){const L=Fin.lifeValue(s.life,DB.movements,s.name),y=today().getFullYear(),from=y+'-01-01',to=y+'-12-31',t=ymd(today());
@@ -907,6 +940,7 @@ function alertsList(){const A=[],t=ymd(today()),ymk=ymKey(today()),cats=catBreak
      else if(c.st!=='En cours'&&k.missing>0)A.push({lvl:'warn',txt:`« ${c.name} » en ${c.st==='Défaut'?'défaut':'retard'} : ${k.missing} versement${k.missing>1?'s':''} à pointer.`,go:`crowdDetail(${i})`,btn:'Pointer'});
      else if(c.st==='En cours')n+=k.missing;});
    if(n>0)A.push({lvl:'warn',txt:`${n} versement${n>1?'s':''} Bricks à pointer.`,go:"nav('placements');setPlace('crowd')",act:'crowdPointAll()',btn:'Tout pointer'});}
+  {const P=pastInterest(),n=P.list.length;if(n)A.push({lvl:'warn',txt:`Intérêts ${P.year} à confirmer pour ${n>1?n+' comptes':P.list[0].name} : environ ${eur0(P.list.reduce((a,x)=>a+x.m,0))}.`,go:'openPastInterest()',btn:'Vérifier'});}
   (DB.goals||[]).forEach(g=>{const P=Fin.goalProgress(g,goalCurrent(g),t);if(P.late)A.push({lvl:'neg',txt:`Objectif « ${g.name} » : échéance dépassée, il manque ${eur0(P.left)}.`,go:"nav('dash')"});});
   Fin.resaleYear(DB.resale,today().getFullYear(),{dac7Count:param('revente.dac7.ventes'),dac7Amount:param('revente.dac7.montant')}).dac7.forEach(d=>{if(d.reported||d.near)A.push({lvl:'warn',txt:`${d.plat} : ${d.count} ventes / ${eur0(d.amount)} cette année (seuil de déclaration DAC7 : ${param('revente.dac7.ventes')} ventes ou ${eur0(param('revente.dac7.montant'))}).`,go:"nav('revente')"});});
   return A;}
@@ -1983,7 +2017,7 @@ const HELP={
   quinz:['Les intérêts à la quinzaine',()=>`<p>Sur les livrets réglementés (Livret A, LDDS, LEP, Livret Jeune, CEL), les intérêts se calculent par <b>périodes de 15 jours</b> : du 1er au 15 et du 16 à la fin du mois.</p>
     <ul><li>Un <b>versement</b> rapporte à partir du début de la quinzaine <b>suivante</b>. Versé le 10 mars, il rapporte dès le 16 mars. Versé le 20 mars, il rapporte dès le 1er avril.</li>
     <li>Un <b>retrait</b> cesse de rapporter dès le début de la quinzaine <b>en cours</b>. Retiré le 20 mars, il ne rapporte plus depuis le 16 mars.</li>
-    <li>Les intérêts sont ajoutés au livret une fois par an, le <b>31 décembre</b>.</li></ul>
+    <li>Les intérêts sont ajoutés au livret une fois par an, le <b>31 décembre</b>. Début janvier, « À faire » vous propose le montant calculé, à confirmer.</li></ul>
     <p>Pour ne pas perdre d'intérêts, versez en fin de quinzaine (le 15 ou le dernier jour du mois) et retirez en début de quinzaine (le 1er ou le 16).</p>`],
   wallet:['Le portefeuille de la plateforme',()=>`<p>L'argent non investi sur Bricks (ou une autre plateforme) reste sur votre portefeuille, rémunéré à son propre taux, <b>calculé au jour le jour</b>.</p>
     <ul><li>Un projet <b>payé depuis le portefeuille</b> en débite le montant.</li>
@@ -2777,7 +2811,7 @@ function setAllKind(k){impReview.forEach(r=>{r.kind=k;if(k==='Dépense'&&!r.cat)
 function impDoBank(){if(impReview.some(x=>x.kind!=='Ignorer'))backupLocal('Avant import du relevé bancaire');
   const cc=compteCourant();let n=0,dup=0,firstExp=null;
   // un virement entre deux comptes apparaît sur les deux relevés, parfois à un ou deux jours d'écart : tolérance de 3 jours
-  const isDupMov=(o)=>DB.movements.some(m=>m.t===o.t&&m.p===o.p&&(m.p2||'')===(o.p2||'')&&Math.round(m.m*100)===Math.round(o.m*100)&&(m.d===o.d||(o.t==='Transfert'&&Math.abs(pd(m.d)-pd(o.d))<=3*86400000)));
+  const isDupMov=(o)=>(o.t==='Intérêts'&&impSavDup(o))||DB.movements.some(m=>m.t===o.t&&m.p===o.p&&(m.p2||'')===(o.p2||'')&&Math.round(m.m*100)===Math.round(o.m*100)&&(m.d===o.d||(o.t==='Transfert'&&Math.abs(pd(m.d)-pd(o.d))<=3*86400000)));
   impReview.forEach(r=>{if(r.kind==='Ignorer')return;const amt=Math.abs(r.amount);
     if(r.kind==='Dépense'&&DB.expenses.some(e=>Fin.sameExpense(e,{d:r.date,amt,label:r.label}))){dup++;return;} // déjà importée
     if(r.kind!=='Dépense'&&isDupMov({d:r.date,t:r.kind==='Revenu'?'Dépôt':r.kind,p:r.kind==='Transfert'?(r.amount>=0?(r.acc||''):cc&&cc.name):(r.acc||(cc&&cc.name)),p2:r.kind==='Transfert'?(r.amount>=0?cc&&cc.name:r.acc):'',m:amt})){dup++;return;}
@@ -2826,7 +2860,7 @@ function impSavOp(r,acc,cc){const amt=r2(Math.abs(r.amount)),base={d:r.date,q:nu
   if(r.kind==='Intérêts'&&r.amount>0)return Object.assign(base,{p:acc.name,t:'Intérêts',m:amt});
   return Object.assign(base,{p:acc.name,t:r.amount>=0?'Dépôt':'Retrait',m:amt});}
 function impSavDup(o){const t0=pd(o.d).getTime();
-  return DB.movements.some(m=>m.t===o.t&&m.p===o.p&&(m.p2||'')===(o.p2||'')&&Math.round((+m.m||0)*100)===Math.round(o.m*100)&&Math.abs(pd(m.d).getTime()-t0)<=3*86400000);}
+  return DB.movements.some(m=>m.t===o.t&&m.p===o.p&&(m.p2||'')===(o.p2||'')&&(o.t==='Intérêts'&&/^Intérêts \d{4}$/.test(m.n||'')||Math.round((+m.m||0)*100)===Math.round(o.m*100))&&Math.abs(pd(m.d).getTime()-t0)<=3*86400000);} // intérêts annuels déjà confirmés : même versement, même si le montant diffère un peu
 function impSavingSum(){const acc=findSaving(impSav.acc),cc=compteCourant(),L=impSav.rows.filter(r=>r.kind!=='Ignorer');if(!acc||!$('#is_sum'))return;
   const ops=L.map(r=>impSavOp(r,acc,cc)),fresh=ops.filter(o=>!impSavDup(o)),open=num('is_open'),bi=impSav.bi;
   const last=L.length?L[L.length-1].date:null;
@@ -3192,6 +3226,7 @@ function saveSaving(i){const name=$('#s_name').value.trim();if(!name){toast('Don
   const o={name,type:$('#s_type').value,bank:$('#s_bank').value.trim(),cap:0,open:val('s_open'),rate:r==null?null:Fin.rateOn(rates,ymd(today())),rates,tax:$('#s_tax').value,ceil};
   if(i>=0){const old=DB.savings[i].name;
     if(old!==name){DB.movements.forEach(m=>{if(m.p===old)m.p=name;if(m.p2===old)m.p2=name;});(DB.crowd||[]).forEach(c=>{if(c.wallet===old)c.wallet=name;});} // opérations et projets suivent le nouveau nom
+    if(DB.savings[i].intOk)o.intOk=DB.savings[i].intOk; // intérêts annuels déjà traités
     if(DB.savings[i].life)o.life=DB.savings[i].life; // jamais perdre les supports d'un contrat
     DB.savings[i]=o;}else DB.savings.push(o);
   // Capital saisi : on n'écrase pas le solde, on enregistre l'écart comme une opération datée
