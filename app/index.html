@@ -392,6 +392,9 @@ input.bad{border-color:var(--neg)!important;box-shadow:0 0 0 2px var(--negbg)}
 <script src="js/csvimport.js"></script>
 <script src="js/pdftable.js"></script>
 <script src="js/brokers.js"></script>
+<script src="js/cryptofmt.js"></script>
+<script src="js/crowdimp.js"></script>
+<script src="js/filefmt.js"></script>
 <script src="js/modules.js"></script>
 <script src="js/establishments.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
@@ -2060,7 +2063,7 @@ const HELP={
   resaleRegime:['Régime de l\'achat-revente',()=>`<p>Acheter pour revendre avec profit est une activité commerciale (régime micro-BIC, imposé sur le chiffre d'affaires après abattement).</p><p>Revendre ses propres affaires d'occasion n'est pas imposable, sauf un objet vendu plus de 5 000 €, les bijoux et les objets d'art.</p>`],
   rules:['Règles de catégories',()=>`<p>Si le libellé d'une dépense contient le mot-clé, elle reçoit la catégorie choisie, à l'import de relevé comme à la saisie.</p><p>Vos règles passent avant les règles intégrées.</p>`],
   impSaving:['Relevé d\'un compte d\'épargne',()=>`<p>Les opérations du relevé sont rattachées au compte choisi : versements, retraits, intérêts, et virements avec votre compte courant (comptés une seule fois, même si vous importez aussi le relevé du compte courant).</p><p>Le <b>solde au début du relevé</b> aligne l'historique. L'appli ajoute un ajustement daté de la veille et n'efface rien. À la fin, l'appli compare son solde avec le dernier solde du relevé.</p><p>Pour un livret réglementé, les intérêts de l'année sont ensuite recalculés quinzaine par quinzaine sur vos vrais mouvements.</p>`],
-  import:['Importer un relevé',()=>`<p>Avant d'importer, la <b>croix</b> retire une ligne de la liste. Rien n'est supprimé dans l'appli.</p><p>L'appli lit ces fichiers :</p><ul><li>relevé CSV de toute banque : la ligne de titres, les colonnes et le format sont reconnus ;</li><li>relevé d'un compte d'épargne (onglet Épargne) ;</li><li>export d'une plateforme crypto (Bitstack, Kraken, Coinbase…) ;</li><li>historique de bourse d'un PEA ou d'un compte-titres (BoursoBank…) ;</li><li>avis d'opéré PDF (BoursoBank, Fortuneo, Bourse Direct, Caisse d'Épargne, Trade Republic) ;</li><li>transactions Trade Republic et Degiro.</li></ul><p>Un <b>PDF</b> se lit comme un CSV s'il vient de votre espace client. Un document scanné ou protégé par un mot de passe n'est pas lisible. Si le relevé donne des soldes, l'appli vérifie que les opérations lues y correspondent.</p><p>Les opérations déjà importées sont ignorées.</p>`],
+  import:['Importer un relevé',()=>`<p>Avant d'importer, la <b>croix</b> retire une ligne de la liste. Rien n'est supprimé dans l'appli.</p><p>L'appli lit ces fichiers :</p><ul><li>relevé CSV de toute banque : la ligne de titres, les colonnes et le format sont reconnus ;</li><li>relevé d'un compte d'épargne (onglet Épargne) ;</li><li>export d'une plateforme crypto (Bitstack, Revolut, Kraken, Coinbase, Binance, Bitpanda, Bitvavo, Crypto.com…) ;</li><li>historique de bourse d'un PEA ou d'un compte-titres (BoursoBank…) ;</li><li>avis d'opéré PDF (BoursoBank, Fortuneo, Bourse Direct, Caisse d'Épargne, Trade Republic) ;</li><li>transactions Trade Republic et Degiro ;</li><li>liste de projets de crowdfunding avec nom, montant, taux, date et durée ;</li><li>fichiers Excel (.xlsx), OFX et QIF.</li></ul><p>Si un fichier n'est pas reconnu, choisissez l'onglet puis les colonnes. L'appli s'en souvient pour vos prochains fichiers du même type.</p><p>Un <b>PDF</b> se lit comme un CSV s'il vient de votre espace client. Un document scanné ou protégé par un mot de passe n'est pas lisible. Si le relevé donne des soldes, l'appli vérifie que les opérations lues y correspondent.</p><p>Les opérations déjà importées sont ignorées.</p>`],
   impStk:['Titres du relevé',()=>`<p>Chaque titre est relié à votre ligne de même code ISIN, sinon de même nom. S'il n'existe pas encore, il est créé.</p><p>Indiquez son <b>symbole</b> (ex. CW8) pour que son cours s'actualise. Sans symbole, l'appli garde le dernier cours du relevé.</p>`],
   impTypes:['Types de ligne',()=>`<p><b>Achat</b> : ajouté à votre prix de revient.</p><p><b>Gratuit</b> (parrainage, bonus) : crypto reçue à coût nul, comptée dans la valeur mais pas dans la somme investie.</p><p><b>Corriger</b> : un bonus enregistré comme un achat payant passe à un coût nul. Une opération rangée dans la mauvaise crypto est déplacée.</p><p><b>Ignorer</b> : retrait vers votre portefeuille ou dépôt d'euros, qui ne sont ni des achats ni des ventes.</p>`],
   notif:['Rappels',()=>`<p>Alerte à l'ouverture : budget dépassé, versement Bricks à pointer, plafond d'épargne proche, objectif en retard, seuil de déclaration DAC7.</p>`],
@@ -2705,7 +2708,7 @@ function applyRules(){let n=0;DB.expenses.forEach(e=>{if(e.auto)return;const l=(
   save();renderAll();toast(n+' dépense'+(n>1?'s':'')+' recatégorisée'+(n>1?'s':''));}
 function openImport(){openSheet(`<div class="spread"><h2>Importer un relevé ${hq('import')}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
   <div class="field"><label>Collez votre relevé (CSV ou texte), ou chargez un fichier</label><textarea id="imp_txt" rows="5" style="width:100%;font-family:monospace;font-size:12px;background:var(--card2);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px" placeholder="14/09/2026  VIR LIVRET A  +200,00&#10;03/09/2026  CARREFOUR  -82,00"></textarea></div>
-  <div class="two"><div class="field"><button class="btn" style="width:100%" onclick="$('#imp_csv').click()">${svgI('file')} Fichier CSV</button><input type="file" id="imp_csv" accept=".csv,.txt,text/csv" style="display:none" onchange="impFile(event,'csv')"></div>
+  <div class="two"><div class="field"><button class="btn" style="width:100%" onclick="$('#imp_csv').click()">${svgI('file')} CSV, Excel, OFX</button><input type="file" id="imp_csv"  style="display:none" onchange="impFile(event,'csv')"></div>
     <div class="field"><button class="btn" style="width:100%" onclick="$('#imp_pdf').click()">${svgI('file')} Fichier PDF</button><input type="file" id="imp_pdf" accept=".pdf,application/pdf" style="display:none" onchange="impFile(event,'pdf')"></div></div>
   <button class="btn primary" style="width:100%;margin-top:8px" onclick="impAnalyze()">Analyser</button>
   
@@ -2715,30 +2718,37 @@ let impPdf=null,impBrk=null; // impBrk : document de courtier reconnu (brokers.j
 function impFail(t){impPdf=null;$('#imp_txt').value='';$('#imp_result').innerHTML=`<div class="note" id="imp_err" role="alert" style="color:var(--warn);font-size:13px">${t}</div>`;$('#toast').className='toast';} // le message reste à l'écran : pas de bulle par-dessus
 function impFile(e,kind){const f=e.target.files[0];if(!f)return;impPdf=null;e.target.value='';
   const r=new FileReader();r.onerror=()=>toast('Le fichier n\'a pas pu être lu. Téléchargez-le à nouveau, puis réessayez.',true);
-  if(kind==='csv'){r.onload=()=>{$('#imp_txt').value=CsvImp.decode(new Uint8Array(r.result));impAnalyze();};r.readAsArrayBuffer(f);return;}
-  if(!window.pdfjsLib){toast('La lecture des PDF demande une connexion. Reconnectez-vous, puis réessayez.',true);return;}toast('Lecture du PDF…');
-  r.onload=async()=>{let P;
-    try{const pdf=await pdfjsLib.getDocument({data:new Uint8Array(r.result)}).promise,pages=[];
+  r.onload=async()=>{if(!$('#imp_txt'))return;const u8=new Uint8Array(r.result),t=FileFmt.sniff(u8,f.name);if(t==='pdf'||(kind==='pdf'&&t==='text'))return impFilePdf(u8);
+    if(t==='text'){$('#imp_txt').value=CsvImp.decode(u8);impAnalyze();return;}
+    if(t==='image')return impFail('Les photos ne sont pas lisibles. Téléchargez le relevé en PDF, en CSV ou en Excel depuis votre espace client.');
+    if(t==='xls')return impFail('Ce classeur Excel est dans un ancien format, ou protégé par un mot de passe. Ouvrez-le, enregistrez-le en .xlsx ou en CSV sans mot de passe, puis choisissez cette copie.');
+    if(t==='backup')return impFail('Ce fichier est une sauvegarde de l\'appli. Pour la restaurer, allez dans Réglages ▸ Sauvegarde.');
+    let S=[];try{S=t==='xlsx'?FileFmt.xlsx(u8):FileFmt[t](CsvImp.decode(u8));}catch(x){return impFail('Ce fichier n\'a pas pu être lu. Ouvrez-le dans un tableur, exportez-le en CSV, puis choisissez cette copie.');}
+    if(!S.length)return impFail(S.invest?'Ce fichier QIF contient des opérations de bourse, que l\'appli ne lit pas encore. Exportez-les en CSV ou en Excel.':'Ce fichier ne contient aucune opération à importer.');
+    impPdf={plain:'',sections:S,book:true};impPdfPick(S.reduce((b,x,i)=>x.count>S[b].count?i:b,0));};
+  r.readAsArrayBuffer(f);}
+async function impFilePdf(u8){
+  if(!window.pdfjsLib){toast('La lecture des PDF demande une connexion. Reconnectez-vous, puis réessayez.',true);return;}toast('Lecture du PDF…');let P;
+    try{const pdf=await pdfjsLib.getDocument({data:u8}).promise,pages=[];
       for(let p=1;p<=pdf.numPages;p++)pages.push(PdfTab.fromPdfjs((await(await pdf.getPage(p)).getTextContent()).items));
       P=PdfTab.read(pages,ymd(today()));}
     catch(x){if(!$('#imp_txt'))return;
       return impFail(x&&x.name==='PasswordException'?'Ce PDF est protégé par un mot de passe. Ouvrez-le, enregistrez-en une copie sans mot de passe (Imprimer ▸ Enregistrer en PDF), puis choisissez cette copie.':'Ce PDF n\'a pas pu être lu. Téléchargez-le à nouveau depuis votre banque, ou exportez vos opérations en CSV.');}
     if(!$('#imp_txt'))return; // fenêtre fermée pendant la lecture
     if(P.empty)return impFail('Ce PDF contient une image et non du texte : c\'est sans doute un document scanné. Téléchargez le relevé depuis votre espace client, ou exportez vos opérations en CSV.');
-    impPdf=P;impPdfPick(0);toast('PDF lu');};
-  r.readAsArrayBuffer(f);}
+    impPdf=P;impPdfPick(0);toast('PDF lu');}
 // Un relevé peut contenir plusieurs comptes : un tableau par compte
 function impPdfPick(i){const P=impPdf;if(!P)return;P.i=i;P.table=!CsvImp.looksAvis(P.plain)&&!!P.sections.length;P.brk=Brokers.pdf(P.plain,[].concat(...P.sections.map(s=>CsvImp.readBank(s.text).rows)));P.text=P.table?P.sections[i].text:P.plain;$('#imp_txt').value=P.text;impAnalyze();}
 const impSec=()=>impPdf&&impPdf.table?impPdf.sections[impPdf.i]:null;
 function impPdfTop(){const P=impPdf,S=impSec();if(!S||P.brk)return '';
-  const pick=P.sections.length>1?`<div class="field"><label for="imp_sec">Ce PDF contient ${P.sections.length} tableaux. Lequel importer ?</label><select id="imp_sec" onchange="impPdfPick(+this.value)">${P.sections.map((x,i)=>`<option value="${i}" ${i===P.i?'selected':''}>${esc((x.title||'Tableau '+(i+1)).slice(0,60))} · ${x.count} ligne${x.count>1?'s':''}</option>`).join('')}</select></div>`:'';
+  const pick=P.sections.length>1?`<div class="field"><label for="imp_sec">Ce ${P.book?'fichier':'PDF'} contient ${P.sections.length} tableaux. Lequel importer ?</label><select id="imp_sec" onchange="impPdfPick(+this.value)">${P.sections.map((x,i)=>`<option value="${i}" ${i===P.i?'selected':''}>${esc((x.title||'Tableau '+(i+1)).slice(0,60))} · ${x.count} ligne${x.count>1?'s':''}</option>`).join('')}</select></div>`:'';
   return pick+'<div id="imp_chk"></div>';}
 // Contrôle du relevé : solde de départ + opérations = solde final, ou solde ligne à ligne
 function impPdfCheck(){const b=$('#imp_chk'),S=impSec();if(!b)return;b.innerHTML='';if(!S||!impCsv||(impMode!=='bank'&&impMode!=='saving'))return;
   const k=CsvImp.balanceBreaks(impCsv.rows),c=S.check,lost=S.count-impCsv.rows.length,ok=t=>`<div class="note" style="color:var(--pos);margin-top:0">✓ ${t}</div>`,ko=t=>`<div class="note" style="color:var(--warn);margin-top:0">${t}</div>`;
   b.innerHTML=c?(c.ok&&!lost?ok('Les opérations lues correspondent aux soldes du relevé.'):ko(`Les opérations lues ne correspondent pas aux soldes du relevé${Math.abs(c.gap)>=.01?' (écart de '+eur(Math.abs(c.gap))+')':''}. Une ligne manque ou un montant est mal lu. Comparez avec votre relevé avant d'importer.`))
     :k?(k.bad||lost?ko('Le solde ne suit pas toujours les montants lus. Comparez avec votre relevé avant d\'importer.'):ok('Les opérations lues correspondent aux soldes du relevé.'))
-    :ko('Ce relevé ne donne pas de solde à contrôler. Comparez la liste avec votre relevé avant d\'importer.');}
+    :S.book?'':ko('Ce relevé ne donne pas de solde à contrôler. Comparez la liste avec votre relevé avant d\'importer.');}
 function pdate(x){if(!x)return ymd(today());x=x.toString().trim();
   let m=x.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
   m=x.match(/(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/);if(m){let yr=m[3]||String(today().getFullYear());if(yr.length===2)yr='20'+yr;return yr+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}
@@ -2752,15 +2762,44 @@ function impAnalyze(){
   impBankMap=null;impCryptoMap=null;impCsv=null;impCrypto=null;impCut=new Set();cutUndo=[];impSyms=[];impSymsFor='';
   impSav=null;
   impLife=null;const isLife=modOn('life')&&(tabular?CsvImp.looksLife(txt):/assurance.?vie|unit[ée]s? de compte|fonds (en )?euros?/i.test(txt.slice(0,600)));
-  {const S=impSec();impBrk=impPdf&&impPdf.brk||(S?Brokers.fromLabels(CsvImp.readBank(S.text).rows,S.head.join(' ')):tabular?Brokers.csv(txt):Brokers.pdf(txt));}
+  {const S=impSec();impBrk=impPdf&&impPdf.brk||(S&&!S.book?Brokers.fromLabels(CsvImp.readBank(S.text).rows,S.head.join(' ')):tabular?Brokers.csv(txt):Brokers.pdf(txt));}
   impStkMap=null;const isStk=!!impBrk||CsvImp.looksAvis(txt)||tabular&&(CsvImp.looksStocks(txt)||CsvImp.looksPositions(txt));
-  if(isStk)impMode='stk';else if(tabular){impMode=CsvImp.looksCrypto(txt)?'ops':(isLife?'life':(CsvImp.looksSaving(txt)?'saving':'bank'));}else{impMode=isLife?'life':'bank';}
+  if(isStk)impMode='stk';else if(tabular){impMode=CrowdImp.looks(txt)?'crowd':CryptoFmt.looks(txt)||CsvImp.looksCrypto(txt)?'ops':(isLife?'life':(CsvImp.looksSaving(txt)?'saving':'bank'));}else{impMode=isLife?'life':'bank';}
+  impCwd=null;impCwdMap=null;impTuned=false;impMemo=tabular&&!impBrk&&!CryptoFmt.looks(txt)?(DB.settings.impMaps||{})[impSig(txt)]||null:null;
+  if(impMemo){const M=impMemo,map=Object.assign({},M.map);impMode=M.mode;if(impMode==='ops')impCryptoMap=map;else if(impMode==='stk')impStkMap=map;else if(impMode==='crowd')impCwdMap=map;else impBankMap=map;}
   impTabular=tabular;impRender();}
+// ---- Format inconnu : les colonnes et l'onglet choisis à la main sont retenus pour ce fichier (mêmes titres de colonnes), dans DB.settings.impMaps
+let impMemo=null,impTuned=false;
+function impSig(txt){const rows=CsvImp.parseCSV(txt,CsvImp.detectDelim(txt)),h=CsvImp.findHeader(rows);return h<0?'':rows[h].map(c=>String(c).trim().toLowerCase()).join('|').slice(0,600);}
+function impLearn(){if(!impTuned||!impTabular||impBrk)return;const map={bank:impBankMap,saving:impBankMap,ops:impCrypto&&impCrypto.label?null:impCryptoMap,stk:impStkMap,crowd:impCwdMap}[impMode],k=map&&impSig($('#imp_txt').value);if(!k)return;
+  const M=DB.settings.impMaps=DB.settings.impMaps||{};delete M[k];M[k]={mode:impMode,map:Object.assign({},map)};const K=Object.keys(M);if(K.length>30)delete M[K[0]];}
+function impForget(){delete DB.settings.impMaps[impSig($('#imp_txt').value)];save();impAnalyze();toast('Réglage oublié');}
+const impMemoTop=()=>impMemo?`<div class="note" id="imp_memo" style="margin-top:0">Vos colonnes choisies pour ce type de fichier sont reprises. <button class="btn sm" onclick="impForget()">Oublier ce réglage</button></div>`:'';
+// ---- Liste de projets de crowdfunding
+let impCwd=null,impCwdMap=null;
+const cwdNorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function impCwdMatch(){const used=new Set();impCwd.rows.forEach(o=>{const d=DB.crowd.find(c=>!used.has(c)&&cwdNorm(c.name)===cwdNorm(o.name)&&Math.abs(c.amt-o.amt)<.01&&(!o.sub||!c.sub||Math.abs(pd(c.sub)-pd(o.sub))<=31*864e5));if(d)used.add(d);o.dup=!!d;if(!o.touched)o.kind=d||o.miss.length?'Ignorer':'Ajouter';});}
+function impCwdUI(){if(!modOn('crowd')){$('#imp_body').innerHTML='<div class="note">Ce fichier contient des projets de crowdfunding. Activez d\'abord le module Crowdfunding dans Réglages ▸ Modules.</div>';return;}
+  if(!impTabular){$('#imp_body').innerHTML='<div class="hint">Il faut un tableau (CSV, Excel ou PDF) avec le nom des projets, le montant, le taux et la durée.</div>';return;}
+  const old=impCwd&&impCwd.plat1;impCwd=CrowdImp.read($('#imp_txt').value,{map:impCwdMap||undefined});impCwdMap=impCwd.map;impCwd.plat1=old||impCwd.plat||'';impCwd.rows=impKeep(impCwd.rows);impCwdMatch();
+  const m=impCwd.map,cols=impCwd.columns,sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impTuned=true;impCwdMap.${k}=+this.value;impCwdUI()"><option value="-1">—</option>${cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('')}</select></div>`,n=impCwd.rows.length;
+  $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">${n?'✓ Liste de projets reconnue':'Aucun projet reconnu'} · <span id="imp_n">${n} projet${n>1?'s':''}</span>${impCwd.skipped?' · '+impCwd.skipped+' ligne'+(impCwd.skipped>1?'s':'')+' ignorée'+(impCwd.skipped>1?'s':'')+' (totaux, projets annulés)':''}</div>
+    <div class="field"><label>Plateforme</label><input id="cw_plat" value="${esc(impCwd.plat1)}" oninput="impCwd.plat1=this.value" placeholder="Bricks, La Première Brique…"></div>
+    <details ${n?'':'open'} style="margin:8px 0;font-size:12.5px;color:var(--ink2)"><summary>Corriger une colonne</summary><div class="two">${sel('name','Nom du projet')}${sel('amt','Montant investi')}</div><div class="two">${sel('rate','Taux annuel')}${sel('sub','Date de souscription')}</div><div class="two">${sel('dur','Durée')}${sel('end','Date de fin')}</div><div class="two">${sel('st','Statut')}${sel('plat','Plateforme')}</div></details>
+    <div id="cw_review"></div><div class="note" style="margin-top:8px">Votre portefeuille n'est pas débité, et le jour de versement est à vérifier dans la fiche de chaque projet.</div>
+    <button class="btn primary" style="width:100%;margin-top:10px" onclick="impDoCrowd()">Importer</button>`;impCwdRev();}
+function impCwdRev(){$('#cw_review').innerHTML=impCwd.rows.length?`<div class="implist" style="max-height:320px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px">${impCwd.rows.map((o,i)=>`<div class="row rw" style="gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><div class="t-name" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis">${esc(o.name)}</div>
+      <div class="t-sub">${[eur(o.amt),o.rate!=null?fin(r2(o.rate*100))+' %':'',o.sub?pd(o.sub).toLocaleDateString('fr-FR'):'',o.dur?o.dur+' mois':'',o.st].filter(Boolean).join(' · ')}</div>${o.dup?'<div class="t-sub" style="color:var(--warn)">Déjà dans vos projets</div>':''}${o.miss.length?`<div class="t-sub" style="color:var(--warn)">Il manque ${o.miss.join(', ')}. Corrigez une colonne ou ajoutez ce projet à la main.</div>`:''}</div>
+      ${o.miss.length?'<span class="t-sub">Ignoré</span>':`<select aria-label="Décision" onchange="impCwd.rows[${i}].kind=this.value;impCwd.rows[${i}].touched=true" style="width:auto;padding:5px;font-size:11px">${['Ajouter','Ignorer'].map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select>`}${impX(i)}</div>`).join('')}</div>`:impNone('Aucun projet.');}
+function impDoCrowd(){const A=impCwd.rows.filter(o=>o.kind==='Ajouter'&&!o.miss.length);if(!A.length){toast('Aucun projet à ajouter',true);return;}
+  backupLocal('Avant import de projets');impLearn();const id=Date.now().toString(36);
+  A.forEach((o,i)=>{const plat=(o.plat||impCwd.plat1||'').trim();DB.crowd.push({id:'c'+id+i,name:o.name,plat,amt:o.amt,rate:o.rate,sub:o.sub,dur:o.dur,day:/bricks/i.test(plat)?8:+o.sub.slice(8),st:o.st,wallet:'',paid:[],reps:[],recv:[],hold:[]});});
+  save();closeSheet();renderAll();nav('placements');setPlace('crowd');toast(A.length+' projet'+(A.length>1?'s ajoutés':' ajouté'));}
 let impTabular=false;
 // ---- Croix : retirer une ligne avant l'import (les 5 écrans), annulable 7 secondes. Rien n'est supprimé dans l'appli.
 let impCut=new Set(),cutUndo=[];
-const IMP_ARR={bank:()=>impReview,saving:()=>impSav&&impSav.rows,ops:()=>impOps,stk:()=>impStk&&impStk.rows,life:()=>impLife&&impLife.rows};
-const IMP_DRAW={bank:()=>renderReview(),saving:()=>impSavingRev(),ops:()=>{impOpsMatch();renderOpsReview();},stk:()=>{impStkMatch();impStkRender();},life:()=>impLifeRev()};
+const IMP_ARR={bank:()=>impReview,saving:()=>impSav&&impSav.rows,ops:()=>impOps,stk:()=>impStk&&impStk.rows,life:()=>impLife&&impLife.rows,crowd:()=>impCwd&&impCwd.rows};
+const IMP_DRAW={bank:()=>renderReview(),saving:()=>impSavingRev(),ops:()=>{impOpsMatch();renderOpsReview();},stk:()=>{impStkMatch();impStkRender();},life:()=>impLifeRev(),crowd:()=>{impCwdMatch();impCwdRev();}};
 const impKey=r=>impMode+':'+r.src, impKeep=L=>L.filter(r=>!impCut.has(impKey(r))); // lignes retirées : mémorisées si l'écran est reconstruit
 const impX=i=>`<button class="rx" aria-label="Retirer cette ligne de l'import" onclick="impDrop(${i})">${svgI('x')}</button>`;
 const impNone=t=>`<div class="emptybox">${[...impCut].some(k=>k.startsWith(impMode+':'))?'Vous avez retiré toutes les lignes.':t}</div>`;
@@ -2779,23 +2818,24 @@ function undoCut(){const U=cutUndo;if(!U.length)return;U.forEach(u=>impCut.delet
     else{if(U.some(u=>u.mode==='saving'))impSav=null;if(U.some(u=>u.mode==='life'))impLife=null;impBuild();}} // écran reconstruit entre-temps
   toast(U.length>1?U.length+' lignes rétablies':'Ligne rétablie');}
 function impRender(){
-  const tabs=`<div class="subtabs" style="margin:14px 0 10px"><div class="subtab ${impMode==='bank'?'on':''}" onclick="setImpMode('bank')">${svgI('card')} Relevé bancaire</div><div class="subtab ${impMode==='saving'?'on':''}" onclick="setImpMode('saving')">${svgI('bank')} Épargne</div><div class="subtab ${impMode==='ops'?'on':''}" onclick="setImpMode('ops')">${svgI('chart')} Plateforme</div>${modOn('stocks')||impMode==='stk'?`<div class="subtab ${impMode==='stk'?'on':''}" onclick="setImpMode('stk')">${svgI('chart')} Actions et ETF</div>`:''}${modOn('life')?`<div class="subtab ${impMode==='life'?'on':''}" onclick="setImpMode('life')">${svgI('shield')} Assurance-vie</div>`:''}</div>`;
-  $('#imp_result').innerHTML=tabs+impPdfTop()+'<div id="imp_body"></div>';impBuild();
+  const tabs=`<div class="subtabs" style="margin:14px 0 10px"><div class="subtab ${impMode==='bank'?'on':''}" onclick="setImpMode('bank')">${svgI('card')} Relevé bancaire</div><div class="subtab ${impMode==='saving'?'on':''}" onclick="setImpMode('saving')">${svgI('bank')} Épargne</div><div class="subtab ${impMode==='ops'?'on':''}" onclick="setImpMode('ops')">${svgI('chart')} Plateforme</div>${modOn('stocks')||impMode==='stk'?`<div class="subtab ${impMode==='stk'?'on':''}" onclick="setImpMode('stk')">${svgI('chart')} Actions et ETF</div>`:''}${modOn('life')?`<div class="subtab ${impMode==='life'?'on':''}" onclick="setImpMode('life')">${svgI('shield')} Assurance-vie</div>`:''}${modOn('crowd')||impMode==='crowd'?`<div class="subtab ${impMode==='crowd'?'on':''}" onclick="setImpMode('crowd')">${svgI('build')} Crowdfunding</div>`:''}</div>`;
+  $('#imp_result').innerHTML=tabs+impPdfTop()+impMemoTop()+'<div id="imp_body"></div>';impBuild();
   {const st=$('#imp_result .subtabs'),on=st&&st.querySelector('.on');if(on)st.scrollLeft=on.offsetLeft-st.offsetLeft-(st.clientWidth-on.offsetWidth)/2;}}
-function setImpMode(m){impMode=m;impRender();}
+function setImpMode(m){if(m!==impMode)impTuned=true;impMode=m;impRender();}
 function impBuild(){
   if(impMode==='ops')return impBuildOps();
   if(impMode==='stk')return impStkUI();
   if(impMode==='saving')return impSavingUI();
   if(impMode==='life')return impLifeUI();
+  if(impMode==='crowd')return impCwdUI();
   return impBankUI();}
 function impBankUI(){
   let ui='';
   if(impTabular){
     impCsv=CsvImp.readBank($('#imp_txt').value,{map:impBankMap||undefined});impBankMap=impCsv.map;const m=impCsv.map,cols=impCsv.columns;
     const opts=(k)=>'<option value="-1">—</option>'+cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('');
-    const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impBankMap.${k}=+this.value;impBankUI()">${opts(k)}</select></div>`;
-    ui=`<div class="hint" style="margin-top:0">✓ ${impSec()?`Tableau du PDF reconnu · ${impCsv.rows.length} opération${impCsv.rows.length>1?'s':''}`:`Format reconnu : ${impCsv.headerRow>=0?'ligne de titres trouvée'+(impCsv.headerRow?' ('+impCsv.headerRow+' ligne'+(impCsv.headerRow>1?'s':'')+' d\'en-tête ignorée'+(impCsv.headerRow>1?'s':'')+')':''):'fichier sans titres'} · séparateur « ${impCsv.delim==='\t'?'tabulation':impCsv.delim} » · ${impCsv.rows.length} opération${impCsv.rows.length>1?'s':''}${impCsv.skipped?' · '+impCsv.skipped+' ligne'+(impCsv.skipped>1?'s':'')+' ignorée'+(impCsv.skipped>1?'s':'')+' (en-têtes, soldes, refusées)':''}`}. Corrigez une colonne si besoin :</div>
+    const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impTuned=true;impBankMap.${k}=+this.value;impBankUI()">${opts(k)}</select></div>`;
+    ui=`<div class="hint" style="margin-top:0">✓ ${impSec()?`Tableau ${impSec().book?'du fichier':'du PDF'} reconnu · ${impCsv.rows.length} opération${impCsv.rows.length>1?'s':''}`:`Format reconnu : ${impCsv.headerRow>=0?'ligne de titres trouvée'+(impCsv.headerRow?' ('+impCsv.headerRow+' ligne'+(impCsv.headerRow>1?'s':'')+' d\'en-tête ignorée'+(impCsv.headerRow>1?'s':'')+')':''):'fichier sans titres'} · séparateur « ${impCsv.delim==='\t'?'tabulation':impCsv.delim} » · ${impCsv.rows.length} opération${impCsv.rows.length>1?'s':''}${impCsv.skipped?' · '+impCsv.skipped+' ligne'+(impCsv.skipped>1?'s':'')+' ignorée'+(impCsv.skipped>1?'s':'')+' (en-têtes, soldes, refusées)':''}`}. Corrigez une colonne si besoin :</div>
       <div class="two">${sel('date','Date')}${sel('label','Libellé')}</div>
       <div class="two">${sel('amount','Montant (signé)')}${sel('sens','Sens (débit / crédit)')}</div>
       <div class="two">${sel('debit','ou colonne Débit')}${sel('credit','ou colonne Crédit')}</div>
@@ -2844,7 +2884,7 @@ function renderReview(){
       ${(r.kind==='Transfert'||r.kind==='Dépôt'||r.kind==='Retrait')?`<select onchange="impReview[${i}].acc=this.value" style="width:auto;padding:5px;font-size:11px">${accs.map(a=>`<option ${r.acc===a?'selected':''}>${a}</option>`).join('')}</select>`:''}
     </div>${impX(i)}</div>`}`).join('')+`</div>`;}
 function setAllKind(k){impReview.forEach(r=>{r.kind=k;if(r.unsure){r.unsure=false;r.amount=(k==='Dépense'?-1:1)*Math.abs(r.amount);}if(k==='Dépense'&&!r.cat)r.cat=autoCat(r.label);});renderReview();}
-function impDoBank(){if(impReview.some(x=>x.kind!=='Ignorer'))backupLocal('Avant import du relevé bancaire');
+function impDoBank(){impLearn();if(impReview.some(x=>x.kind!=='Ignorer'))backupLocal('Avant import du relevé bancaire');
   const cc=compteCourant(),unk=impReview.filter(r=>r.unsure).length;let n=0,dup=0,firstExp=null;
   // un virement entre deux comptes apparaît sur les deux relevés, parfois à un ou deux jours d'écart : tolérance de 3 jours
   const isDupMov=(o)=>(o.t==='Intérêts'&&impSavDup(o))||DB.movements.some(m=>m.t===o.t&&m.p===o.p&&(m.p2||'')===(o.p2||'')&&Math.round(m.m*100)===Math.round(o.m*100)&&(m.d===o.d||(o.t==='Transfert'&&Math.abs(pd(m.d)-pd(o.d))<=3*86400000)));
@@ -2873,7 +2913,7 @@ function impSavingUI(){
     impSav={src:txt,acc,rows:impCsv.rows.map(r=>impCsv.unsigned&&/retrait|d[ée]bit|vers (le |mon |votre )?compte/i.test(r.label)?Object.assign({},r,{amount:-Math.abs(r.amount)}):r).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(r=>Object.assign({},r,{kind:CsvImp.savingKind(r.label,r.amount)})).filter(r=>!impCut.has(impKey(r))),bi:CsvImp.balanceInfo(impCsv.rows)||impSecBal()};}
   const m=impCsv.map,cols=impCsv.columns,bi=impSav.bi,first=impSav.rows[0];
   const opts=(k)=>'<option value="-1">—</option>'+cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('');
-  const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impBankMap.${k}=+this.value;impSav=null;impSavingUI()">${opts(k)}</select></div>`;
+  const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impTuned=true;impBankMap.${k}=+this.value;impSav=null;impSavingUI()">${opts(k)}</select></div>`;
   $('#imp_body').innerHTML=`
     <div class="field"><label>Compte concerné ${hq('impSaving')}</label><select id="is_acc" onchange="impSav.acc=this.value;impSavingSum()">${S.map(x=>`<option ${x.name===impSav.acc?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
     <details class="field"><summary class="sub" style="cursor:pointer">Colonnes reconnues (${impCsv.rows.length} lignes)</summary>
@@ -2904,7 +2944,7 @@ function impSavingSum(){const acc=findSaving(impSav.acc),cc=compteCourant(),L=im
   const last=L.length?L[L.length-1].date:null;
   $('#is_sum').innerHTML=`${fresh.length} opération${fresh.length>1?'s':''} à ajouter${ops.length-fresh.length?' · '+(ops.length-fresh.length)+' déjà présente'+(ops.length-fresh.length>1?'s':''):''}${ops.some(o=>o.t==='Intérêts')?' · dont intérêts':''}.<br>
     ${open!=null?`Solde de départ : <b>${eur(open)}</b>`:'<span style="color:var(--warn)">Solde de départ non renseigné. L\'appli conserve le solde actuel du compte.</span>'}${bi&&bi.closing!=null?`<br>Solde final du relevé : <b>${eur(bi.closing)}</b> au ${pd(bi.to).toLocaleDateString('fr-FR')}`:''}`;}
-function impDoSaving(){const acc=findSaving(impSav.acc),cc=compteCourant();if(!acc)return;
+function impDoSaving(){const acc=findSaving(impSav.acc),cc=compteCourant();if(!acc)return;impLearn();
   const L=impSav.rows.filter(r=>r.kind!=='Ignorer');if(!L.length){toast('Rien à importer',true);return;}
   const open=num('is_open'),d0=L[0].date,last=L[L.length-1].date,bi=impSav.bi;
   backupLocal('Avant import du relevé « '+acc.name+' »');
@@ -3033,7 +3073,7 @@ function cryptoAssetFor(sym){const s=(sym||'').toUpperCase();
   const C=DB.assets.filter(a=>a.type==='Crypto');if(!s)return null;
   return C.find(a=>CsvImp.normSym((a.ticker||'').split(/[-\/ ]/)[0])===s)||C.find(a=>CsvImp.normSym(a.name)===s||a.name===CRYPTO_NAMES[s])||null;}
 const CRYPTO_NAMES={BTC:'Bitcoin',ETH:'Ethereum',XRP:'XRP',SOL:'Solana',ADA:'Cardano',DOGE:'Dogecoin',DOT:'Polkadot',BNB:'BNB',LTC:'Litecoin',XLM:'Stellar',LINK:'Chainlink',AVAX:'Avalanche',TRX:'Tron',POL:'Polygon',ATOM:'Cosmos',USDC:'USDC',USDT:'Tether'};
-const CRYPTO_ENVS=['Bitstack','Revolut','Kraken','Coinbase','Binance','Autre'];
+const CRYPTO_ENVS=['Bitstack','Revolut','Kraken','Coinbase','Binance','Bitpanda','Bitvavo','Crypto.com','SwissBorg','Ledger','Autre'];
 // Une ligne par crypto du fichier : chacune est reliée à SON actif, ou créée (jamais versée dans le Bitcoin)
 let impSyms=[],impSymsFor='';
 const symName=s=>CRYPTO_NAMES[s||'BTC']||s;
@@ -3044,18 +3084,18 @@ function impSymBuild(){const key=$('#imp_txt').value,old=impSymsFor===key?impSym
   impSyms=L.map(s=>old.find(x=>x.sym===s)||{sym:s,asset:(cryptoAssetFor(s||'BTC')||{}).name||''});impSymApply();}
 function impSymApply(){impOps.forEach(o=>{const x=o.q!=null&&impSyms.find(y=>y.sym===(o.asset||''));o.target=x?symTarget(x):'';});impOpsMatch();}
 function impSymUI(){const C=DB.assets.filter(a=>a.type==='Crypto'),nw=impSyms.some(x=>!x.asset);
-  const env=impCrypto.fmt==='kraken'?'Kraken':impCrypto.fmt==='recu-envoye'||impSyms.every(x=>!x.sym||x.sym==='BTC')?'Bitstack':'Autre';
+  const env=impCrypto.label?(CRYPTO_ENVS.includes(impCrypto.label)?impCrypto.label:'Autre'):impCrypto.fmt==='kraken'?'Kraken':impCrypto.fmt==='recu-envoye'||impSyms.every(x=>!x.sym||x.sym==='BTC')?'Bitstack':'Autre';
   return impSyms.map((x,i)=>`<div class="field"><label>${x.sym?esc(x.sym)+' : ligne de l\'appli':'Actif dans l\'appli'}</label><select id="op_asset${i?'_'+i:''}" data-sym="${esc(x.sym)}" onchange="impSyms[${i}].as=this.value.startsWith('__new:')?this.value.slice(6):'';impSyms[${i}].asset=this.value.startsWith('__new')?'':this.value;impSymApply();impSymDraw();renderOpsReview()">${C.map(a=>`<option ${a.name===x.asset?'selected':''}>${esc(a.name)}</option>`).join('')}<option value="__new" ${x.asset||x.as?'':'selected'}>+ Créer « ${esc(symName(x.sym))} »</option>${x.sym?'':Object.keys(CRYPTO_NAMES).filter(k=>k!=='BTC'&&!cryptoAssetFor(k)).map(k=>`<option value="__new:${k}" ${x.as===k?'selected':''}>+ Créer « ${esc(symName(k))} »</option>`).join('')}</select></div>`).join('')
     +(nw?`<div class="field"><label>Plateforme</label><select id="op_env">${CRYPTO_ENVS.map(e=>`<option ${e===env?'selected':''}>${e}</option>`).join('')}</select></div>`:'');}
 function impSymDraw(){const b=$('#op_syms');if(b)b.innerHTML=impSymUI();}
 function impBuildOps(){
   if(!impTabular){$('#imp_body').innerHTML='<div class="hint">Les exports de plateforme doivent être au format CSV.</div>';return;}
-  impCrypto=CsvImp.readCrypto($('#imp_txt').value,{map:impCryptoMap||undefined});impCryptoMap=impCrypto.map;const m=impCrypto.map,cols=impCrypto.columns;
+  impCrypto=CryptoFmt.read($('#imp_txt').value)||CsvImp.readCrypto($('#imp_txt').value,{map:impCryptoMap||undefined});impCryptoMap=impCrypto.map;const m=impCrypto.map,cols=impCrypto.columns;
   const opts=(k)=>'<option value="-1">—</option>'+cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('');
-  const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impCryptoMap.${k}=+this.value;impBuildOps()">${opts(k)}</select></div>`;
-  const srFmt=!!impCrypto.fmt; // export Bitstack ou Kraken : colonnes fixes, montant débité frais inclus
+  const sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impTuned=true;impCryptoMap.${k}=+this.value;impBuildOps()">${opts(k)}</select></div>`;
+  const srFmt=!!impCrypto.fmt; // export dont les colonnes sont connues, montant débité frais inclus
   impOps=impCrypto.rows.map(r=>Object.assign({},r));impOps=impKeep(impOps);impOps.forEach(o=>{o.kind0=o.kind;});impSymBuild();
-  $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">✓ Export de plateforme crypto reconnu (Bitstack, Kraken, Coinbase…) · <span id="imp_n">${impOps.length} opération${impOps.length>1?'s':''}</span>${impCrypto.skipped?' · '+impCrypto.skipped+' ignorée'+(impCrypto.skipped>1?'s':'')+' (échouées, sans montant)':''}.${srFmt?'':' Corrigez une colonne si besoin :'}</div>
+  $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">✓ Export ${impCrypto.label?esc(impCrypto.label):'de plateforme crypto'} reconnu · <span id="imp_n">${impOps.length} opération${impOps.length>1?'s':''}</span>${impCrypto.skipped?' · '+impCrypto.skipped+' ignorée'+(impCrypto.skipped>1?'s':'')+' (échouées, sans montant)':''}.${srFmt?'':' Corrigez une colonne si besoin :'}</div>
     ${srFmt?'':`<div class="two">${sel('date','Date')}${sel('type','Type d\'opération')}</div>
     <div class="two">${sel('qty','Quantité de crypto')}${sel('eur','Montant en €')}</div>`}
     ${srFmt?'':`<div class="two">${sel('fee','Frais')}${sel('asset','Crypto')}</div>`}<div id="op_syms">${impSymUI()}</div>
@@ -3087,7 +3127,7 @@ function renderOpsReview(){const K0=['Achat','Vente','Gratuit','Ignorer'];
         <div class="t-sub">${pd(o.date).toLocaleDateString('fr-FR')}${o.raw?' · '+esc(o.raw):''}${o.fee?' · frais '+eur(o.fee):''}</div>${impDupeTxt(o)}</div>
       <select onchange="impOps[${i}].kind=this.value;impOps[${i}].touched=true" style="width:auto;padding:5px;font-size:11px">${(o.fix?['Corriger','Ignorer']:K0).map(k=>`<option ${o.kind===k?'selected':''}>${k}</option>`).join('')}</select>${impX(i)}</div>`).join('')+'</div>'
     :impNone('Aucune opération reconnue. Vérifiez les colonnes Date, Quantité et Montant.');}
-function impDoOps(){
+function impDoOps(){impLearn();
   const env=$('#op_env')?$('#op_env').value:'Bitstack';
   const feeIncl=$('#op_feeincl').checked;let n=0,dup=0,ign=0;
   impOpsMatch();
@@ -3115,13 +3155,13 @@ function impStkUI(){const txt=$('#imp_txt').value;
   if(!modOn('stocks')){$('#imp_body').innerHTML='<div class="note">Cet historique contient des actions ou des ETF. Activez d\'abord le module Bourse dans Réglages ▸ Modules.</div>';return;}
   if(!impBrk&&CsvImp.looksPositions(txt)){$('#imp_body').innerHTML='<div class="note">Ce fichier est un relevé de positions. Il ne contient ni les dates d\'achat ni les ventes. Exportez plutôt l\'<b>historique des opérations</b> (ou mouvements) de votre PEA ou compte-titres, en CSV.</div>';return;}
   const avis=!!impBrk||CsvImp.looksAvis(txt); // document propre à un courtier : pas de colonnes à régler
-  if(!avis&&(!impTabular||!CsvImp.looksStocks(txt))){$('#imp_body').innerHTML='<div class="hint">Historique non reconnu. Il faut un fichier CSV ou PDF avec au moins une date, un code ISIN et une quantité, ou l\'avis d\'opéré de votre courtier.</div>';return;}
-  impStk=impBrk?Object.assign({},impBrk,{rows:impBrk.rows.map(r=>Object.assign({},r))}):avis?CsvImp.readAvis(txt):CsvImp.readStocks(txt,{map:impStkMap||undefined});if(!impStkMap)impStkEnv=impStk.env||(DB.pea&&DB.pea.open||DB.assets.some(a=>a.env==='PEA')?'PEA':'CTO');impStkMap=impStk.map;
+  const noIsin=!avis&&!CsvImp.looksStocks(txt);if(noIsin&&(!impTabular||CsvImp.findHeader(CsvImp.parseCSV(txt,CsvImp.detectDelim(txt)))<0)){$('#imp_body').innerHTML='<div class="hint">Historique non reconnu. Il faut un fichier CSV ou PDF avec des titres de colonnes, une date, un nom de titre et une quantité, ou l\'avis d\'opéré de votre courtier.</div>';return;}
+  impStk=impBrk?Object.assign({},impBrk,{rows:impBrk.rows.map(r=>Object.assign({},r))}):avis?CsvImp.readAvis(txt):CsvImp.readStocks(txt,{map:impStkMap||undefined,any:noIsin});if(!impStkMap)impStkEnv=impStk.env||(DB.pea&&DB.pea.open||DB.assets.some(a=>a.env==='PEA')?'PEA':'CTO');impStkMap=impStk.map;
   impStk.rows=impKeep(impStk.rows);impStk.rows.forEach(o=>{o.kind0=o.kind;});impStkLink();
-  const m=impStk.map,cols=impStk.columns,sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impStkMap.${k}=+this.value;impStkUI()"><option value="-1">—</option>${cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('')}</select></div>`;
+  const m=impStk.map,cols=impStk.columns,sel=(k,l)=>`<div class="field"><label>${l}</label><select onchange="impTuned=true;impStkMap.${k}=+this.value;impStkUI()"><option value="-1">—</option>${cols.map((h,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${esc(h||('Colonne '+(i+1)))}</option>`).join('')}</select></div>`;
   $('#imp_body').innerHTML=`<div class="hint" style="margin-top:0">✓ ${impBrk?(/^Avis/.test(impBrk.label)?esc(impBrk.label)+' reconnu':'Document reconnu : '+esc(impBrk.label)):avis?'Avis d\'opéré reconnu':'Historique de bourse reconnu'} · <span id="imp_n">${impStk.rows.length} opération${impStk.rows.length>1?'s':''}</span>${impStk.skipped?' · '+impStk.skipped+' ligne'+(impStk.skipped>1?'s':'')+' illisible'+(impStk.skipped>1?'s':''):''}</div>${impStk.skipped&&impBrk?'<div class="note" style="color:var(--warn);margin-top:0">Certaines opérations n\'ont pas pu être lues. Comparez avec votre document et ajoutez-les à la main.</div>':''}${impStk.other?`<div class="note" style="margin-top:0">${impStk.other} autre${impStk.other>1?'s lignes':' ligne'} de ce fichier (virements, carte, intérêts) : voir l'onglet Relevé bancaire.</div>`:''}
     <div class="field"><label>Enveloppe de ce relevé</label><select id="stk_env" onchange="impStkEnv=this.value;impStkLink();impStkRender()">${['PEA','CTO'].map(e=>`<option value="${e}" ${impStkEnv===e?'selected':''}>${e==='CTO'?'Compte-titres (CTO)':'PEA'}</option>`).join('')}</select></div>
-    ${avis?'':`<details style="margin:8px 0;font-size:12.5px;color:var(--ink2)"><summary>Corriger une colonne</summary><div class="two">${sel('date','Date')}${sel('type','Opération')}</div><div class="two">${sel('name','Nom du titre')}${sel('isin','Code ISIN')}</div><div class="two">${sel('qty','Quantité')}${sel('price','Cours')}</div><div class="two">${sel('net','Montant net')}${sel('fee','Frais')}</div></details>`}
+    ${noIsin?'<div class="note" style="color:var(--warn)">Ce fichier n\'a pas de code ISIN. Vérifiez les colonnes, puis comparez chaque opération avec votre relevé.</div>':''}${avis?'':`<details ${noIsin?'open':''} style="margin:8px 0;font-size:12.5px;color:var(--ink2)"><summary>Corriger une colonne</summary><div class="two">${sel('date','Date')}${sel('type','Opération')}</div><div class="two">${sel('name','Nom du titre')}${sel('isin','Code ISIN')}</div><div class="two">${sel('qty','Quantité')}${sel('price','Cours')}</div><div class="two">${sel('net','Montant net')}${sel('fee','Frais')}</div></details>`}
     <div id="stk_body"></div><button class="btn primary" style="width:100%;margin-top:10px" onclick="impDoStk()">Importer</button>`;
   impStkRender();}
 // Titres du relevé → actifs de l'appli (code ISIN, sinon nom), dans l'enveloppe choisie
@@ -3156,7 +3196,7 @@ function stkPeaNote(){const V=impStk.rows.filter(o=>o.kind==='Versement');if(!V.
   return `<div class="note" id="stk_pea" style="margin-top:8px">${V.length} versement${V.length>1?'s':''} (${eur(V.reduce((a,o)=>a+o.m,0))}) ajouté${V.length>1?'s':''} à la fiche PEA.${st.cash<0?' <b>Attention</b>. Vos achats dépassent vos versements connus. Complétez les versements plus anciens dans la fiche PEA, sinon le suivi du plafond sera sous-estimé.':''}</div>`;}
 function impDoStk(){const R=impStk.rows,add=R.filter(o=>o.kind!=='Ignorer'),dup=R.filter(o=>o.kind==='Ignorer'&&o.dupe).length,ign=R.filter(o=>o.kind==='Ignorer'&&!o.dupe).length;
   if(!add.length){toast('Rien à importer'+(dup?' · '+dup+' doublon'+(dup>1?'s':'')+' ignoré'+(dup>1?'s':''):''),true);return;}
-  backupLocal('Avant import de bourse');let nt=0;
+  backupLocal('Avant import de bourse');impLearn();let nt=0;
   const mvs=add.filter(o=>o.kind!=='Versement').map(stkMv);
   impStkT.forEach(t=>{const rows=add.filter(o=>o.kind!=='Versement'&&stkKey(o)===t.key);if(!rows.length)return;
     const a=DB.assets.find(x=>x.name===t.asset);if(a){if(!a.isin&&t.isin&&Fin.isinValid(t.isin))a.isin=t.isin;return;}

@@ -224,13 +224,13 @@
 
   // ---------- Import : un seul bouton pour CSV et PDF, le reste du parcours est inchangé ----------
   W.hzPick = (e) => { const f = e.target.files[0]; if (!f) return; const n = f.name.toLowerCase();
-    if (/\.(xlsx?|ods|numbers)$/.test(n)) { toast('Ce tableur n\'est pas lisible. Exportez-le en CSV', true); e.target.value = ''; return; }
-    if (/\.(jpe?g|png|heic|webp)$/.test(n) || /^image\//.test(f.type)) { toast('Les photos ne sont pas lisibles. Choisissez un PDF ou un CSV', true); e.target.value = ''; return; }
+    if (/\.(ods|numbers)$/.test(n)) { toast('Ce tableur n\'est pas lisible. Exportez-le en Excel ou en CSV', true); e.target.value = ''; return; }
+    if (/\.(jpe?g|png|heic|webp)$/.test(n) || /^image\//.test(f.type)) { toast('Les photos ne sont pas lisibles. Choisissez un PDF, un CSV ou un Excel', true); e.target.value = ''; return; }
     $('#hz-file').textContent = f.name; impFile(e, /\.pdf$/.test(n) || f.type === 'application/pdf' ? 'pdf' : 'csv'); };
   wrap('openImport', () => { colOpen = false; const b = listBackups()[0], last = b && /^Avant import/.test(b.reason) ? b : null;
     openSheet(`<div class="spread"><h2>Importer un relevé ${hq('import')}</h2><button class="btn sm" onclick="closeSheet()">Fermer</button></div>
-      <button type="button" class="hz-drop" onclick="$('#imp_any').click()">${svgI('upload')}<b>Choisir un fichier</b><small id="hz-file">PDF ou CSV, téléchargé depuis votre banque ou votre plateforme</small></button>
-      <input type="file" id="imp_any" accept=".csv,.txt,.pdf,text/csv,text/comma-separated-values,application/pdf" style="display:none" onchange="hzPick(event)">
+      <button type="button" class="hz-drop" onclick="$('#imp_any').click()">${svgI('upload')}<b>Choisir un fichier</b><small id="hz-file">PDF, CSV, Excel, OFX ou QIF, téléchargé depuis votre banque ou votre plateforme</small></button>
+      <input type="file" id="imp_any" style="display:none" onchange="hzPick(event)">
       <ul class="hz-safe"><li>${svgI('shield')}Le fichier est lu sur votre appareil. Il n'est envoyé nulle part.</li><li>${svgI('check')}Vous vérifiez chaque opération avant de l'ajouter.</li><li>${svgI('repeat')}Une copie de vos données est gardée avant l'import.</li></ul>
       <details class="hz-paste"><summary>Coller du texte à la place</summary><textarea id="imp_txt" rows="5" aria-label="Texte du relevé" placeholder="14/09/2026  VIR LIVRET A  +200,00&#10;03/09/2026  CARREFOUR  -82,00"></textarea><button class="btn primary" style="width:100%;margin-top:8px" onclick="impAnalyze()">Analyser</button></details>
       <div id="imp_result"></div>
