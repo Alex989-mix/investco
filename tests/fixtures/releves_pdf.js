@@ -31,5 +31,11 @@ module.exports = {
     L(776, ['Carte épicerie avec un libellé très long', 160]), L(771.5, ['02/11/2026', 40], ['02/11/2026', 100], ['1 012,50', -430]), L(767, ['passé sur deux lignes', 160]), L(752, ['03/11/2026', 40], ['04/11/2026', 100], ['Virement M. Exemple', 160], ['75,00', -520]))],
   // Aucun tableau : lecture ligne par ligne
   texte: [page(L(800, ['Relevé au 05/01/2027', 40]), L(780, ['SA au capital de 51 171,60 €', 40]), L(760, ['28/12 CARTE EPICERIE 12,00', 40]), L(740, ['02/01 DUPONT 30,00', 40]))],
+  // Avis Bourse Direct (fictif) : le montant débité n'a pas de colonne « quantité » ni « ISIN »
+  avisBD: [page(L(800, ["Avis d'Opération - Compte PEA", 40]), L(770, ['Date', 40], ['Désignation', 100], ['Débit (€)', -430], ['Crédit (€)', -520]), L(756, ['10/12/2026', 40], ['ACHAT COMPTANT', 100], ['FR0011550193', 190], ['ETF STOXX 600', 260], ['4 090,80', -430]),
+    L(745, ['QUANTITE : +250', 100]), L(734, ['COURS : +16,348', 100], ['BRUT : +4 087,00', 200]), L(723, ['COURTAGE : +3,80', 100], ['TVA : +0,00', 200]), L(709, ['10/12/2026', 40], ['VIREMENT ESPECES', 100], ['VIRT M EXEMPLE', 190], ['5 000,00', -520]), L(60, ['Bourse Direct, SA', 40]))],
+  // Relevé de compte d'un courtier : achat décrit dans le libellé, virement à côté
+  compteTitres: [page(L(800, ['Relevé de compte au 14/08/2026', 40]), L(770, ['DATE', 40], ['TYPE', 100], ['DESCRIPTION', 160], ['ENTRÉE', -430], ['SORTIE', -490], ['SOLDE', -550]), L(756, ['02/08/2026', 40], ['Virement', 100], ['Paiement accepté', 160], ['500,00 €', -430], ['900,00 €', -550]),
+    L(742, ['03/08/2026', 40], ['Commerce', 100], ['Savings plan execution DE0008430026', 160], ['50,00 €', -490], ['850,00 €', -550]), L(731, ['EXEMPLE RE, quantity: 0.110668', 160]))],
   scan: [[]],
 };
